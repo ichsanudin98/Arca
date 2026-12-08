@@ -1,0 +1,83 @@
+---
+import { SITE } from '../data/site';
+
+export interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article';
+  keywords?: string[];
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title = SITE.title,
+  description = SITE.description,
+  canonicalPath = Astro.url.pathname,
+  ogImage = SITE.defaultOgImage,
+  ogImageAlt = `${SITE.name} — ${SITE.tagline}`,
+  ogType = 'website',
+  keywords = [],
+  noindex = false,
+  jsonLd,
+} = Astro.props;
+
+const siteOrigin = Astro.site ?? new URL('https://arca.example.com');
+const canonicalUrl = new URL(canonicalPath, siteOrigin).toString();
+const resolvedOgImage = new URL(ogImage, siteOrigin).toString();
+const llmsUrl = new URL('/llms.txt', siteOrigin).toString();
+const sitemapUrl = new URL('/sitemap.xml', siteOrigin).toString();
+
+const mergedKeywords = Array.from(new Set([...SITE.keywords, ...keywords])).join(', ');
+const robotsContent = noindex
+  ? 'noindex, nofollow'
+  : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+const structuredDataList = jsonLd
+  ? Array.isArray(jsonLd)
+    ? jsonLd
+    : [jsonLd]
+  : [];
+---
+
+<meta name="description" content={description} />
+<meta name="keywords" content={mergedKeywords} />
+<meta name="author" content={SITE.author} />
+<meta name="application-name" content={SITE.name} />
+<meta name="generator" content={Astro.generator} />
+<meta name="robots" content={robotsContent} />
+<meta name="googlebot" content={robotsContent} />
+
+<meta name="theme-color" content={SITE.themeColorLight} media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content={SITE.themeColorDark} media="(prefers-color-scheme: dark)" />
+<meta name="color-scheme" content="light dark" />
+
+<link rel="canonical" href={canonicalUrl} />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="sitemap" type="application/xml" href={sitemapUrl} />
+<link rel="alternate" type="text/plain" title="LLMs.txt (AI Index)" href={llmsUrl} />
+
+<!-- Open Graph -->
+<meta property="og:type" content={ogType} />
+<meta property="og:site_name" content={SITE.name} />
+<meta property="og:locale" content={SITE.locale} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={resolvedOgImage} />
+<meta property="og:image:alt" content={ogImageAlt} />
+
+<!-- Twitter / X Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={resolvedOgImage} />
+<meta name="twitter:image:alt" content={ogImageAlt} />
+
+{structuredDataList.map((schema) => (
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+))}

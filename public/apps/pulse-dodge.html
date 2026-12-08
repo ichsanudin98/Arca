@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse Dodge</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #111318; color: #f4f4f5; font-family: system-ui, -apple-system, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud {
+      position: fixed; top: 16px; left: 16px; right: 16px;
+      display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+    }
+    .pill {
+      background: rgba(24, 27, 34, 0.85); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600;
+    }
+    .overlay {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(17, 19, 24, 0.78); backdrop-filter: blur(6px); padding: 20px;
+    }
+    .card {
+      background: #181b22; border: 1px solid #272b36; border-radius: 20px;
+      padding: 28px; max-width: 360px; width: 100%; text-align: center;
+    }
+    h1 { font-size: 22px; margin-bottom: 8px; }
+    p { font-size: 14px; color: #a1a1aa; line-height: 1.5; margin-bottom: 20px; }
+    button {
+      cursor: pointer; background: #fb7185; color: #111318; border: 0;
+      border-radius: 12px; padding: 12px 22px; font-size: 14px; font-weight: 700;
+      transition: transform 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div class="hud">
+    <div class="pill">⚡ Skor: <span id="score" style="color:#fb7185">0</span></div>
+    <div class="pill">Rekor: <span id="best" style="color:#fbbf24">0</span></div>
+  </div>
+  <div class="overlay" id="overlay">
+    <div class="card">
+      <h1 id="ov-title">Pulse Dodge</h1>
+      <p id="ov-desc">Gunakan tombol <strong>Panah</strong> atau <strong>WASD</strong> untuk menghindari blok merah dan ambil orb emas.</p>
+      <button id="start-btn" type="button">Mulai Main</button>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const overlay = document.getElementById('overlay');
+    const ovTitle = document.getElementById('ov-title');
+    const ovDesc = document.getElementById('ov-desc');
+    const startBtn = document.getElementById('start-btn');
+
+    let w = 0, h = 0, running = false, score = 0, best = Number(localStorage.getItem('pulse-dodge-best') || 0);
+    bestEl.textContent = best;
+
+    const keys = {};
+    const player = { x: 0, y: 0, r: 11, speed: 5.2 };
+    let hazards = [];
+    let orb = { x: 0, y: 0, r: 8 };
+    let spawnTimer = 0;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function placeOrb() {
+      orb.x = 60 + Math.random() * Math.max(80, w - 120);
+      orb.y = 80 + Math.random() * Math.max(80, h - 140);
+    }
+
+    function spawnHazard() {
+      const side = Math.floor(Math.random() * 4);
+      const speed = 2.6 + Math.min(4.5, score * 0.08);
+      let x = 0, y = 0, vx = 0, vy = 0;
+      if (side === 0) { x = Math.random() * w; y = -20; } 
+      else if (side === 1) { x = w + 20; y = Math.random() * h; }
+      else if (side === 2) { x = Math.random() * w; y = h + 20; }
+      else { x = -20; y = Math.random() * h; }
+      const angle = Math.atan2(player.y - y, player.x - x) + (Math.random() - 0.5) * 0.35;
+      vx = Math.cos(angle) * speed;
+      vy = Math.sin(angle) * speed;
+      hazards.push({ x, y, vx, vy, size: 16 + Math.random() * 12 });
+    }
+
+    function startGame() {
+      player.x = w / 2;
+      player.y = h / 2;
+      hazards = [];
+      score = 0;
+      spawnTimer = 0;
+      scoreEl.textContent = '0';
+      placeOrb();
+      overlay.style.display = 'none';
+      running = true;
+    }
+
+    function gameOver() {
+      running = false;
+      if (score > best) {
+        best = score;
+        localStorage.setItem('pulse-dodge-best', String(best));
+        bestEl.textContent = best;
+      }
+      ovTitle.textContent = 'Tersentuh!';
+      ovDesc.innerHTML = 'Skor akhir kamu: <strong style="color:#f4f4f5">' + score + '</strong>. Siap coba lagi?';
+      startBtn.textContent = 'Main Lagi';
+      overlay.style.display = 'flex';
+    }
+
+    window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+    startBtn.addEventListener('click', startGame);
+
+    function loop() {
+      ctx.fillStyle = '#111318';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for (let gy = 0; gy < h; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+      if (running) {
+        let dx = 0, dy = 0;
+        if (keys['arrowleft'] || keys['a']) dx -= 1;
+        if (keys['arrowright'] || keys['d']) dx += 1;
+        if (keys['arrowup'] || keys['w']) dy -= 1;
+        if (keys['arrowdown'] || keys['s']) dy += 1;
+        if (dx !== 0 || dy !== 0) {
+          const len = Math.hypot(dx, dy);
+          player.x = Math.max(player.r, Math.min(w - player.r, player.x + (dx / len) * player.speed));
+          player.y = Math.max(player.r, Math.min(h - player.r, player.y + (dy / len) * player.speed));
+        }
+
+        spawnTimer++;
+        const interval = Math.max(22, 55 - Math.floor(score * 0.7));
+        if (spawnTimer >= interval) {
+          spawnHazard();
+          spawnTimer = 0;
+        }
+
+        if (Math.hypot(player.x - orb.x, player.y - orb.y) < player.r + orb.r + 4) {
+          score += 5;
+          scoreEl.textContent = String(score);
+          placeOrb();
+        }
+      }
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let i = hazards.length - 1; i >= 0; i--) {
+        const hz = hazards[i];
+        if (running) { hz.x += hz.vx; hz.y += hz.vy; }
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.roundRect(hz.x - hz.size / 2, hz.y - hz.size / 2, hz.size, hz.size, 5);
+        ctx.fill();
+
+        if (running && Math.abs(player.x - hz.x) < (hz.size / 2 + player.r - 3) && Math.abs(player.y - hz.y) < (hz.size / 2 + player.r - 3)) {
+          gameOver();
+        }
+        if (hz.x < -80 || hz.x > w + 80 || hz.y < -80 || hz.y > h + 80) {
+          hazards.splice(i, 1);
+          if (running) { score += 1; scoreEl.textContent = String(score); }
+        }
+      }
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    player.x = w / 2;
+    player.y = h / 2;
+    placeOrb();
+    loop();
+  </script>
+</body>
+</html>

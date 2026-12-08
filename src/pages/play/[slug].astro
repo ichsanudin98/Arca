@@ -1,0 +1,426 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import GenerativeCover from '../../components/GenerativeCover.astro';
+import { SITE } from '../../data/site';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((project, index) => {
+    const nextProject = projects[(index + 1) % projects.length];
+    const otherSlugs = projects.filter((p) => p.id !== project.id).map((p) => p.id);
+    return {
+      params: { slug: project.id },
+      props: {
+        project,
+        nextProject,
+        otherSlugs,
+      },
+    };
+  });
+}
+
+const { project, nextProject, otherSlugs } = Astro.props;
+const { data } = project;
+
+const siteOrigin = Astro.site ?? new URL('https://arca.example.com');
+const canonicalPath = `/play/${project.id}`;
+const pageUrl = new URL(canonicalPath, siteOrigin).toString();
+const ogImagePath = `/og/${project.id}.svg`;
+
+const projectJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: data.title,
+    description: data.description,
+    url: pageUrl,
+    image: new URL(ogImagePath, siteOrigin).toString(),
+    applicationCategory: data.mood,
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript. Requires HTML5.',
+    inLanguage: SITE.language,
+    datePublished: data.createdAt,
+    author: {
+      '@type': 'Organization',
+      name: SITE.author,
+    },
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'IDR',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: SITE.name,
+        item: siteOrigin.toString(),
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: data.title,
+        item: pageUrl,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${data.title} — ${SITE.name}`}
+  description={data.description}
+  canonicalPath={canonicalPath}
+  ogImage={ogImagePath}
+  ogImageAlt={`${data.title} — ${data.tagline}`}
+  ogType="article"
+  keywords={[data.title, data.mood, 'Gemini Canvas', 'web app interaktif']}
+  jsonLd={projectJsonLd}
+  immersive={true}
+>
+  <div class="relative h-[100dvh] w-screen overflow-hidden bg-[var(--bg-canvas)]">
+    {data.mode === 'embed' && data.appPath ? (
+      <div
+        id="frame-stage"
+        class="flex h-full w-full items-center justify-center transition-all duration-300"
+      >
+        <div
+          id="frame-shell"
+          class="relative h-full w-full overflow-hidden bg-[var(--bg-canvas)] transition-all duration-300"
+        >
+          <iframe
+            id="theater-frame"
+            src={data.appPath}
+            title={data.title}
+            sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms"
+            class="h-full w-full border-0 bg-[var(--bg-canvas)]"
+          ></iframe>
+        </div>
+      </div>
+    ) : (
+      <div class="flex h-full w-full items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-lg overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl">
+          <GenerativeCover accent={data.accent} pattern={data.pattern} title={data.title} />
+          <div class="p-6 sm:p-8">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                {data.mood}
+              </span>
+              <span class="font-mono-code text-xs text-[var(--text-secondary)]">
+                • {data.duration}
+              </span>
+            </div>
+            <h1 class="mt-3 text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              {data.title}
+            </h1>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              {data.description}
+            </p>
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+              {data.geminiUrl && (
+                <a
+                  href={data.geminiUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-600 dark:bg-amber-400 dark:text-zinc-950 dark:group-hover:bg-amber-300"
+                >
+                  <span>Buka di Gemini Canvas</span>
+                  <span>↗</span>
+                </a>
+              )}
+              <button
+                type="button"
+                class="copy-share-btn inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition hover:border-amber-500/50"
+              >
+                <span>Salin Link</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {data.inputType === 'keyboard' && data.mode === 'embed' && (
+      <div
+        id="keyboard-notice"
+        class="fixed inset-0 z-40 hidden items-center justify-center bg-zinc-950/75 p-4 backdrop-blur-sm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="kb-notice-title"
+      >
+        <div class="w-full max-w-sm rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl">
+          <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-lg">
+            💻
+          </div>
+          <h2 id="kb-notice-title" class="mt-3 text-lg font-bold text-[var(--text-primary)]">
+            Optimal dengan Keyboard
+          </h2>
+          <p class="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+            Karya <strong class="text-[var(--text-primary)]">{data.title}</strong> dirancang untuk tombol keyboard. Kamu tetap bisa membukanya sekarang atau menyalin tautannya untuk dicoba di laptop.
+          </p>
+          <div class="mt-5 flex flex-col gap-2">
+            <button
+              id="dismiss-kb-notice"
+              type="button"
+              class="w-full cursor-pointer rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-600 dark:bg-amber-400 dark:text-zinc-950"
+            >
+              Tetap Buka
+            </button>
+            <button
+              type="button"
+              class="copy-share-btn w-full cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition"
+            >
+              Salin Link untuk Nanti
+            </button>
+            <a
+              href="/"
+              class="mt-1 text-center text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              ← Kembali ke Katalog
+            </a>
+          </div>
+        </div>
+      </div>
+    )}
+
+    <div
+      id="info-popover"
+      class="fixed bottom-16 right-4 z-40 hidden w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 p-5 shadow-2xl backdrop-blur-md"
+      role="dialog"
+      aria-label="Detail karya"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="font-mono-code text-[11px] font-medium uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            {data.mood} • {data.duration}
+          </span>
+          <h2 class="mt-0.5 text-base font-bold text-[var(--text-primary)]">{data.title}</h2>
+        </div>
+        <button
+          id="close-info-btn"
+          type="button"
+          aria-label="Tutup detail"
+          class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+        >
+          ✕
+        </button>
+      </div>
+      <p class="mt-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+        {data.description}
+      </p>
+      <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3.5">
+        <button
+          type="button"
+          class="copy-share-btn inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-amber-500/50"
+        >
+          <span>🔗 Salin Link</span>
+        </button>
+        {data.geminiUrl && (
+          <a
+            href={data.geminiUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+          >
+            <span>Gemini ↗</span>
+          </a>
+        )}
+        {nextProject && nextProject.id !== project.id && (
+          <a
+            href={`/play/${nextProject.id}`}
+            class="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-amber-600 hover:underline dark:text-amber-400"
+          >
+            <span>Berikutnya →</span>
+          </a>
+        )}
+      </div>
+    </div>
+
+    <div class="fixed bottom-4 right-4 z-50 flex items-center gap-1.5">
+      <nav
+        id="floating-pill"
+        aria-label="Kontrol Theater Mode"
+        class="flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 p-1.5 shadow-lg backdrop-blur-md transition-all duration-200"
+      >
+        <a
+          href="/"
+          id="back-home-link"
+          class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
+          title="Kembali ke beranda Arca"
+        >
+          <span>←</span>
+          <span>Arca</span>
+        </a>
+
+        <span class="h-4 w-px bg-[var(--border-subtle)]" aria-hidden="true"></span>
+
+        {data.mode === 'embed' && data.appPath && (
+          <button
+            id="toggle-mobile-frame-btn"
+            type="button"
+            aria-pressed="false"
+            title="Simulasi layar HP (390×844)"
+            class="hidden cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] sm:inline-flex"
+          >
+            <span>📱</span>
+            <span>HP</span>
+          </button>
+        )}
+
+        <button
+          id="toggle-info-btn"
+          type="button"
+          aria-expanded="false"
+          class="inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+        >
+          <span>Info</span>
+        </button>
+
+        {otherSlugs.length > 0 && (
+          <button
+            id="theater-random-btn"
+            type="button"
+            data-slugs={JSON.stringify(otherSlugs)}
+            class="inline-flex cursor-pointer items-center gap-1 rounded-full bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-600 hover:text-white dark:bg-amber-400 dark:text-zinc-950"
+            title="Lompat ke karya acak lainnya"
+          >
+            <span>Acak ↻</span>
+          </button>
+        )}
+
+        <button
+          id="collapse-pill-btn"
+          type="button"
+          aria-label="Sembunyikan bilah kontrol"
+          title="Sembunyikan bilah kontrol"
+          class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-xs text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+        >
+          –
+        </button>
+      </nav>
+
+      <button
+        id="expand-pill-btn"
+        type="button"
+        aria-label="Tampilkan kontrol Arca"
+        title="Tampilkan kontrol Arca"
+        class="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 text-xs font-bold text-[var(--text-primary)] shadow-lg backdrop-blur-md transition hover:scale-105"
+      >
+        A.
+      </button>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const frame = document.getElementById('theater-frame') as HTMLIFrameElement | null;
+  const frameStage = document.getElementById('frame-stage');
+  const frameShell = document.getElementById('frame-shell');
+  const mobileFrameBtn = document.getElementById('toggle-mobile-frame-btn');
+  const infoPopover = document.getElementById('info-popover');
+  const toggleInfoBtn = document.getElementById('toggle-info-btn');
+  const closeInfoBtn = document.getElementById('close-info-btn');
+  const randomBtn = document.getElementById('theater-random-btn');
+  const floatingPill = document.getElementById('floating-pill');
+  const collapsePillBtn = document.getElementById('collapse-pill-btn');
+  const expandPillBtn = document.getElementById('expand-pill-btn');
+  const kbNotice = document.getElementById('keyboard-notice');
+  const dismissKbBtn = document.getElementById('dismiss-kb-notice');
+  const copyButtons = document.querySelectorAll<HTMLButtonElement>('.copy-share-btn');
+
+  let isMobileSimulated = false;
+
+  function cleanupFrame() {
+    if (frame) {
+      frame.src = 'about:blank';
+    }
+  }
+
+  window.addEventListener('pagehide', cleanupFrame);
+
+  mobileFrameBtn?.addEventListener('click', () => {
+    if (!frameStage || !frameShell) return;
+    isMobileSimulated = !isMobileSimulated;
+    mobileFrameBtn.setAttribute('aria-pressed', isMobileSimulated.toString());
+
+    if (isMobileSimulated) {
+      frameStage.className =
+        'flex h-full w-full items-center justify-center bg-zinc-200/80 p-4 transition-all duration-300 dark:bg-zinc-950';
+      frameShell.className =
+        'relative h-[min(844px,calc(100dvh-2rem))] w-[390px] max-w-full overflow-hidden rounded-[2.25rem] border-[6px] border-zinc-800 bg-[var(--bg-canvas)] shadow-2xl transition-all duration-300 dark:border-zinc-700';
+      mobileFrameBtn.className =
+        'hidden cursor-pointer items-center gap-1 rounded-full bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-700 transition dark:text-amber-300 sm:inline-flex';
+    } else {
+      frameStage.className =
+        'flex h-full w-full items-center justify-center transition-all duration-300';
+      frameShell.className =
+        'relative h-full w-full overflow-hidden bg-[var(--bg-canvas)] transition-all duration-300';
+      mobileFrameBtn.className =
+        'hidden cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] sm:inline-flex';
+    }
+  });
+
+  toggleInfoBtn?.addEventListener('click', () => {
+    if (!infoPopover) return;
+    const isHidden = infoPopover.classList.toggle('hidden');
+    toggleInfoBtn.setAttribute('aria-expanded', (!isHidden).toString());
+  });
+
+  closeInfoBtn?.addEventListener('click', () => {
+    infoPopover?.classList.add('hidden');
+    toggleInfoBtn?.setAttribute('aria-expanded', 'false');
+  });
+
+  collapsePillBtn?.addEventListener('click', () => {
+    infoPopover?.classList.add('hidden');
+    floatingPill?.classList.add('hidden');
+    expandPillBtn?.classList.remove('hidden');
+    expandPillBtn?.classList.add('inline-flex');
+  });
+
+  expandPillBtn?.addEventListener('click', () => {
+    expandPillBtn.classList.add('hidden');
+    expandPillBtn.classList.remove('inline-flex');
+    floatingPill?.classList.remove('hidden');
+  });
+
+  randomBtn?.addEventListener('click', () => {
+    const raw = randomBtn.getAttribute('data-slugs');
+    if (!raw) return;
+    const slugs: string[] = JSON.parse(raw);
+    if (!slugs.length) return;
+    const nextSlug = slugs[Math.floor(Math.random() * slugs.length)];
+    cleanupFrame();
+    window.location.href = `/play/${nextSlug}`;
+  });
+
+  copyButtons.forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        const original = btn.innerHTML;
+        btn.innerHTML = '<span>✓ Link Tersalin</span>';
+        setTimeout(() => {
+          btn.innerHTML = original;
+        }, 1800);
+      } catch {
+        // Fallback ignored
+      }
+    });
+  });
+
+  if (kbNotice && window.matchMedia('(pointer: coarse)').matches) {
+    kbNotice.classList.remove('hidden');
+    kbNotice.classList.add('flex');
+  }
+
+  dismissKbBtn?.addEventListener('click', () => {
+    kbNotice?.classList.add('hidden');
+    kbNotice?.classList.remove('flex');
+  });
+</script>

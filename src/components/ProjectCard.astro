@@ -1,0 +1,92 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import GenerativeCover from './GenerativeCover.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { project } = Astro.props;
+const { id, data } = project;
+
+const inputMeta: Record<typeof data.inputType, { label: string; icon: string }> = {
+  touch: { label: 'Ramah HP', icon: '📱' },
+  keyboard: { label: 'Keyboard', icon: '💻' },
+  both: { label: 'HP & Desktop', icon: '✨' },
+};
+
+const input = inputMeta[data.inputType];
+---
+
+<article
+  class="project-card group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 hover:shadow-md"
+  data-title={data.title.toLowerCase()}
+  data-tagline={data.tagline.toLowerCase()}
+  data-mood={data.mood}
+  data-input={data.inputType}
+  data-mode={data.mode}
+>
+  <a href={`/play/${id}`} class="flex h-full flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+    <div class="relative overflow-hidden">
+      <div class="transition-transform duration-300 group-hover:scale-[1.03]">
+        <GenerativeCover accent={data.accent} pattern={data.pattern} title={data.title} />
+      </div>
+
+      <div class="absolute left-3.5 top-3.5 flex flex-wrap items-center gap-1.5">
+        <span
+          class="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)] backdrop-blur-xs"
+        >
+          {data.mood}
+        </span>
+      </div>
+
+      <div class="absolute right-3.5 top-3.5">
+        {data.mode === 'embed' ? (
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-zinc-900/85 px-2.5 py-0.5 text-[11px] font-medium text-amber-300 backdrop-blur-xs dark:bg-amber-400/90 dark:text-zinc-950"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 dark:bg-zinc-950"></span>
+            Langsung
+          </span>
+        ) : (
+          <span
+            class="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] backdrop-blur-xs"
+          >
+            Gemini ↗
+          </span>
+        )}
+      </div>
+    </div>
+
+    <div class="flex flex-1 flex-col justify-between p-5">
+      <div>
+        <h3 class="text-base font-bold tracking-tight text-[var(--text-primary)] transition-colors group-hover:text-amber-600 dark:group-hover:text-amber-400">
+          {data.title}
+        </h3>
+        <p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+          {data.tagline}
+        </p>
+      </div>
+
+      <div class="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5 text-xs text-[var(--text-secondary)]">
+        <div class="flex items-center gap-2">
+          <span
+            class="inline-flex items-center gap-1 rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 font-medium"
+            title={`Kontrol: ${input.label}`}
+          >
+            <span>{input.icon}</span>
+            <span>{input.label}</span>
+          </span>
+          <span class="font-mono-code text-[11px] opacity-80">• {data.duration}</span>
+        </div>
+
+        <span class="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] transition-transform duration-200 group-hover:translate-x-0.5">
+          Buka
+          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd" />
+          </svg>
+        </span>
+      </div>
+    </div>
+  </a>
+</article>

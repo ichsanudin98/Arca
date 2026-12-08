@@ -1,0 +1,63 @@
+[
+  {
+    "id": "orbit-zen",
+    "title": "Orbit Zen",
+    "tagline": "Tarik, lepaskan, dan ciptakan tata surya harmonis dengan gravitasi interaktif.",
+    "description": "Eksperimen simulasi gravitasi N-body ringan tempat kamu bisa meluncurkan planet-planet kecil mengitari bintang pusat, mengatur jejak cahaya, dan mendengarkan nada harmonik setiap kali orbit stabil tercipta.",
+    "mood": "Eksperimen Visual",
+    "mode": "embed",
+    "appPath": "/apps/orbit-zen.html",
+    "geminiUrl": "https://gemini.google.com",
+    "inputType": "touch",
+    "duration": "3 Menit",
+    "accent": "amber",
+    "pattern": "orbits",
+    "featured": true,
+    "createdAt": "2026-12-08"
+  },
+  {
+    "id": "pulse-dodge",
+    "title": "Pulse Dodge",
+    "tagline": "Hindari gelombang geometris berkecepatan tinggi dengan refleks keyboard presisi.",
+    "description": "Mini-game arcade minimalis berbasis HTML5 Canvas. Gunakan tombol panah atau WASD untuk bertahan selama mungkin di arena yang terus menyempit sambil mengumpulkan inti energi.",
+    "mood": "Istirahat 3 Menit",
+    "mode": "embed",
+    "appPath": "/apps/pulse-dodge.html",
+    "inputType": "keyboard",
+    "duration": "2 Menit",
+    "accent": "rose",
+    "pattern": "blocks",
+    "featured": false,
+    "createdAt": "2026-12-08"
+  },
+  {
+    "id": "fokus-ritme",
+    "title": "Fokus & Napas 4-7-8",
+    "tagline": "Timer sesi kerja mendalam lengkap dengan panduan pernapasan visual tenangkan pikiran.",
+    "description": "Alat praktis bebas distraksi untuk mengatur sprint fokus 25 menit atau jeda relaksasi pernapasan 4-7-8 dengan animasi gelombang halus dan indikator progres melingkar.",
+    "mood": "Alat Praktis",
+    "mode": "embed",
+    "appPath": "/apps/fokus-ritme.html",
+    "inputType": "both",
+    "duration": "5 Menit",
+    "accent": "emerald",
+    "pattern": "rings",
+    "featured": false,
+    "createdAt": "2026-12-08"
+  },
+  {
+    "id": "kanvas-eksternal-demo",
+    "title": "Peta Konsep Sistem Terdistribusi",
+    "tagline": "Contoh entri katalog yang terhubung langsung ke tautan berbagi Gemini Canvas.",
+    "description": "Demonstrasi mode hybrid Arca untuk karya berbasis dokumen interaktif atau infografis kompleks yang dibuka langsung melalui tautan berbagi Gemini Canvas di tab baru.",
+    "mood": "Asah Logika",
+    "mode": "external",
+    "geminiUrl": "https://gemini.google.com",
+    "inputType": "both",
+    "duration": "4 Menit",
+    "accent": "sky",
+    "pattern": "grid",
+    "featured": false,
+    "createdAt": "2026-12-08"
+  }
+]

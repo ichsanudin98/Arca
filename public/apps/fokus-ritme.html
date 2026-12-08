@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fokus & Napas 4-7-8</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0f1715; color: #ecfdf5;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .wrap { text-align: center; padding: 24px; max-width: 400px; width: 100%; }
+    .tabs { display: inline-flex; gap: 6px; background: rgba(255,255,255,0.06); padding: 5px; border-radius: 999px; margin-bottom: 32px; }
+    .tab {
+      cursor: pointer; border: 0; background: transparent; color: #a7f3d0;
+      padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    }
+    .tab.active { background: #10b981; color: #06281e; }
+    .orb-box { position: relative; width: 220px; height: 220px; margin: 0 auto 28px; display: flex; align-items: center; justify-content: center; }
+    .ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 2px solid rgba(16, 185, 129, 0.3);
+      background: radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0.02) 70%);
+      transition: transform 1s ease-in-out;
+    }
+    .time { position: relative; font-size: 42px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .phase { position: relative; font-size: 14px; color: #6ee7b7; margin-top: 6px; font-weight: 500; }
+    .actions { display: flex; justify-content: center; gap: 10px; }
+    button.primary {
+      cursor: pointer; border: 0; background: #10b981; color: #06281e;
+      padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 700;
+    }
+    button.ghost {
+      cursor: pointer; border: 1px solid rgba(255,255,255,0.15); background: transparent; color: #d1fae5;
+      padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 600;
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="tabs">
+      <button class="tab active" id="mode-breath" type="button">Napas 4-7-8</button>
+      <button class="tab" id="mode-focus" type="button">Fokus 25m</button>
+    </div>
+    <div class="orb-box">
+      <div class="ring" id="ring"></div>
+      <div>
+        <div class="time" id="display">4.0s</div>
+        <div class="phase" id="phase">Siap mulai</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="toggle-btn" type="button">Mulai</button>
+      <button class="ghost" id="reset-btn" type="button">Reset</button>
+    </div>
+  </div>
+  <script>
+    const ring = document.getElementById('ring');
+    const display = document.getElementById('display');
+    const phaseEl = document.getElementById('phase');
+    const toggleBtn = document.getElementById('toggle-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const modeBreathBtn = document.getElementById('mode-breath');
+    const modeFocusBtn = document.getElementById('mode-focus');
+
+    let mode = 'breath';
+    let running = false;
+    let timer = null;
+
+    const phases = [
+      { name: 'Tarik napas perlahan', sec: 4, scale: 1.18 },
+      { name: 'Tahan sejenak', sec: 7, scale: 1.18 },
+      { name: 'Hembuskan perlahan', sec: 8, scale: 0.84 }
+    ];
+    let phaseIdx = 0;
+    let elapsed = 0;
+    let focusLeft = 25 * 60;
+
+    function renderIdle() {
+      ring.style.transition = 'transform 0.5s ease';
+      ring.style.transform = 'scale(1)';
+      if (mode === 'breath') {
+        display.textContent = '4.0s';
+        phaseEl.textContent = 'Siap relaksasi 4-7-8';
+      } else {
+        const m = String(Math.floor(focusLeft / 60)).padStart(2, '0');
+        const s = String(focusLeft % 60).padStart(2, '0');
+        display.textContent = m + ':' + s;
+        phaseEl.textContent = 'Sprint fokus bebas distraksi';
+      }
+    }
+
+    function stop() {
+      running = false;
+      clearInterval(timer);
+      toggleBtn.textContent = 'Mulai';
+    }
+
+    function reset() {
+      stop();
+      phaseIdx = 0;
+      elapsed = 0;
+      focusLeft = 25 * 60;
+      renderIdle();
+    }
+
+    function start() {
+      running = true;
+      toggleBtn.textContent = 'Jeda';
+      if (mode === 'breath') {
+        let last = performance.now();
+        timer = setInterval(() => {
+          const now = performance.now();
+          elapsed += (now - last) / 1000;
+          last = now;
+          const cur = phases[phaseIdx];
+          ring.style.transition = 'transform ' + cur.sec + 's ease-in-out';
+          ring.style.transform = 'scale(' + cur.scale + ')';
+          const rem = Math.max(0, cur.sec - elapsed);
+          display.textContent = rem.toFixed(1) + 's';
+          phaseEl.textContent = cur.name;
+          if (elapsed >= cur.sec) {
+            elapsed = 0;
+            phaseIdx = (phaseIdx + 1) % phases.length;
+          }
+        }, 100);
+      } else {
+        timer = setInterval(() => {
+          if (focusLeft <= 0) {
+            stop();
+            phaseEl.textContent = 'Sesi selesai!';
+            return;
+          }
+          focusLeft--;
+          const m = String(Math.floor(focusLeft / 60)).padStart(2, '0');
+          const s = String(focusLeft % 60).padStart(2, '0');
+          display.textContent = m + ':' + s;
+          phaseEl.textContent = 'Tetap fokus...';
+        }, 1000);
+      }
+    }
+
+    toggleBtn.addEventListener('click', () => (running ? stop() : start()));
+    resetBtn.addEventListener('click', reset);
+
+    modeBreathBtn.addEventListener('click', () => {
+      mode = 'breath';
+      modeBreathBtn.classList.add('active');
+      modeFocusBtn.classList.remove('active');
+      reset();
+    });
+
+    modeFocusBtn.addEventListener('click', () => {
+      mode = 'focus';
+      modeFocusBtn.classList.add('active');
+      modeBreathBtn.classList.remove('active');
+      reset();
+    });
+
+    renderIdle();
+  </script>
+</body>
+</html>

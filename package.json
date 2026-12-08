@@ -1,0 +1,21 @@
+{
+  "name": "arca",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Arca — Kurasi interaktif aplikasi, mini-game, dan eksperimen Gemini Canvas.",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "prebuild": "node scripts/sanitize-canvas.mjs",
+    "build": "astro build",
+    "preview": "astro preview",
+    "add": "node scripts/add-project.mjs",
+    "sanitize": "node scripts/sanitize-canvas.mjs"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "astro": "^5.7.0",
+    "tailwindcss": "^4.1.0"
+  }
+}

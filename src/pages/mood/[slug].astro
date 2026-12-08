@@ -1,0 +1,148 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Navbar from '../../components/Navbar.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { SITE, MOOD_META } from '../../data/site';
+
+export async function getStaticPaths() {
+  const allProjects = await getCollection('projects');
+  const sortedAll = [...allProjects].sort((a, b) =>
+    b.data.createdAt.localeCompare(a.data.createdAt)
+  );
+
+  return MOOD_META.map((moodItem) => ({
+    params: { slug: moodItem.slug },
+    props: {
+      moodItem,
+      projects: sortedAll.filter((p) => p.data.mood === moodItem.label),
+      allCount: sortedAll.length,
+      allSlugs: sortedAll.map((p) => p.id),
+    },
+  }));
+}
+
+const { moodItem, projects, allCount, allSlugs } = Astro.props;
+const siteOrigin = Astro.site ?? new URL('https://arca.example.com');
+const canonicalPath = `/mood/${moodItem.slug}`;
+const pageUrl = new URL(canonicalPath, siteOrigin).toString();
+
+const moodJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: `${moodItem.label} — ${SITE.name}`,
+    url: pageUrl,
+    description: moodItem.description,
+    inLanguage: SITE.language,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: projects.length,
+      itemListElement: projects.map((p, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: p.data.title,
+        url: new URL(`/play/${p.id}`, siteOrigin).toString(),
+      })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: SITE.name,
+        item: siteOrigin.toString(),
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: moodItem.label,
+        item: pageUrl,
+      },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${moodItem.label} — ${SITE.name}`}
+  description={moodItem.description}
+  canonicalPath={canonicalPath}
+  keywords={[moodItem.label, 'Gemini Canvas', 'web app interaktif']}
+  jsonLd={moodJsonLd}
+>
+  <Navbar totalCount={allCount} projectSlugs={allSlugs} />
+
+  <main class="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6 sm:pt-12">
+    <nav aria-label="Breadcrumb" class="mb-4 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+      <a href="/" class="transition hover:text-[var(--text-primary)]">Katalog</a>
+      <span>/</span>
+      <span class="font-medium text-[var(--text-primary)]">{moodItem.label}</span>
+    </nav>
+
+    <section class="max-w-2xl">
+      <p class="font-mono-code text-xs font-medium uppercase tracking-widest text-amber-600 dark:text-amber-400">
+        Kategori Suasana • {projects.length} Karya
+      </p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+        {moodItem.label}
+      </h1>
+      <p class="mt-3 text-base leading-relaxed text-[var(--text-secondary)]">
+        {moodItem.description}
+      </p>
+    </section>
+
+    <nav aria-label="Kategori lainnya" class="mt-7 flex flex-wrap items-center gap-2">
+      <a
+        href="/"
+        class="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] sm:text-sm"
+      >
+        Semua
+      </a>
+      {MOOD_META.map((item) => {
+        const isActive = item.slug === moodItem.slug;
+        return (
+          <a
+            href={`/mood/${item.slug}`}
+            aria-current={isActive ? 'page' : undefined}
+            class={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition sm:text-sm ${
+              isActive
+                ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950'
+                : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+
+    <section class="mt-8" aria-label={`Daftar Karya ${moodItem.label}`}>
+      {projects.length > 0 ? (
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {projects.map((project) => (
+            <ProjectCard project={project} />
+          ))}
+        </div>
+      ) : (
+        <div class="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)]/60 px-6 py-14 text-center">
+          <p class="text-base font-semibold text-[var(--text-primary)]">
+            Belum ada karya di kategori {moodItem.label}.
+          </p>
+          <p class="mt-1 text-sm text-[var(--text-secondary)]">
+            Jelajahi kategori suasana lainnya atau kembali ke seluruh koleksi.
+          </p>
+          <a
+            href="/"
+            class="mt-4 inline-flex items-center rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-amber-600 dark:bg-amber-400 dark:text-zinc-950"
+          >
+            Lihat Semua Karya
+          </a>
+        </div>
+      )}
+    </section>
+  </main>
+</BaseLayout>

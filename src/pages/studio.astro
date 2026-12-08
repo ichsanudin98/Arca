@@ -1,0 +1,924 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { MOOD_META, SITE } from '../data/site';
+
+const entries = await getCollection('projects');
+const initialProjects = entries.map((entry) => entry.data);
+const moods = MOOD_META.map((m) => m.label);
+---
+
+<BaseLayout
+  title={`Studio Kurasi — ${SITE.shortTitle}`}
+  description="Panel lokal untuk mengimpor, merapikan, dan mengelola karya Gemini Canvas di Arca."
+  noindex={true}
+>
+  <div class="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <header class="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <div class="flex items-center gap-3">
+          <a
+            href="/"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+          >
+            <span aria-hidden="true">&larr;</span>
+            <span>Galeri</span>
+          </a>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base font-bold tracking-tight sm:text-lg">Arca Studio</h1>
+              <span
+                id="studio-status-badge"
+                class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300"
+              >
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                Memeriksa server...
+              </span>
+            </div>
+            <p class="hidden text-xs text-[var(--text-secondary)] sm:block">
+              Impor kode HTML Gemini Canvas atau tautan eksternal langsung ke koleksi lokal.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="studio-theme-toggle"
+            type="button"
+            aria-label="Ganti tema terang atau gelap"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+          >
+            <svg class="hidden h-4 w-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="block h-4 w-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div
+      id="static-mode-banner"
+      class="mx-auto mt-4 hidden max-w-6xl px-4 sm:px-6"
+    >
+      <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
+        <p class="font-semibold">Server Studio Lokal Tidak Aktif (Mode Build Statis)</p>
+        <p class="mt-1 text-xs leading-relaxed opacity-90">
+          Penyimpanan otomatis ke <code class="font-mono-code">src/data/projects.json</code> dan <code class="font-mono-code">public/apps/</code> hanya berjalan saat menjalankan <code class="font-mono-code">npm run dev</code> di komputer lokal. Anda tetap dapat merapikan HTML dan menyalin JSON di bawah ini.
+        </p>
+      </div>
+    </div>
+
+    <main class="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-6 sm:px-6 lg:grid-cols-12">
+      <!-- Kolom Kiri: Form Tambah / Edit Karya -->
+      <section class="lg:col-span-7">
+        <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
+            <div>
+              <h2 id="form-heading" class="text-base font-bold">Tambah Karya Baru</h2>
+              <p id="form-subheading" class="text-xs text-[var(--text-secondary)]">
+                HTML yang diunggah otomatis dirapikan viewport dan reset CSS-nya untuk iframe Arca.
+              </p>
+            </div>
+            <button
+              id="cancel-edit-btn"
+              type="button"
+              class="hidden rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              Batal Edit
+            </button>
+          </div>
+
+          <form id="studio-form" class="mt-5 space-y-5">
+            <input type="hidden" id="edit-target-id" value="" />
+
+            <!-- Pilihan Mode -->
+            <div>
+              <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                Mode Publikasi
+              </label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  data-mode-btn="embed"
+                  class="mode-tab flex flex-col items-start rounded-xl border-2 border-amber-500 bg-amber-500/10 p-3 text-left transition"
+                >
+                  <span class="text-xs font-bold">Embed HTML Lokal</span>
+                  <span class="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                    Unggah / tempel HTML Gemini Canvas
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-mode-btn="external"
+                  class="mode-tab flex flex-col items-start rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 p-3 text-left transition"
+                >
+                  <span class="text-xs font-bold">Link Eksternal</span>
+                  <span class="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                    Tautan bagikan Gemini Canvas
+                  </span>
+                </button>
+              </div>
+              <input type="hidden" id="field-mode" value="embed" />
+            </div>
+
+            <!-- Panel Sumber HTML (Mode Embed) -->
+            <div id="embed-source-panel" class="space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  Sumber File HTML
+                </label>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    id="preview-html-btn"
+                    class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] font-medium hover:border-amber-500/60"
+                  >
+                    Pratinjau Iframe
+                  </button>
+                  <button
+                    type="button"
+                    id="toggle-paste-btn"
+                    class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] font-medium hover:border-amber-500/60"
+                  >
+                    Tempel Kode Manual
+                  </button>
+                </div>
+              </div>
+
+              <div
+                id="drop-zone"
+                class="relative flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 px-4 py-6 text-center transition hover:border-amber-500/70 hover:bg-amber-500/5"
+              >
+                <input
+                  id="html-file-input"
+                  type="file"
+                  accept=".html,.htm,text/html"
+                  class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+                <p class="text-xs font-semibold">Tarik &amp; lepas file <code class="font-mono-code">.html</code> ke sini, atau klik untuk memilih</p>
+                <p id="file-status-text" class="mt-1 text-[11px] text-[var(--text-secondary)]">
+                  Mendukung ekspor HTML tunggal dari Gemini Canvas (maks. 15 MB)
+                </p>
+              </div>
+
+              <div id="paste-wrapper" class="hidden">
+                <textarea
+                  id="field-html-content"
+                  rows="7"
+                  placeholder="<!doctype html><html>...</html>"
+                  class="font-mono-code w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs leading-relaxed focus:border-amber-500 focus:outline-none"
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- Panel URL (Mode External) -->
+            <div id="external-source-panel" class="hidden space-y-1.5">
+              <label for="field-gemini-url" class="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                URL Gemini Canvas
+              </label>
+              <input
+                id="field-gemini-url"
+                type="url"
+                placeholder="https://gemini.google.com/share/..."
+                class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <!-- Judul & Slug -->
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="field-title" class="mb-1.5 block text-xs font-semibold">
+                  Judul Karya <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  id="field-title"
+                  type="text"
+                  required
+                  placeholder="Contoh: Orbit Zen"
+                  class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label for="field-id" class="mb-1.5 block text-xs font-semibold">
+                  Slug URL (<code class="font-mono-code text-[11px]">/play/[slug]</code>)
+                </label>
+                <input
+                  id="field-id"
+                  type="text"
+                  placeholder="orbit-zen"
+                  class="font-mono-code w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <!-- Tagline -->
+            <div>
+              <label for="field-tagline" class="mb-1.5 block text-xs font-semibold">
+                Tagline Singkat <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="field-tagline"
+                type="text"
+                required
+                maxlength="140"
+                placeholder="Satu kalimat ringkas yang tampil di kartu galeri."
+                class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <!-- Deskripsi -->
+            <div>
+              <label for="field-description" class="mb-1.5 block text-xs font-semibold">
+                Deskripsi Lengkap <span class="text-rose-500">*</span>
+              </label>
+              <textarea
+                id="field-description"
+                rows="3"
+                required
+                placeholder="Jelaskan cara bermain, tujuan simulasi, atau kegunaan alat ini."
+                class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm leading-relaxed focus:border-amber-500 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <!-- Kategori Mood, Input, Durasi -->
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label for="field-mood" class="mb-1.5 block text-xs font-semibold">Kategori Mood</label>
+                <select
+                  id="field-mood"
+                  class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium focus:border-amber-500 focus:outline-none"
+                >
+                  {moods.map((mood) => (
+                    <option value={mood}>{mood}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label for="field-input" class="mb-1.5 block text-xs font-semibold">Kontrol Input</label>
+                <select
+                  id="field-input"
+                  class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium focus:border-amber-500 focus:outline-none"
+                >
+                  <option value="both">Sentuh &amp; Keyboard</option>
+                  <option value="touch">Sentuh / Mouse</option>
+                  <option value="keyboard">Keyboard</option>
+                </select>
+              </div>
+              <div>
+                <label for="field-duration" class="mb-1.5 block text-xs font-semibold">Estimasi Durasi</label>
+                <input
+                  id="field-duration"
+                  type="text"
+                  value="3 Menit"
+                  placeholder="3 Menit"
+                  class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium focus:border-amber-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <!-- Aksen Warna & Pola Kartu -->
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label class="mb-1.5 block text-xs font-semibold">Warna Aksen Kartu</label>
+                <div class="flex flex-wrap gap-2" id="accent-picker">
+                  {[
+                    { id: 'amber', cls: 'bg-amber-500', label: 'Amber' },
+                    { id: 'emerald', cls: 'bg-emerald-500', label: 'Emerald' },
+                    { id: 'sky', cls: 'bg-sky-500', label: 'Sky' },
+                    { id: 'violet', cls: 'bg-violet-500', label: 'Violet' },
+                    { id: 'rose', cls: 'bg-rose-500', label: 'Rose' },
+                    { id: 'indigo', cls: 'bg-indigo-500', label: 'Indigo' },
+                  ].map((item, idx) => (
+                    <button
+                      type="button"
+                      data-accent={item.id}
+                      title={item.label}
+                      class={`accent-swatch flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                        idx === 0
+                          ? 'border-amber-500 bg-amber-500/10'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
+                      }`}
+                    >
+                      <span class={`h-2.5 w-2.5 rounded-full ${item.cls}`}></span>
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <input type="hidden" id="field-accent" value="amber" />
+              </div>
+
+              <div>
+                <label for="field-pattern" class="mb-1.5 block text-xs font-semibold">Pola Geometris Sampul</label>
+                <select
+                  id="field-pattern"
+                  class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium focus:border-amber-500 focus:outline-none"
+                >
+                  <option value="orbits">Orbits (Lingkaran Orbit)</option>
+                  <option value="grid">Grid (Kisi Presisi)</option>
+                  <option value="waves">Waves (Gelombang)</option>
+                  <option value="dots">Dots (Matriks Titik)</option>
+                  <option value="rings">Rings (Cincin Konsentris)</option>
+                  <option value="blocks">Blocks (Blok Modular)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Featured -->
+            <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 px-3.5 py-2.5">
+              <input
+                id="field-featured"
+                type="checkbox"
+                class="h-4 w-4 rounded border-[var(--border-subtle)] accent-amber-500"
+              />
+              <div>
+                <span class="block text-xs font-semibold">Jadikan Pilihan Utama (Featured)</span>
+                <span class="block text-[11px] text-[var(--text-secondary)]">
+                  Menampilkan karya ini pada sorotan utama di bagian atas beranda.
+                </span>
+              </div>
+            </label>
+
+            <!-- Feedback Alert -->
+            <div id="form-feedback" class="hidden rounded-xl border px-3.5 py-2.5 text-xs"></div>
+
+            <!-- Submit Actions -->
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                id="submit-btn"
+                type="submit"
+                class="inline-flex items-center justify-center rounded-xl bg-zinc-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-amber-500 dark:text-zinc-950 dark:hover:bg-amber-400"
+              >
+                Simpan &amp; Publikasikan
+              </button>
+              <button
+                id="reset-form-btn"
+                type="button"
+                class="rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+              >
+                Reset Form
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan: Daftar Karya di Koleksi -->
+      <aside class="lg:col-span-5">
+        <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs sm:p-6">
+          <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+            <div>
+              <h2 class="text-base font-bold">Koleksi Terkurasi</h2>
+              <p class="text-xs text-[var(--text-secondary)]">
+                Total <span id="project-count" class="font-semibold text-[var(--text-primary)]">{initialProjects.length}</span> karya dalam <code class="font-mono-code">projects.json</code>
+              </p>
+            </div>
+            <a
+              href="/"
+              class="text-xs font-medium text-amber-600 hover:underline dark:text-amber-400"
+            >
+              Lihat Beranda &rarr;
+            </a>
+          </div>
+
+          <div id="projects-list" class="mt-4 space-y-3">
+            {initialProjects.map((item) => (
+              <article
+                data-project-id={item.id}
+                class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 transition hover:border-zinc-400/60"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <h3 class="truncate text-sm font-bold">{item.title}</h3>
+                      {item.featured && (
+                        <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                          Utama
+                        </span>
+                      )}
+                    </div>
+                    <p class="mt-0.5 truncate text-xs text-[var(--text-secondary)]">{item.tagline}</p>
+                  </div>
+                  <span class="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                    {item.mode === 'embed' ? 'Embed' : 'Link'}
+                  </span>
+                </div>
+
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5 text-[11px]">
+                  <span class="font-mono-code text-[var(--text-secondary)]">/play/{item.id}</span>
+                  <div class="flex items-center gap-1.5">
+                    <a
+                      href={`/play/${item.id}`}
+                      class="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-medium hover:text-[var(--text-primary)]"
+                    >
+                      Buka
+                    </a>
+                    <button
+                      type="button"
+                      data-action="featured"
+                      data-id={item.id}
+                      class="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-medium hover:border-amber-500/60"
+                    >
+                      {item.featured ? 'Lepas Utama' : 'Utama'}
+                    </button>
+                    <button
+                      type="button"
+                      data-action="edit"
+                      data-id={item.id}
+                      class="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-medium hover:border-sky-500/60"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      data-action="delete"
+                      data-id={item.id}
+                      class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 font-medium text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Modal Pratinjau Iframe -->
+    <div
+      id="preview-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+    >
+      <div class="flex h-[85dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl">
+        <div class="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
+          <div>
+            <h3 class="text-sm font-bold">Pratinjau Sanitized Iframe</h3>
+            <p id="preview-meta" class="text-[11px] text-[var(--text-secondary)]">
+              Memeriksa tampilan responsif sebelum disimpan
+            </p>
+          </div>
+          <button
+            id="close-preview-btn"
+            type="button"
+            class="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+          >
+            Tutup
+          </button>
+        </div>
+        <iframe
+          id="preview-iframe"
+          title="Pratinjau Karya HTML"
+          sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms"
+          class="h-full w-full flex-1 bg-white"
+        ></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ initialProjects }}>
+    (() => {
+      let projects = Array.isArray(initialProjects) ? [...initialProjects] : [];
+      let serverOnline = false;
+      let slugManuallyEdited = false;
+
+      const statusBadge = document.getElementById('studio-status-badge');
+      const staticBanner = document.getElementById('static-mode-banner');
+      const form = document.getElementById('studio-form');
+      const formHeading = document.getElementById('form-heading');
+      const formSubheading = document.getElementById('form-subheading');
+      const cancelEditBtn = document.getElementById('cancel-edit-btn');
+      const editTargetInput = document.getElementById('edit-target-id');
+      const modeInput = document.getElementById('field-mode');
+      const embedPanel = document.getElementById('embed-source-panel');
+      const externalPanel = document.getElementById('external-source-panel');
+      const fileInput = document.getElementById('html-file-input');
+      const fileStatusText = document.getElementById('file-status-text');
+      const pasteWrapper = document.getElementById('paste-wrapper');
+      const togglePasteBtn = document.getElementById('toggle-paste-btn');
+      const htmlTextarea = document.getElementById('field-html-content');
+      const geminiUrlInput = document.getElementById('field-gemini-url');
+      const titleInput = document.getElementById('field-title');
+      const idInput = document.getElementById('field-id');
+      const taglineInput = document.getElementById('field-tagline');
+      const descriptionInput = document.getElementById('field-description');
+      const moodInput = document.getElementById('field-mood');
+      const inputTypeSelect = document.getElementById('field-input');
+      const durationInput = document.getElementById('field-duration');
+      const accentInput = document.getElementById('field-accent');
+      const patternSelect = document.getElementById('field-pattern');
+      const featuredCheckbox = document.getElementById('field-featured');
+      const feedbackBox = document.getElementById('form-feedback');
+      const submitBtn = document.getElementById('submit-btn');
+      const resetBtn = document.getElementById('reset-form-btn');
+      const projectsListEl = document.getElementById('projects-list');
+      const projectCountEl = document.getElementById('project-count');
+      const previewBtn = document.getElementById('preview-html-btn');
+      const previewModal = document.getElementById('preview-modal');
+      const previewIframe = document.getElementById('preview-iframe');
+      const previewMeta = document.getElementById('preview-meta');
+      const closePreviewBtn = document.getElementById('close-preview-btn');
+
+      function slugify(text) {
+        return String(text || '')
+          .toLowerCase()
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 60);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showFeedback(type, message) {
+        feedbackBox.classList.remove(
+          'hidden',
+          'border-emerald-500/40',
+          'bg-emerald-500/10',
+          'text-emerald-800',
+          'dark:text-emerald-200',
+          'border-rose-500/40',
+          'bg-rose-500/10',
+          'text-rose-800',
+          'dark:text-rose-200'
+        );
+        if (type === 'success') {
+          feedbackBox.classList.add(
+            'border-emerald-500/40',
+            'bg-emerald-500/10',
+            'text-emerald-800',
+            'dark:text-emerald-200'
+          );
+        } else {
+          feedbackBox.classList.add(
+            'border-rose-500/40',
+            'bg-rose-500/10',
+            'text-rose-800',
+            'dark:text-rose-200'
+          );
+        }
+        feedbackBox.textContent = message;
+      }
+
+      function clearFeedback() {
+        feedbackBox.classList.add('hidden');
+        feedbackBox.textContent = '';
+      }
+
+      function setMode(mode) {
+        modeInput.value = mode;
+        document.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+          const active = btn.getAttribute('data-mode-btn') === mode;
+          btn.classList.toggle('border-2', active);
+          btn.classList.toggle('border-amber-500', active);
+          btn.classList.toggle('bg-amber-500/10', active);
+          btn.classList.toggle('border', !active);
+          btn.classList.toggle('border-[var(--border-subtle)]', !active);
+          btn.classList.toggle('bg-[var(--bg-subtle)]/50', !active);
+        });
+        embedPanel.classList.toggle('hidden', mode !== 'embed');
+        externalPanel.classList.toggle('hidden', mode !== 'external');
+      }
+
+      function setAccent(accent) {
+        accentInput.value = accent;
+        document.querySelectorAll('.accent-swatch').forEach((btn) => {
+          const active = btn.getAttribute('data-accent') === accent;
+          btn.classList.toggle('border-amber-500', active);
+          btn.classList.toggle('bg-amber-500/10', active);
+          btn.classList.toggle('border-[var(--border-subtle)]', !active);
+          btn.classList.toggle('bg-[var(--bg-canvas)]', !active);
+        });
+      }
+
+      function extractTitleFromHtml(rawHtml) {
+        const match = String(rawHtml || '').match(/<title[^>]*>([^<]+)<\/title>/i);
+        if (!match) return '';
+        return match[1].replace(/\s+/g, ' ').trim();
+      }
+
+      function applyHtmlSource(rawHtml, label) {
+        htmlTextarea.value = rawHtml;
+        const kb = (new Blob([rawHtml]).size / 1024).toFixed(1);
+        fileStatusText.textContent = `${label} (${kb} KB siap dirapikan)`;
+        const detectedTitle = extractTitleFromHtml(rawHtml);
+        if (detectedTitle && !titleInput.value.trim()) {
+          titleInput.value = detectedTitle;
+          if (!slugManuallyEdited) {
+            idInput.value = slugify(detectedTitle);
+          }
+        }
+      }
+
+      function renderProjectsList() {
+        projectCountEl.textContent = String(projects.length);
+        if (projects.length === 0) {
+          projectsListEl.innerHTML = `<p class="rounded-xl border border-dashed border-[var(--border-subtle)] p-6 text-center text-xs text-[var(--text-secondary)]">Belum ada karya di koleksi.</p>`;
+          return;
+        }
+
+        projectsListEl.innerHTML = projects
+          .map(
+            (item) => `
+            <article data-project-id="${escapeHtml(item.id)}" class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 transition hover:border-zinc-400/60">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <h3 class="truncate text-sm font-bold">${escapeHtml(item.title)}</h3>
+                    ${
+                      item.featured
+                        ? '<span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">Utama</span>'
+                        : ''
+                    }
+                  </div>
+                  <p class="mt-0.5 truncate text-xs text-[var(--text-secondary)]">${escapeHtml(item.tagline)}</p>
+                </div>
+                <span class="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                  ${item.mode === 'embed' ? 'Embed' : 'Link'}
+                </span>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5 text-[11px]">
+                <span class="font-mono-code text-[var(--text-secondary)]">/play/${escapeHtml(item.id)}</span>
+                <div class="flex items-center gap-1.5">
+                  <a href="/play/${escapeHtml(item.id)}" class="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-medium hover:text-[var(--text-primary)]">Buka</a>
+                  <button type="button" data-action="featured" data-id="${escapeHtml(item.id)}" class="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-medium hover:border-amber-500/60">
+                    ${item.featured ? 'Lepas Utama' : 'Utama'}
+                  </button>
+                  <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" class="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-medium hover:border-sky-500/60">Edit</button>
+                  <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 font-medium text-rose-700 hover:bg-rose-500/20 dark:text-rose-300">Hapus</button>
+                </div>
+              </div>
+            </article>`
+          )
+          .join('');
+      }
+
+      function resetFormToCreate() {
+        editTargetInput.value = '';
+        slugManuallyEdited = false;
+        form.reset();
+        setMode('embed');
+        setAccent('amber');
+        durationInput.value = '3 Menit';
+        idInput.disabled = false;
+        fileStatusText.textContent = 'Mendukung ekspor HTML tunggal dari Gemini Canvas (maks. 15 MB)';
+        formHeading.textContent = 'Tambah Karya Baru';
+        formSubheading.textContent = 'HTML yang diunggah otomatis dirapikan viewport dan reset CSS-nya untuk iframe Arca.';
+        submitBtn.textContent = 'Simpan & Publikasikan';
+        cancelEditBtn.classList.add('hidden');
+        clearFeedback();
+      }
+
+      function startEditing(project) {
+        editTargetInput.value = project.id;
+        slugManuallyEdited = true;
+        setMode(project.mode || 'embed');
+        titleInput.value = project.title || '';
+        idInput.value = project.id || '';
+        idInput.disabled = true;
+        taglineInput.value = project.tagline || '';
+        descriptionInput.value = project.description || '';
+        moodInput.value = project.mood || 'Eksperimen Visual';
+        inputTypeSelect.value = project.inputType || 'both';
+        durationInput.value = project.duration || '3 Menit';
+        setAccent(project.accent || 'amber');
+        patternSelect.value = project.pattern || 'orbits';
+        featuredCheckbox.checked = Boolean(project.featured);
+        htmlTextarea.value = '';
+        geminiUrlInput.value = project.geminiUrl || '';
+        fileStatusText.textContent = 'Opsional saat edit: unggah file .html baru jika ingin mengganti kode aplikasi';
+        formHeading.textContent = `Edit Karya: ${project.title}`;
+        formSubheading.textContent = 'Perbarui metadata atau timpa file HTML yang sudah tersimpan.';
+        submitBtn.textContent = 'Simpan Perubahan';
+        cancelEditBtn.classList.remove('hidden');
+        clearFeedback();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      async function checkServer() {
+        try {
+          const res = await fetch('/api/studio/projects');
+          if (!res.ok) throw new Error('Not available');
+          const data = await res.json();
+          if (data && data.ok) {
+            serverOnline = true;
+            projects = data.projects || projects;
+            renderProjectsList();
+            statusBadge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Dev Server Aktif';
+            staticBanner.classList.add('hidden');
+            return;
+          }
+        } catch {}
+
+        serverOnline = false;
+        statusBadge.className = 'inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300';
+        statusBadge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> Mode Statis';
+        staticBanner.classList.remove('hidden');
+      }
+
+      document.getElementById('studio-theme-toggle')?.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('arca-theme', isDark ? 'dark' : 'light');
+      });
+
+      document.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => setMode(btn.getAttribute('data-mode-btn')));
+      });
+
+      document.querySelectorAll('.accent-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => setAccent(btn.getAttribute('data-accent')));
+      });
+
+      togglePasteBtn?.addEventListener('click', () => {
+        const hidden = pasteWrapper.classList.toggle('hidden');
+        togglePasteBtn.textContent = hidden ? 'Tempel Kode Manual' : 'Sembunyikan Editor Kode';
+      });
+
+      fileInput?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const text = await file.text();
+        applyHtmlSource(text, file.name);
+      });
+
+      titleInput?.addEventListener('input', () => {
+        if (!slugManuallyEdited && !editTargetInput.value) {
+          idInput.value = slugify(titleInput.value);
+        }
+      });
+
+      idInput?.addEventListener('input', () => {
+        slugManuallyEdited = true;
+      });
+
+      cancelEditBtn?.addEventListener('click', resetFormToCreate);
+      resetBtn?.addEventListener('click', resetFormToCreate);
+
+      previewBtn?.addEventListener('click', async () => {
+        const rawHtml = htmlTextarea.value.trim();
+        if (!rawHtml) {
+          showFeedback('error', 'Unggah file .html atau tempel kode HTML terlebih dahulu untuk pratinjau.');
+          return;
+        }
+        clearFeedback();
+        let finalHtml = rawHtml;
+        if (serverOnline) {
+          try {
+            const res = await fetch('/api/studio/projects', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'preview-sanitize', htmlContent: rawHtml }),
+            });
+            const data = await res.json();
+            if (data.ok && data.html) {
+              finalHtml = data.html;
+              previewMeta.textContent = data.changed
+                ? 'Viewport & reset CSS Arca otomatis disuntikkan'
+                : 'HTML sudah memenuhi standar viewport Arca';
+            }
+          } catch {}
+        }
+        previewIframe.srcdoc = finalHtml;
+        previewModal.classList.remove('hidden');
+        previewModal.classList.add('flex');
+      });
+
+      closePreviewBtn?.addEventListener('click', () => {
+        previewModal.classList.add('hidden');
+        previewModal.classList.remove('flex');
+        previewIframe.srcdoc = '';
+      });
+
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearFeedback();
+
+        if (!serverOnline) {
+          showFeedback('error', 'Jalankan "npm run dev" di terminal untuk menyimpan langsung ke proyek Arca.');
+          return;
+        }
+
+        const editingId = editTargetInput.value.trim();
+        const payload = {
+          action: editingId ? 'update' : 'create',
+          id: editingId || idInput.value.trim() || slugify(titleInput.value),
+          title: titleInput.value.trim(),
+          tagline: taglineInput.value.trim(),
+          description: descriptionInput.value.trim(),
+          mood: moodInput.value,
+          mode: modeInput.value,
+          inputType: inputTypeSelect.value,
+          duration: durationInput.value.trim() || '3 Menit',
+          accent: accentInput.value,
+          pattern: patternSelect.value,
+          featured: featuredCheckbox.checked,
+          htmlContent: htmlTextarea.value,
+          geminiUrl: geminiUrlInput.value.trim(),
+        };
+
+        submitBtn.disabled = true;
+        const prevLabel = submitBtn.textContent;
+        submitBtn.textContent = 'Menyimpan...';
+
+        try {
+          const res = await fetch('/api/studio/projects', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'Gagal menyimpan karya.');
+          }
+
+          projects = data.projects || projects;
+          renderProjectsList();
+          const savedSlug = data.project?.id || payload.id;
+          if (editingId) {
+            resetFormToCreate();
+            showFeedback('success', `Perubahan pada "${payload.title}" berhasil disimpan.`);
+          } else {
+            resetFormToCreate();
+            showFeedback('success', `Karya berhasil diterbitkan! Buka di /play/${savedSlug}`);
+          }
+        } catch (err) {
+          showFeedback('error', err.message || 'Terjadi kesalahan saat menyimpan.');
+        } finally {
+          submitBtn.disabled = false;
+          if (submitBtn.textContent === 'Menyimpan...') {
+            submitBtn.textContent = prevLabel;
+          }
+        }
+      });
+
+      projectsListEl?.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const targetId = btn.getAttribute('data-id');
+        const targetProject = projects.find((p) => p.id === targetId);
+        if (!targetProject) return;
+
+        if (action === 'edit') {
+          startEditing(targetProject);
+          return;
+        }
+
+        if (!serverOnline) {
+          showFeedback('error', 'Aksi ini memerlukan server lokal "npm run dev".');
+          return;
+        }
+
+        if (action === 'featured') {
+          const res = await fetch('/api/studio/projects', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'toggle-featured', id: targetId }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            projects = data.projects;
+            renderProjectsList();
+          }
+          return;
+        }
+
+        if (action === 'delete') {
+          const confirmed = window.confirm(
+            `Hapus "${targetProject.title}" dari daftar proyek Arca?`
+          );
+          if (!confirmed) return;
+          const deleteFile =
+            targetProject.mode === 'embed'
+              ? window.confirm(`Ikut hapus file HTML public/apps/${targetId}.html?`)
+              : false;
+
+          const res = await fetch('/api/studio/projects', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'delete', id: targetId, deleteFile }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            projects = data.projects;
+            renderProjectsList();
+            if (editTargetInput.value === targetId) resetFormToCreate();
+          }
+        }
+      });
+
+      checkServer();
+    })();
+  </script>
+</BaseLayout>
