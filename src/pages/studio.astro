@@ -92,6 +92,36 @@ const moods = MOOD_META.map((m) => m.label);
             </button>
           </div>
 
+          <!-- Impor Cepat Bookmarklet -->
+          <div class="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-amber-800 dark:text-amber-300">Impor 1-Klik dari Gemini Canvas</p>
+                <p class="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                  Seret tombol ke bilah bookmark browser, lalu klik saat membuka halaman share Gemini Canvas.
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <a
+                  id="arca-bookmarklet-link"
+                  href="#bookmarklet"
+                  draggable="true"
+                  title="Seret tombol ini ke Bookmarks Bar browser"
+                  class="inline-flex cursor-grab items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-zinc-950 shadow-xs transition hover:bg-amber-400 active:cursor-grabbing"
+                >
+                  <span>+ Kirim ke Arca</span>
+                </a>
+                <button
+                  type="button"
+                  id="copy-bookmarklet-btn"
+                  class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+                >
+                  Salin Kode
+                </button>
+              </div>
+            </div>
+          </div>
+
           <form id="studio-form" class="mt-5 space-y-5">
             <input type="hidden" id="edit-target-id" value="" />
 
@@ -186,6 +216,26 @@ const moods = MOOD_META.map((m) => m.label);
                 placeholder="https://gemini.google.com/share/..."
                 class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
               />
+            </div>
+
+            <!-- Bilah AI Auto-Fill Metadata -->
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 px-3.5 py-2.5">
+              <div class="min-w-0">
+                <p class="text-xs font-semibold">Metadata Kurasi</p>
+                <p id="ai-autofill-hint" class="text-[11px] text-[var(--text-secondary)]">
+                  Isi otomatis judul, tagline, deskripsi, mood, aksen &amp; pola dari sumber karya.
+                </p>
+              </div>
+              <button
+                type="button"
+                id="ai-autofill-btn"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50 dark:text-amber-300"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+                </svg>
+                <span id="ai-autofill-label">Isi Otomatis dengan AI</span>
+              </button>
             </div>
 
             <!-- Judul & Slug -->
@@ -517,6 +567,11 @@ const moods = MOOD_META.map((m) => m.label);
       const resetBtn = document.getElementById('reset-form-btn');
       const projectsListEl = document.getElementById('projects-list');
       const projectCountEl = document.getElementById('project-count');
+      const bookmarkletLink = document.getElementById('arca-bookmarklet-link');
+      const copyBookmarkletBtn = document.getElementById('copy-bookmarklet-btn');
+      const aiAutofillBtn = document.getElementById('ai-autofill-btn');
+      const aiAutofillLabel = document.getElementById('ai-autofill-label');
+      const aiAutofillHint = document.getElementById('ai-autofill-hint');
       const previewBtn = document.getElementById('preview-html-btn');
       const previewModal = document.getElementById('preview-modal');
       const previewIframe = document.getElementById('preview-iframe');
@@ -706,6 +761,124 @@ const moods = MOOD_META.map((m) => m.label);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
+      function buildBookmarkletCode() {
+        const studioUrl = `${window.location.origin}/studio`;
+        const script = `(function(){try{var html='';var frames=document.querySelectorAll('iframe');for(var i=0;i<frames.length;i++){var sd=frames[i].getAttribute('srcdoc')||'';if(sd.length>html.length)html=sd;try{var doc=frames[i].contentDocument;if(doc&&doc.documentElement){var inner='<!doctype html>\n'+doc.documentElement.outerHTML;if(inner.length>html.length)html=inner;}}catch(e){}}if(!html){var pres=document.querySelectorAll('pre,code');for(var j=0;j<pres.length;j++){var t=(pres[j].innerText||pres[j].textContent||'').trim();if((t.indexOf('<!DOCTYPE')===0||t.indexOf('<!doctype')===0||t.indexOf('<html')===0)&&t.length>html.length)html=t;}}var title=(document.title||'').replace(/\s*[-|]\s*Gemini.*$/i,'').trim();var payload=JSON.stringify({source:'arca-bookmarklet',url:location.href,title:title,html:html});var win=window.open(${JSON.stringify(studioUrl)},'_blank');if(win){win.name='ARCA_IMPORT:'+payload;}else{alert('Popup diblokir browser. Izinkan popup untuk mengirim karya ke Arca Studio.');}}catch(err){alert('Gagal mengekstrak halaman: '+(err&&err.message?err.message:err));}})();`;
+        return `javascript:${encodeURIComponent(script)}`;
+      }
+
+      function initBookmarklet() {
+        const href = buildBookmarkletCode();
+        if (bookmarkletLink) {
+          bookmarkletLink.setAttribute('href', href);
+          bookmarkletLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            showFeedback('info', 'Seret tombol "+ Kirim ke Arca" ke Bookmarks Bar browser, atau klik "Salin Kode".');
+          });
+        }
+        copyBookmarkletBtn?.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(href);
+            showFeedback('success', 'Kode bookmarklet berhasil disalin ke clipboard. Buat bookmark baru dan tempel pada kolom URL.');
+          } catch {
+            showFeedback('error', 'Gagal menyalin kode bookmarklet.');
+          }
+        });
+      }
+
+      function consumeBookmarkletPayload() {
+        let raw = '';
+        if (typeof window.name === 'string' && window.name.startsWith('ARCA_IMPORT:')) {
+          raw = window.name.slice('ARCA_IMPORT:'.length);
+          window.name = '';
+        } else if (window.location.hash.startsWith('#import=')) {
+          try {
+            raw = decodeURIComponent(window.location.hash.slice('#import='.length));
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+          } catch {}
+        }
+        if (!raw) return;
+        try {
+          const data = JSON.parse(raw);
+          if (data.url && geminiUrlInput) {
+            geminiUrlInput.value = String(data.url).trim();
+          }
+          if (data.title && titleInput && !titleInput.value.trim()) {
+            titleInput.value = String(data.title).trim();
+            if (!slugManuallyEdited) idInput.value = slugify(titleInput.value);
+          }
+          if (data.html && String(data.html).trim()) {
+            setMode('embed');
+            applyHtmlSource(String(data.html), 'Impor Bookmarklet Gemini Canvas');
+            pasteWrapper.classList.remove('hidden');
+            togglePasteBtn.textContent = 'Sembunyikan Editor Kode';
+            showFeedback('success', 'Kode HTML berhasil diimpor dari Gemini Canvas! Klik "Isi Otomatis dengan AI" untuk melengkapi metadata.');
+          } else if (data.url) {
+            setMode('external');
+            showFeedback('info', 'Tautan Gemini Canvas berhasil diimpor. Konten iframe terisolasi lintas-origin, sehingga mode Link Eksternal dipilih otomatis.');
+          }
+        } catch {}
+      }
+
+      async function runAiAutofill() {
+        if (!serverOnline) {
+          showFeedback('error', 'Fitur AI Auto-Fill memerlukan server lokal "npm run dev".');
+          return;
+        }
+        const mode = modeInput.value;
+        const htmlContent = mode === 'embed' ? htmlTextarea.value.trim() : '';
+        const geminiUrl = geminiUrlInput.value.trim();
+        const hintTitle = titleInput.value.trim();
+
+        if (!htmlContent && !geminiUrl && !hintTitle) {
+          showFeedback('error', 'Unggah/tempel kode HTML, masukkan URL Gemini Canvas, atau isi judul awal terlebih dahulu.');
+          return;
+        }
+
+        aiAutofillBtn.disabled = true;
+        aiAutofillLabel.textContent = 'Menganalisis...';
+        clearFeedback();
+
+        try {
+          const res = await fetch('/api/studio/projects', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'generate-metadata',
+              htmlContent,
+              geminiUrl,
+              hintTitle,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'Gagal menghasilkan metadata AI.');
+          }
+
+          const meta = data.metadata || {};
+          if (meta.title) {
+            titleInput.value = meta.title;
+            if (!slugManuallyEdited && !editTargetInput.value) {
+              idInput.value = slugify(meta.title);
+            }
+          }
+          if (meta.tagline) taglineInput.value = meta.tagline;
+          if (meta.description) descriptionInput.value = meta.description;
+          if (meta.mood) moodInput.value = meta.mood;
+          if (meta.inputType) inputTypeSelect.value = meta.inputType;
+          if (meta.duration) durationInput.value = meta.duration;
+          if (meta.accent) setAccent(meta.accent);
+          if (meta.pattern) patternSelect.value = meta.pattern;
+
+          showFeedback('success', 'Metadata berhasil diisi otomatis oleh Gemini AI. Silakan tinjau sebelum menerbitkan.');
+        } catch (err) {
+          showFeedback('error', err.message || 'Terjadi kesalahan saat memanggil AI Auto-Fill.');
+        } finally {
+          aiAutofillBtn.disabled = false;
+          aiAutofillLabel.textContent = 'Isi Otomatis dengan AI';
+        }
+      }
+
       async function checkServer() {
         try {
           const res = await fetch('/api/studio/projects');
@@ -717,6 +890,9 @@ const moods = MOOD_META.map((m) => m.label);
             renderProjectsList();
             statusBadge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Dev Server Aktif';
             staticBanner.classList.add('hidden');
+            if (aiAutofillHint && !data.aiEnabled) {
+              aiAutofillHint.textContent = 'Tambahkan GEMINI_API_KEY di file .env untuk mengaktifkan AI Auto-Fill.';
+            }
             return;
           }
         } catch {}
@@ -764,6 +940,8 @@ const moods = MOOD_META.map((m) => m.label);
 
       cancelEditBtn?.addEventListener('click', resetFormToCreate);
       resetBtn?.addEventListener('click', resetFormToCreate);
+
+      aiAutofillBtn?.addEventListener('click', runAiAutofill);
 
       previewBtn?.addEventListener('click', async () => {
         const rawHtml = htmlTextarea.value.trim();
@@ -918,6 +1096,8 @@ const moods = MOOD_META.map((m) => m.label);
         }
       });
 
+      initBookmarklet();
+      consumeBookmarkletPayload();
       checkServer();
     })();
   </script>
