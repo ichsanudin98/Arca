@@ -1,0 +1,3164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fotografer Alam &amp; Taman Mini: Tiny Nature &amp; Bug Photographer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font ramah anak & mudah dibaca -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(180deg, #dcfce7 0%, #fef9c3 100%);
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .btn-game {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    .btn-game:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    .lens-active {
+      ring: 2px solid #f59e0b;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.75), 0 3px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.92); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .animate-pop {
+      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-emerald-50 text-emerald-950 overflow-hidden">
+
+  <!-- Panel HUD Atas -->
+  <header class="w-full px-3 py-2 bg-white/85 backdrop-blur-md border-b-2 border-emerald-200 flex items-center justify-between gap-2 z-20 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-xl shadow-inner border border-emerald-200 shrink-0">
+        📷
+      </div>
+      <div>
+        <h1 class="font-display font-bold text-sm sm:text-lg text-emerald-900 leading-tight">
+          Fotografer Alam &amp; Taman Mini
+        </h1>
+        <p class="text-[11px] sm:text-xs text-emerald-700 font-semibold hidden lg:block">
+          Gerak: A/D · Lompat: Spasi · Endap: Shift · Lensa: 1/2/3 · Waktu: T · Madu: E · Peluit: Q · Hujan: R · Jepret: Klik/F
+        </p>
+      </div>
+    </div>
+
+    <!-- Indikator Progres & Tombol Aksi -->
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+      <!-- Lencana Gelar Naturalis -->
+      <div id="hud-rank" class="hidden md:flex items-center gap-1 bg-emerald-100/95 border border-emerald-300 px-2.5 py-1.5 rounded-xl text-emerald-900 font-display font-bold text-xs">
+        🌱 Penjelajah Rumput
+      </div>
+
+      <!-- Penghitung Spesies -->
+      <div class="flex items-center gap-1.5 bg-amber-100/95 border border-amber-300 px-2.5 sm:px-3 py-1.5 rounded-xl text-amber-900 font-bold text-xs sm:text-sm">
+        <span>🐞</span>
+        <span id="hud-progress">0 / 10 Spesies</span>
+      </div>
+
+      <!-- Tombol Ganti Waktu (T) -->
+      <button id="btn-time" title="Ganti Waktu (T)" class="btn-game flex items-center gap-1 bg-gradient-to-b from-sky-400 to-sky-500 hover:from-sky-300 hover:to-sky-400 text-white font-display font-semibold px-2.5 py-1.5 rounded-xl border border-sky-600/30 text-xs sm:text-sm cursor-pointer">
+        <span id="time-icon">☀️</span>
+        <span id="time-label">Siang (T)</span>
+      </button>
+
+      <!-- Tombol Toggle Cuaca Gerimis (R) -->
+      <button id="btn-weather" title="Cuaca Gerimis (R)" class="btn-game flex items-center gap-1 bg-gradient-to-b from-cyan-500 to-teal-600 hover:from-cyan-400 hover:to-teal-500 text-white font-display font-semibold px-2.5 py-1.5 rounded-xl border border-teal-700/30 text-xs sm:text-sm cursor-pointer">
+        <span id="weather-icon">🌤️</span>
+        <span id="weather-label">Cerah (R)</span>
+      </button>
+
+      <!-- Tombol Ganti Kostum -->
+      <button id="btn-costume" title="Kustomisasi Karakter" class="btn-game flex items-center gap-1 bg-gradient-to-b from-violet-400 to-purple-500 hover:from-violet-300 hover:to-purple-400 text-white font-display font-semibold px-2.5 py-1.5 rounded-xl border border-purple-700/30 text-xs sm:text-sm cursor-pointer">
+        <span>🎩</span>
+        <span class="hidden sm:inline">Kostum</span>
+      </button>
+
+      <!-- Tombol Album Foto -->
+      <button id="btn-album" class="btn-game flex items-center gap-1 bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-amber-950 font-display font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl border border-amber-600/30 text-xs sm:text-sm cursor-pointer">
+        <span>📖</span>
+        <span>Album</span>
+      </button>
+
+      <!-- Tombol Mute Suara -->
+      <button id="btn-mute" title="Suara Aktif/Mati" class="btn-game flex items-center justify-center w-9 h-9 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded-xl border border-emerald-300 text-base cursor-pointer">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Area Kanvas Permainan Utama -->
+  <main class="relative flex-1 w-full overflow-hidden">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Kartu Misi Majalah Alam (Pojok Kiri Atas) -->
+    <aside id="mission-card" class="absolute top-3 left-3 z-10 w-64 sm:w-72 bg-white/88 backdrop-blur-md border-2 border-amber-300 rounded-2xl shadow-lg overflow-hidden">
+      <div class="bg-gradient-to-r from-amber-300 to-yellow-300 px-3 py-1.5 flex items-center justify-between">
+        <span class="font-display font-bold text-xs sm:text-sm text-amber-950 flex items-center gap-1.5">
+          <span>📰</span> Misi Majalah Alam
+        </span>
+        <button id="btn-toggle-missions" class="text-xs font-bold text-amber-900 bg-white/70 hover:bg-white px-2 py-0.5 rounded-lg cursor-pointer">
+          Tutup
+        </button>
+      </div>
+      <ul id="mission-list" class="p-2.5 space-y-1.5 text-xs text-emerald-950">
+        <!-- Diisi oleh JS -->
+      </ul>
+    </aside>
+
+    <!-- Toast Notifikasi Singkat -->
+    <div id="toast-box" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-emerald-950/88 text-amber-100 px-4 py-2 rounded-2xl border border-emerald-400/50 shadow-xl font-display font-semibold text-xs sm:text-sm text-center max-w-[90vw]">
+    </div>
+
+    <!-- Kartu Polaroid Hasil Jepretan -->
+    <div id="polaroid-card" class="hidden pointer-events-none absolute top-16 right-3 sm:right-5 z-20 w-52 sm:w-60 bg-white p-2.5 pb-3.5 rounded-2xl shadow-2xl border-2 border-amber-200 animate-pop">
+      <div class="relative rounded-xl overflow-hidden bg-emerald-950 aspect-[4/3] border border-emerald-100">
+        <img id="polaroid-img" src="" alt="Hasil Foto" class="w-full h-full object-cover" />
+        <span id="polaroid-badge" class="hidden absolute top-1.5 left-1.5 bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
+          BARU!
+        </span>
+      </div>
+      <div class="mt-2 text-center">
+        <p id="polaroid-stars" class="text-base leading-none"></p>
+        <h3 id="polaroid-name" class="font-display font-bold text-emerald-950 text-sm mt-1"></h3>
+        <p id="polaroid-note" class="text-[11px] font-bold text-amber-700 mt-0.5"></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Panel Kontrol Bawah (Ramah Sentuh & Desktop) -->
+  <footer class="w-full px-2.5 py-2 bg-white/90 backdrop-blur-md border-t-2 border-emerald-200 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+    <!-- Kontrol Gerak Kiri/Kanan/Lompat/Endap -->
+    <div class="flex items-center gap-1.5">
+      <button id="ctrl-left" class="btn-game w-10 h-10 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded-xl font-display font-bold text-lg border border-emerald-300 cursor-pointer">◀</button>
+      <button id="ctrl-right" class="btn-game w-10 h-10 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded-xl font-display font-bold text-lg border border-emerald-300 cursor-pointer">▶</button>
+      <button id="ctrl-jump" class="btn-game px-3 h-10 bg-sky-100 hover:bg-sky-200 text-sky-900 rounded-xl font-display font-bold text-xs sm:text-sm border border-sky-300 cursor-pointer">⬆ Lompat</button>
+      <button id="ctrl-sneak" class="btn-game px-3 h-10 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl font-display font-bold text-xs sm:text-sm border border-amber-300 cursor-pointer">🤫 Endap</button>
+    </div>
+
+    <!-- Pilihan 3 Lensa Kamera (1 / 2 / 3) -->
+    <div class="flex items-center gap-1.5">
+      <button id="lens-standard" data-lens="standard" class="btn-lens btn-game px-2.5 h-10 bg-white hover:bg-emerald-50 text-emerald-900 rounded-xl font-display font-bold text-xs border border-emerald-300 cursor-pointer">
+        1️⃣ 35mm
+      </button>
+      <button id="lens-telephoto" data-lens="telephoto" class="btn-lens btn-game px-2.5 h-10 bg-white hover:bg-emerald-50 text-emerald-900 rounded-xl font-display font-bold text-xs border border-emerald-300 cursor-pointer">
+        2️⃣ Tele 200mm
+      </button>
+      <button id="lens-macro" data-lens="macro" class="btn-lens btn-game px-2.5 h-10 bg-white hover:bg-emerald-50 text-emerald-900 rounded-xl font-display font-bold text-xs border border-emerald-300 cursor-pointer">
+        3️⃣ Makro
+      </button>
+    </div>
+
+    <!-- Tombol Aksi: Umpan Madu, Peluit Alam, & Jepret Kamera -->
+    <div class="flex items-center gap-1.5">
+      <button id="ctrl-honey" title="Taruh Umpan Madu (E)" class="btn-game px-3 h-10 bg-gradient-to-b from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-amber-950 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center gap-1 border border-amber-600/30 cursor-pointer">
+        <span>🍯</span> <span id="honey-btn-text">Madu (E)</span>
+      </button>
+      <button id="ctrl-whistle" title="Peluit Alam untuk memanggil serangga terbang (Q)" class="btn-game px-3 h-10 bg-gradient-to-b from-lime-400 to-emerald-500 hover:from-lime-300 hover:to-emerald-400 text-emerald-950 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center gap-1 border border-emerald-700/30 cursor-pointer">
+        <span>🎵</span> <span id="whistle-btn-text">Peluit (Q)</span>
+      </button>
+      <button id="ctrl-snap" title="Jepret Foto (Klik Kiri / F)" class="btn-game px-3.5 h-10 bg-gradient-to-b from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white rounded-xl font-display font-bold text-xs sm:text-sm flex items-center gap-1 border border-teal-800/30 cursor-pointer">
+        <span>📸</span> <span>Jepret (F)</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Modal Album Foto Lapangan -->
+  <div id="album-modal" class="hidden fixed inset-0 bg-emerald-950/65 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6">
+    <div class="bg-amber-50 border-4 border-amber-300 rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-gradient-to-r from-amber-400 to-orange-400 px-5 py-3.5 flex items-center justify-between text-amber-950">
+        <div>
+          <h2 class="font-display font-bold text-lg sm:text-xl flex items-center gap-2">
+            <span>📖</span> Album Foto Lapangan
+          </h2>
+          <p id="album-summary" class="text-xs sm:text-sm font-bold text-amber-900/90"></p>
+        </div>
+        <button id="btn-close-album" class="btn-game w-9 h-9 bg-white/90 text-amber-950 rounded-xl font-display font-bold cursor-pointer">
+          ✕
+        </button>
+      </div>
+      <div id="album-grid" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Diisi dinamis oleh JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Kustomisasi Karakter Fotografer 2D -->
+  <div id="costume-modal" class="hidden fixed inset-0 bg-emerald-950/65 backdrop-blur-sm z-40 items-center justify-center p-3 sm:p-6">
+    <div class="bg-emerald-50 border-4 border-emerald-300 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="bg-gradient-to-r from-violet-400 to-purple-500 px-5 py-3.5 flex items-center justify-between text-white">
+        <h2 class="font-display font-bold text-lg flex items-center gap-2">
+          <span>🎩</span> Ganti Kostum Penjelajah
+        </h2>
+        <button id="btn-close-costume" class="btn-game w-8 h-8 bg-white/90 text-purple-950 rounded-xl font-display font-bold cursor-pointer">
+          ✕
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <p class="font-display font-bold text-sm text-emerald-900 mb-2">Pilih Model Topi</p>
+          <div id="hat-options" class="grid grid-cols-3 gap-2"></div>
+        </div>
+        <div>
+          <p class="font-display font-bold text-sm text-emerald-900 mb-2">Pilih Warna Jaket &amp; Ransel</p>
+          <div id="outfit-options" class="grid grid-cols-3 gap-2"></div>
+        </div>
+        <p class="text-xs text-emerald-700 font-semibold text-center pt-1">
+          Perubahan langsung terlihat pada karakter 2D dan tersimpan otomatis!
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Polyfill aman untuk CanvasRenderingContext2D.roundRect
+    if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        const radius = typeof r === 'number' ? r : (Array.isArray(r) ? r[0] : 0);
+        const rad = Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2);
+        this.moveTo(x + rad, y);
+        this.arcTo(x + w, y, x + w, y + h, rad);
+        this.arcTo(x + w, y + h, x, y + h, rad);
+        this.arcTo(x, y + h, x, y, rad);
+        this.arcTo(x, y, x + w, y, rad);
+        this.closePath();
+        return this;
+      };
+    }
+
+    // =========================================================================
+    // === DATA & KONFIGURASI ===
+    // =========================================================================
+
+    const STORAGE_KEY = 'tiny_nature_photographer_album_v1';
+    const MISSIONS_STORAGE_KEY = 'tiny_nature_photographer_missions_v2';
+    const COSTUME_STORAGE_KEY = 'tiny_nature_photographer_costume_v3';
+
+    const WORLD_CONFIG = {
+      width: 2800,
+      groundOffset: 76,
+      gravity: 1120,
+      walkSpeed: 235,
+      sneakSpeed: 105,
+      jumpPower: 495,
+      mushroomBounce: 690
+    };
+
+    /** 3 Pilihan Lensa Kamera (Tombol 1, 2, 3) */
+    const LENS_TYPES = {
+      standard: {
+        id: 'standard',
+        name: 'Standar 35mm',
+        frameW: 156,
+        frameH: 118,
+        maxRange: 255,
+        macroBonus: false,
+        hint: 'Serbaguna untuk jarak menengah'
+      },
+      telephoto: {
+        id: 'telephoto',
+        name: 'Telefoto 200mm',
+        frameW: 132,
+        frameH: 100,
+        maxRange: 470,
+        macroBonus: false,
+        hint: 'Jangkauan jauh tanpa membuat serangga kaget'
+      },
+      macro: {
+        id: 'macro',
+        name: 'Lensa Makro',
+        frameW: 104,
+        frameH: 82,
+        maxRange: 175,
+        macroBonus: true,
+        hint: 'Jarak dekat · Auto 3★ pada serangga tenang!'
+      }
+    };
+
+    /** Siklus Waktu Taman: Siang -> Senja -> Malam */
+    const TIME_PHASES = [
+      {
+        id: 'day',
+        name: 'Siang Cerah',
+        shortName: 'Siang',
+        icon: '☀️',
+        btnClass: 'from-sky-400 to-sky-500 hover:from-sky-300 hover:to-sky-400',
+        skyTop: '#7dd3fc',
+        skyMid: '#bae6fd',
+        skyBottom: '#fef9c3',
+        sunColor: 'rgba(254, 240, 138, 0.92)',
+        hillFar: '#86efac',
+        hillNear: '#4ade80',
+        groundTop: '#22c55e',
+        groundDeep: '#15803d',
+        ambientTint: 'rgba(255, 250, 220, 0.05)'
+      },
+      {
+        id: 'dusk',
+        name: 'Senja Keemasan',
+        shortName: 'Senja',
+        icon: '🌅',
+        btnClass: 'from-orange-400 to-rose-500 hover:from-orange-300 hover:to-rose-400',
+        skyTop: '#7c2d12',
+        skyMid: '#fb923c',
+        skyBottom: '#fde68a',
+        sunColor: 'rgba(253, 186, 116, 0.95)',
+        hillFar: '#65a30d',
+        hillNear: '#4d7c0f',
+        groundTop: '#3f6212',
+        groundDeep: '#14532d',
+        ambientTint: 'rgba(251, 146, 60, 0.14)'
+      },
+      {
+        id: 'night',
+        name: 'Malam Berkunang-Kunang',
+        shortName: 'Malam',
+        icon: '🌙',
+        btnClass: 'from-indigo-600 to-slate-800 hover:from-indigo-500 hover:to-slate-700',
+        skyTop: '#0f172a',
+        skyMid: '#1e1b4b',
+        skyBottom: '#1e3a5f',
+        sunColor: 'rgba(241, 245, 249, 0.92)',
+        hillFar: '#14532d',
+        hillNear: '#064e3b',
+        groundTop: '#065f46',
+        groundDeep: '#022c22',
+        ambientTint: 'rgba(15, 23, 42, 0.34)'
+      }
+    ];
+
+    /** 3 Model Topi & 3 Warna Jaket/Ransel */
+    const HAT_STYLES = [
+      { id: 'safari', name: 'Topi Rimba', icon: '🤠' },
+      { id: 'frog', name: 'Topi Katak', icon: '🐸' },
+      { id: 'mushroom', name: 'Topi Jamur', icon: '🍄' }
+    ];
+
+    const OUTFIT_THEMES = [
+      { id: 'forest', name: 'Hijau Rimba', swatch: '#15803d', jacket: '#15803d', pocket: '#166534', pack: '#d97706', packPocket: '#fbbf24' },
+      { id: 'berry', name: 'Merah Beri', swatch: '#be123c', jacket: '#be123c', pocket: '#9f1239', pack: '#0284c7', packPocket: '#38bdf8' },
+      { id: 'sunflower', name: 'Kuning Surya', swatch: '#ca8a04', jacket: '#ca8a04', pocket: '#a16207', pack: '#7c3aed', packPocket: '#a78bfa' }
+    ];
+
+    /** Gelar Naturalis berdasarkan progres koleksi Album */
+    const NATURALIST_RANKS = [
+      { min: 0, title: 'Penjelajah Rumput', icon: '🌱' },
+      { min: 4, title: 'Fotografer Makro', icon: '📸' },
+      { min: 10, title: 'Master Naturalis Taman', icon: '👑' }
+    ];
+
+    /** 3 Target Misi Majalah Alam */
+    const MAGAZINE_MISSIONS = [
+      { id: 'morpho_3star', text: 'Potret Kupu-Kupu Sayap Biru (3 Bintang)' },
+      { id: 'firefly_glow', text: 'Abadikan Kunang-Kunang Lentera saat menyala di Malam hari' },
+      { id: 'stag_honey', text: 'Gunakan Umpan Madu untuk memotret Kumbang Tanduk Emas' }
+    ];
+
+    /** Properti Dunia Taman Makro (Data-Driven) */
+    const WORLD_PROPS = [
+      { type: 'clover', x: 310, scale: 1.1 },
+      { type: 'rock', x: 360, w: 96, h: 42 },
+      { type: 'flower', x: 520, stemH: 150, color: '#f472b6', center: '#fde047' },
+      { type: 'mushroom', x: 670, w: 96, h: 86, capColor: '#ef4444' },
+      { type: 'flower', x: 840, stemH: 190, color: '#fb923c', center: '#fef08a' },
+      { type: 'log', x: 1050, w: 175, h: 44 },
+      { type: 'clover', x: 1250, scale: 1.25 },
+      { type: 'mushroom', x: 1350, w: 108, h: 110, capColor: '#ef4444' },
+      { type: 'flower', x: 1470, stemH: 225, color: '#a78bfa', center: '#fde047' },
+      { type: 'flower', x: 1580, stemH: 175, color: '#f43f5e', center: '#fef08a' },
+      { type: 'rock', x: 1760, w: 112, h: 48 },
+      { type: 'mushroom', x: 1940, w: 92, h: 90, capColor: '#ef4444' },
+      { type: 'flower', x: 2050, stemH: 165, color: '#38bdf8', center: '#fef08a' },
+      { type: 'rock', x: 2150, w: 88, h: 36 },
+      { type: 'pond', x: 2430, w: 390, h: 34 },
+      { type: 'flower', x: 2680, stemH: 155, color: '#facc15', center: '#f97316' }
+    ];
+
+    /** 10 Spesies Serangga & Makhluk Taman (Tahap 1 + 2 + 3) */
+    const BUG_CATALOG = [
+      {
+        id: 'ladybug',
+        name: 'Kepik Merah',
+        englishName: 'Ladybug',
+        habitat: 'Daun semanggi & batu berlumut (Siang & Senja)',
+        fact: 'Kepik merah adalah sahabat petani karena suka memakan kutu daun yang mengganggu tanaman!',
+        shyness: 'ramah',
+        activeTimes: ['day', 'dusk'],
+        fleeRadius: 70,
+        requiresSneak: false,
+        homeX: 350,
+        homeYOffset: 44,
+        patrolRange: 95,
+        speed: 36,
+        behavior: 'crawl',
+        color: '#ef4444',
+        size: 16
+      },
+      {
+        id: 'morpho',
+        name: 'Kupu-Kupu Sayap Biru',
+        englishName: 'Blue Morpho',
+        habitat: 'Melayang di antara bunga tinggi (Siang & Senja)',
+        fact: 'Warna biru berkilau di sayapnya bukan berasal dari pigmen, melainkan pantulan cahaya mikroskopis!',
+        shyness: 'penakut',
+        activeTimes: ['day', 'dusk'],
+        fleeRadius: 185,
+        requiresSneak: true,
+        homeX: 1510,
+        homeYOffset: 175,
+        patrolRange: 170,
+        speed: 78,
+        behavior: 'flutter',
+        color: '#38bdf8',
+        size: 26
+      },
+      {
+        id: 'dragonfly',
+        name: 'Capung Kristal',
+        englishName: 'Crystal Dragonfly',
+        habitat: 'Meluncur & melayang di atas genangan air taman',
+        fact: 'Capung bisa terbang mundur dan melayang diam di udara seperti helikopter mini!',
+        shyness: 'gesit',
+        activeTimes: ['day', 'dusk'],
+        fleeRadius: 150,
+        requiresSneak: true,
+        homeX: 2430,
+        homeYOffset: 135,
+        patrolRange: 165,
+        speed: 195,
+        behavior: 'dart_hover',
+        color: '#22d3ee',
+        size: 26
+      },
+      {
+        id: 'stagbeetle',
+        name: 'Kumbang Tanduk Emas',
+        englishName: 'Golden Stag Beetle',
+        habitat: 'Bertengger di batang kayu berlumut',
+        fact: 'Tanduk melengkungnya digunakan untuk adu kekuatan secara sportif memperebutkan getah pohon manis.',
+        shyness: 'tenang',
+        activeTimes: ['day', 'dusk', 'night'],
+        fleeRadius: 115,
+        requiresSneak: false,
+        homeX: 1055,
+        homeYOffset: 48,
+        patrolRange: 65,
+        speed: 28,
+        behavior: 'perch_shine',
+        color: '#eab308',
+        size: 22
+      },
+      {
+        id: 'snail',
+        name: 'Siput Cangkang Pelangi',
+        englishName: 'Rainbow Snail',
+        habitat: 'Tanah lembap di dekat jamur merah raksasa',
+        fact: 'Siput membawa rumahnya ke mana-mana dan berjalan menggunakan satu kaki berotot yang licin!',
+        shyness: 'sangat ramah',
+        activeTimes: ['day', 'dusk', 'night'],
+        fleeRadius: 40,
+        requiresSneak: false,
+        homeX: 730,
+        homeYOffset: 12,
+        patrolRange: 80,
+        speed: 16,
+        behavior: 'crawl_slow',
+        color: '#f472b6',
+        size: 19
+      },
+      {
+        id: 'firefly',
+        name: 'Kunang-Kunang Lentera',
+        englishName: 'Lantern Firefly',
+        habitat: 'Melayang di rerumputan & jamur saat Malam hari',
+        fact: 'Cahaya kuning hangat di ekor kunang-kunang adalah bioluminesensi yang hampir tidak menghasilkan panas!',
+        shyness: 'tenang',
+        activeTimes: ['night'],
+        fleeRadius: 125,
+        requiresSneak: false,
+        homeX: 900,
+        homeYOffset: 145,
+        patrolRange: 210,
+        speed: 58,
+        behavior: 'firefly_blink',
+        color: '#fde047',
+        size: 18
+      },
+      {
+        id: 'lunamoth',
+        name: 'Ngengat Bulan Raksasa',
+        englishName: 'Luna Moth',
+        habitat: 'Melayang anggun di dekat bunga saat Malam hari',
+        fact: 'Sayap hijau pucat berekor panjang milik Ngengat Bulan membantu mengecoh kelelawar di kegelapan malam.',
+        shyness: 'penakut',
+        activeTimes: ['night'],
+        fleeRadius: 175,
+        requiresSneak: true,
+        homeX: 1960,
+        homeYOffset: 185,
+        patrolRange: 185,
+        speed: 65,
+        behavior: 'luna_glide',
+        color: '#86efac',
+        size: 28
+      },
+      {
+        id: 'honeybee',
+        name: 'Lebah Madu Emas',
+        englishName: 'Golden Honeybee',
+        habitat: 'Terbang dari kelopak ke kelopak bunga (Siang & Senja)',
+        fact: 'Lebah madu menari berbentuk angka delapan untuk memberi tahu temannya lokasi bunga penuh nektar!',
+        shyness: 'lincah',
+        activeTimes: ['day', 'dusk'],
+        fleeRadius: 105,
+        requiresSneak: false,
+        homeX: 1450,
+        homeYOffset: 195,
+        patrolRange: 210,
+        speed: 132,
+        behavior: 'bee_flowers',
+        color: '#facc15',
+        size: 19
+      },
+      {
+        id: 'glassfrog',
+        name: 'Katak Pohon Kaca',
+        englishName: 'Glass Tree Frog',
+        habitat: 'Batu lembap & tepi genangan saat Cuaca Gerimis',
+        fact: 'Kulit Katak Pohon Kaca bening berkilau seperti embun sehingga ia pandai berkamuflase di daun basah!',
+        shyness: 'pemalu',
+        activeTimes: ['day', 'dusk', 'night'],
+        requiresRain: true,
+        fleeRadius: 125,
+        requiresSneak: true,
+        homeX: 2150,
+        homeYOffset: 14,
+        patrolRange: 135,
+        speed: 86,
+        behavior: 'frog_hop',
+        color: '#4ade80',
+        size: 20
+      },
+      {
+        id: 'prism',
+        name: 'Kupu-Kupu Pelangi Legendaris',
+        englishName: 'Prism Swallowtail',
+        habitat: 'Melayang tinggi di dekat bunga liar tertinggi (Langka)',
+        fact: 'Kupu-kupu legendaris ini membiaskan cahaya menjadi kilau warna pelangi di setiap kepakan sayapnya!',
+        shyness: 'sangat penakut',
+        activeTimes: ['day', 'dusk', 'night'],
+        isLegendary: true,
+        fleeRadius: 215,
+        requiresSneak: true,
+        homeX: 1465,
+        homeYOffset: 240,
+        patrolRange: 200,
+        speed: 92,
+        behavior: 'prism_glide',
+        color: '#f472b6',
+        size: 30
+      }
+    ];
+
+    // =========================================================================
+    // === AUDIO ===
+    // =========================================================================
+
+    const SoundEngine = {
+      ctx: null,
+      muted: false,
+      ambientStarted: false,
+      windGain: null,
+      rainGain: null,
+      chirpInterval: null,
+
+      /** Inisialisasi AudioContext pada interaksi pengguna pertama */
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          if (!this.ambientStarted) {
+            this.startAmbient();
+          }
+        } catch (e) {
+          // Abaikan jika browser membatasi audio
+        }
+      },
+
+      /** Toggle suara aktif/bisu */
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.windGain && this.ctx) {
+          this.windGain.gain.setTargetAtTime(this.muted ? 0 : 0.022, this.ctx.currentTime, 0.12);
+        }
+        if (this.rainGain && this.ctx) {
+          const rainVol = (!this.muted && typeof isRaining !== 'undefined' && isRaining) ? 0.036 : 0;
+          this.rainGain.gain.setTargetAtTime(rainVol, this.ctx.currentTime, 0.15);
+        }
+        return this.muted;
+      },
+
+      /** Ambien desir angin taman, rintik gerimis & kicau burung berkala */
+      startAmbient() {
+        if (!this.ctx || this.ambientStarted) return;
+        this.ambientStarted = true;
+
+        const bufferSize = this.ctx.sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        // Saluran angin taman lembut
+        const windFilter = this.ctx.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 460;
+        windFilter.Q.value = 1.4;
+
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.value = this.muted ? 0 : 0.022;
+
+        noise.connect(windFilter);
+        windFilter.connect(this.windGain);
+        this.windGain.connect(this.ctx.destination);
+
+        // Saluran rintik gerimis lembut
+        const rainFilter = this.ctx.createBiquadFilter();
+        rainFilter.type = 'bandpass';
+        rainFilter.frequency.value = 1650;
+        rainFilter.Q.value = 0.7;
+
+        this.rainGain = this.ctx.createGain();
+        this.rainGain.gain.value = (!this.muted && typeof isRaining !== 'undefined' && isRaining) ? 0.036 : 0;
+
+        noise.connect(rainFilter);
+        rainFilter.connect(this.rainGain);
+        this.rainGain.connect(this.ctx.destination);
+
+        noise.start();
+
+        // Kicau burung lembut berkala
+        this.chirpInterval = setInterval(() => {
+          if (!this.muted && this.ctx && this.ctx.state === 'running' && Math.random() < 0.65) {
+            this.playBirdChirp();
+          }
+        }, 4800);
+      },
+
+      /** Mengatur volume rintik gerimis saat cuaca berubah */
+      setRainAudio(active) {
+        if (this.rainGain && this.ctx) {
+          this.rainGain.gain.setTargetAtTime(!this.muted && active ? 0.036 : 0, this.ctx.currentTime, 0.25);
+        }
+      },
+
+      /** Kicau burung taman singkat */
+      playBirdChirp() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const baseFreq = 1650 + Math.random() * 550;
+        for (let i = 0; i < 2; i++) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const t = now + i * 0.14;
+          osc.frequency.setValueAtTime(baseFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.32, t + 0.06);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.95, t + 0.11);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.035, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.13);
+        }
+      },
+
+      /** Suara langkah kaki lembut di rumput */
+      playStep(isSneaking) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isSneaking ? 120 : 155, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.06);
+        gain.gain.setValueAtTime(isSneaking ? 0.02 : 0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      },
+
+      /** Suara pantulan kenyal jamur merah */
+      playBounce() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(540, now + 0.16);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.28);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      },
+
+      /** Suara shutter kamera mekanis renyah */
+      playShutter() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const bufferSize = Math.floor(this.ctx.sampleRate * 0.07);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 1400;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+
+        // Klik mekanis kedua yang renyah
+        const clickOsc = this.ctx.createOscillator();
+        const clickGain = this.ctx.createGain();
+        clickOsc.type = 'square';
+        clickOsc.frequency.setValueAtTime(920, now + 0.045);
+        clickOsc.frequency.exponentialRampToValueAtTime(240, now + 0.085);
+        clickGain.gain.setValueAtTime(0.08, now + 0.045);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        clickOsc.connect(clickGain);
+        clickGain.connect(this.ctx.destination);
+        clickOsc.start(now + 0.045);
+        clickOsc.stop(now + 0.095);
+      },
+
+      /** Kilau nada chime saat mendapat foto bintang tinggi */
+      playChime(stars) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = stars >= 3 ? [587.33, 739.99, 880, 1174.66] : [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          const t = now + idx * 0.065;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.09, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      },
+
+      /** Suara klik cincin lensa mekanis halus */
+      playLensClick() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.exponentialRampToValueAtTime(1120, now + 0.045);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      },
+
+      /** Suara tetes madu manis */
+      playHoneyDrop() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(310, now + 0.09);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.17);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      },
+
+      /** Fanfare lembut saat Misi Majalah Alam selesai */
+      playMissionComplete() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + i * 0.07;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.1, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.48);
+        });
+      },
+
+      /** Nada siulan burung merdu untuk Peluit Alam (Q) */
+      playWhistle() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const phrase = [
+          { t: 0.0, f1: 1180, f2: 1580, dur: 0.16 },
+          { t: 0.18, f1: 1560, f2: 1980, dur: 0.14 },
+          { t: 0.34, f1: 1760, f2: 2240, dur: 0.24 }
+        ];
+        phrase.forEach((n) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(n.f1, now + n.t);
+          osc.frequency.exponentialRampToValueAtTime(n.f2, now + n.t + n.dur);
+          gain.gain.setValueAtTime(0.001, now + n.t);
+          gain.gain.linearRampToValueAtTime(0.09, now + n.t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + n.t);
+          osc.stop(now + n.t + n.dur + 0.02);
+        });
+      }
+    };
+
+    // =========================================================================
+    // === RENDERER ===
+    // =========================================================================
+
+    const Renderer = {
+      /** Latar langit, matahari/bulan, bintang malam, bokeh hangat, & perbukitan rumput parallax */
+      drawBackground(ctx, width, height, camX, time, phase, bokehOrbs, nightStars, grassBlades) {
+        const groundY = height - WORLD_CONFIG.groundOffset;
+        const isNight = phase.id === 'night';
+
+        // Gradasi langit sesuai waktu
+        const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+        sky.addColorStop(0, phase.skyTop);
+        sky.addColorStop(0.55, phase.skyMid);
+        sky.addColorStop(1, phase.skyBottom);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        // Bintang berkedip di malam hari
+        if (isNight) {
+          for (const st of nightStars) {
+            const sx = ((st.x - camX * 0.08) % (width + 80) + width + 80) % (width + 80) - 40;
+            const twinkle = 0.45 + Math.sin(time * st.speed + st.phase) * 0.45;
+            ctx.fillStyle = `rgba(254, 249, 195, ${twinkle.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(sx, st.y, st.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Matahari atau Bulan sabit hangat
+        const sunX = width * 0.78 - camX * 0.04;
+        const sunY = phase.id === 'dusk' ? height * 0.36 : height * 0.2;
+        const sunHalo = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, 150);
+        sunHalo.addColorStop(0, phase.sunColor);
+        sunHalo.addColorStop(0.4, isNight ? 'rgba(186, 230, 253, 0.25)' : 'rgba(254, 240, 138, 0.35)');
+        sunHalo.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = sunHalo;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 150, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = phase.sunColor;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, isNight ? 28 : 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bokeh cahaya matahari melayang ala Studio Ghibli
+        for (const orb of bokehOrbs) {
+          const ox = ((orb.x - camX * orb.parallax) % (width + 160) + width + 160) % (width + 160) - 80;
+          const oy = orb.y + Math.sin(time * orb.speed + orb.phase) * 14;
+          const alpha = isNight ? orb.alpha * 0.35 : orb.alpha;
+          ctx.fillStyle = isNight
+            ? `rgba(167, 243, 208, ${alpha.toFixed(2)})`
+            : `rgba(254, 249, 195, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(ox, oy, orb.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Bukit jauh & dekat (parallax)
+        const drawHillLayer = (parallax, baseHeight, amp, freq, color) => {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(0, groundY + 10);
+          for (let x = 0; x <= width + 40; x += 36) {
+            const wx = x + camX * parallax;
+            const y = groundY - baseHeight - Math.sin(wx * freq) * amp - Math.cos(wx * freq * 0.5) * (amp * 0.5);
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(width, groundY + 10);
+          ctx.closePath();
+          ctx.fill();
+        };
+        drawHillLayer(0.18, 88, 28, 0.0032, phase.hillFar);
+        drawHillLayer(0.38, 44, 18, 0.0055, phase.hillNear);
+
+        // Bilah rumput tinggi di latar belakang
+        ctx.lineCap = 'round';
+        for (const b of grassBlades) {
+          const sx = b.x - camX * b.parallax;
+          if (sx < -40 || sx > width + 40) continue;
+          const sway = Math.sin(time * 1.6 + b.phase) * b.sway;
+          ctx.strokeStyle = isNight ? b.nightColor : b.color;
+          ctx.lineWidth = b.w;
+          ctx.beginPath();
+          ctx.moveTo(sx, groundY + 4);
+          ctx.quadraticCurveTo(sx + sway * 0.5, groundY - b.h * 0.55, sx + sway, groundY - b.h);
+          ctx.stroke();
+        }
+
+        // Lapisan tanah rumput utama
+        const groundGrad = ctx.createLinearGradient(0, groundY, 0, height);
+        groundGrad.addColorStop(0, phase.groundTop);
+        groundGrad.addColorStop(0.28, phase.groundDeep);
+        groundGrad.addColorStop(1, '#3b2414');
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, groundY, width, height - groundY);
+
+        // Rumput tipis di tepi tanah
+        ctx.fillStyle = isNight ? '#047857' : '#4ade80';
+        ctx.fillRect(0, groundY - 3, width, 6);
+      },
+
+      /** Menggambar Properti Taman (Bunga, Jamur Membal, Batu, Batang Kayu, Semanggi, Genangan Air) */
+      drawWorldProps(ctx, width, height, camX, time, isNight) {
+        const groundY = height - WORLD_CONFIG.groundOffset;
+
+        for (const prop of WORLD_PROPS) {
+          const sx = prop.x - camX;
+          if (sx < -260 || sx > width + 260) continue;
+
+          if (prop.type === 'pond') {
+            // Genangan air jernih taman di sisi kanan
+            const pondGrad = ctx.createLinearGradient(sx, groundY - 4, sx, groundY + prop.h);
+            pondGrad.addColorStop(0, isNight ? '#0c4a6e' : '#38bdf8');
+            pondGrad.addColorStop(1, isNight ? '#082f49' : '#0284c7');
+            ctx.fillStyle = pondGrad;
+            ctx.beginPath();
+            ctx.ellipse(sx, groundY + 10, prop.w * 0.5, prop.h * 0.58, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kilau permukaan air
+            ctx.strokeStyle = isNight ? 'rgba(186, 230, 253, 0.35)' : 'rgba(255, 255, 255, 0.6)';
+            ctx.lineWidth = 2;
+            const shimmerX = sx + Math.sin(time * 2) * 26;
+            ctx.beginPath();
+            ctx.moveTo(shimmerX - 45, groundY + 6);
+            ctx.lineTo(shimmerX + 35, groundY + 6);
+            ctx.stroke();
+
+            // Daun teratai kecil
+            ctx.fillStyle = isNight ? '#15803d' : '#22c55e';
+            ctx.beginPath();
+            ctx.ellipse(sx - 95, groundY + 8, 22, 8, 0, 0.25, Math.PI * 1.9);
+            ctx.lineTo(sx - 95, groundY + 8);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(sx + 105, groundY + 12, 18, 7, 0, 0.3, Math.PI * 1.85);
+            ctx.lineTo(sx + 105, groundY + 12);
+            ctx.fill();
+          } else if (prop.type === 'rock') {
+            ctx.fillStyle = isNight ? '#475569' : '#94a3b8';
+            ctx.beginPath();
+            ctx.ellipse(sx, groundY - prop.h * 0.3, prop.w * 0.5, prop.h * 0.55, 0, Math.PI, 0);
+            ctx.lineTo(sx + prop.w * 0.5, groundY + 4);
+            ctx.lineTo(sx - prop.w * 0.5, groundY + 4);
+            ctx.closePath();
+            ctx.fill();
+            // Lumut hijau lembut di atas batu
+            ctx.fillStyle = isNight ? '#166534' : '#4ade80';
+            ctx.beginPath();
+            ctx.ellipse(sx - prop.w * 0.12, groundY - prop.h * 0.65, prop.w * 0.3, prop.h * 0.2, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (prop.type === 'log') {
+            // Batang kayu berlumut tempat Kumbang Tanduk Emas
+            ctx.fillStyle = isNight ? '#451a03' : '#78350f';
+            ctx.beginPath();
+            ctx.roundRect(sx - prop.w * 0.5, groundY - prop.h, prop.w, prop.h + 4, 18);
+            ctx.fill();
+            ctx.fillStyle = isNight ? '#78350f' : '#b45309';
+            ctx.beginPath();
+            ctx.ellipse(sx + prop.w * 0.45, groundY - prop.h * 0.5, 11, prop.h * 0.48, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = isNight ? '#15803d' : '#4ade80';
+            ctx.beginPath();
+            ctx.ellipse(sx - 25, groundY - prop.h + 3, 42, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (prop.type === 'clover') {
+            ctx.save();
+            ctx.translate(sx, groundY);
+            ctx.scale(prop.scale, prop.scale);
+            ctx.strokeStyle = '#15803d';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(-4, -22, 0, -40);
+            ctx.stroke();
+            ctx.fillStyle = isNight ? '#16a34a' : '#22c55e';
+            [[-10, -42], [10, -42], [0, -52]].forEach(([lx, ly]) => {
+              ctx.beginPath();
+              ctx.arc(lx, ly, 11, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.restore();
+          } else if (prop.type === 'flower') {
+            const sway = Math.sin(time * 1.8 + prop.x * 0.01) * 7;
+            const topX = sx + sway;
+            const topY = groundY - prop.stemH;
+
+            // Tangkai bunga tinggi
+            ctx.strokeStyle = isNight ? '#166534' : '#16a34a';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(sx, groundY + 2);
+            ctx.quadraticCurveTo(sx + sway * 0.4, groundY - prop.stemH * 0.5, topX, topY);
+            ctx.stroke();
+
+            // Daun di tangkai
+            ctx.fillStyle = isNight ? '#15803d' : '#22c55e';
+            ctx.beginPath();
+            ctx.ellipse(sx + 16, groundY - prop.stemH * 0.42, 18, 7, -0.45, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kelopak bunga
+            ctx.save();
+            ctx.translate(topX, topY);
+            if (isNight) {
+              ctx.shadowColor = prop.color;
+              ctx.shadowBlur = 14;
+            }
+            ctx.fillStyle = prop.color;
+            for (let i = 0; i < 6; i++) {
+              const ang = (i * Math.PI) / 3 + time * 0.15;
+              ctx.beginPath();
+              ctx.ellipse(Math.cos(ang) * 14, Math.sin(ang) * 14, 11, 7, ang, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = prop.center;
+            ctx.beginPath();
+            ctx.arc(0, 0, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (prop.type === 'mushroom') {
+            // Jamur Raksasa Membal (berpendar neon lembut di malam hari!)
+            const squash = prop.bounceAnim ? Math.sin(prop.bounceAnim * Math.PI) * 10 : 0;
+            const stemH = prop.h - squash;
+            const capY = groundY - stemH;
+
+            // Batang jamur krem
+            ctx.fillStyle = isNight ? '#cbd5e1' : '#fef3c7';
+            ctx.beginPath();
+            ctx.roundRect(sx - 16, capY + 6, 32, stemH, 12);
+            ctx.fill();
+
+            // Topi jamur merah berbintik
+            ctx.save();
+            if (isNight) {
+              ctx.shadowColor = '#38bdf8';
+              ctx.shadowBlur = 24;
+            }
+            ctx.fillStyle = isNight ? '#0ea5e9' : prop.capColor;
+            ctx.beginPath();
+            ctx.ellipse(sx, capY + 12, prop.w * 0.55 + squash * 0.6, 32 - squash * 0.35, 0, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // Bintik putih / neon
+            ctx.fillStyle = isNight ? '#e0f2fe' : '#ffffff';
+            [[-22, -4, 7], [2, -13, 8.5], [24, -3, 6.5]].forEach(([dx, dy, r]) => {
+              ctx.beginPath();
+              ctx.arc(sx + dx, capY + 12 + dy, r, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.restore();
+          }
+        }
+      },
+
+      /** Menggambar Tetes Umpan Madu Berkilau */
+      drawHoneyBaits(ctx, baits, camX, time) {
+        for (const bait of baits) {
+          const sx = bait.x - camX;
+          const pulse = 1 + Math.sin(time * 6) * 0.14;
+          ctx.save();
+          ctx.translate(sx, bait.y);
+
+          // Aura aroma manis
+          const glow = ctx.createRadialGradient(0, -4, 4, 0, -4, 38 * pulse);
+          glow.addColorStop(0, 'rgba(251, 191, 36, 0.55)');
+          glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, -4, 38 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Genangan madu emas
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 16, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.ellipse(-4, -1.5, 6, 2.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      },
+
+      /** Menggambar Karakter Fotografer 2D Beranimasi Halus (+ Kostum, Lentera, & Payung Daun Talas) */
+      drawPlayer(ctx, player, camX, aimWorldX, aimWorldY, time, isNight, costume, isRaining) {
+        const sx = player.x - camX;
+        const sy = player.y;
+        const theme = OUTFIT_THEMES.find(o => o.id === (costume && costume.outfit)) || OUTFIT_THEMES[0];
+        const hatId = (costume && costume.hat) || 'safari';
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        // Cahaya lentera hangat dari ransel saat malam hari
+        if (isNight) {
+          const lanternGlow = ctx.createRadialGradient(-player.facing * 12, -38, 10, 0, -36, 165);
+          lanternGlow.addColorStop(0, 'rgba(254, 240, 138, 0.52)');
+          lanternGlow.addColorStop(0.45, 'rgba(251, 191, 36, 0.2)');
+          lanternGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = lanternGlow;
+          ctx.beginPath();
+          ctx.arc(0, -36, 165, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Bayangan kaki di tanah
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 18, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.scale(player.facing, 1);
+
+        const isMoving = Math.abs(player.vx) > 10 && player.onGround;
+        const walkCycle = player.walkPhase;
+        const crouchOffset = player.isSneaking ? 11 : 0;
+        const bob = isMoving
+          ? Math.abs(Math.sin(walkCycle)) * (player.isSneaking ? 2.5 : 4.5)
+          : Math.sin(time * 3) * 1.2;
+        const legSwing = !player.onGround
+          ? 0.45
+          : (isMoving ? Math.sin(walkCycle) * (player.isSneaking ? 0.35 : 0.65) : 0);
+
+        // 1. Ransel Eksplorasi + Lentera Malam
+        ctx.save();
+        ctx.translate(-12, -34 + crouchOffset - bob);
+        ctx.rotate(player.isSneaking ? 0.22 : (isMoving ? Math.sin(walkCycle * 2) * 0.05 : 0));
+        ctx.fillStyle = theme.pack;
+        ctx.beginPath();
+        ctx.roundRect(-10, -14, 18, 26, 6);
+        ctx.fill();
+        ctx.fillStyle = theme.packPocket;
+        ctx.beginPath();
+        ctx.roundRect(-8, -10, 14, 10, 4);
+        ctx.fill();
+
+        // Lentera kecil menggantung di ransel
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-13, -15, 7, 3);
+        ctx.fillStyle = isNight ? '#fef08a' : '#e2e8f0';
+        if (isNight) {
+          ctx.shadowColor = '#fde047';
+          ctx.shadowBlur = 12;
+        }
+        ctx.beginPath();
+        ctx.roundRect(-13, -12, 7, 9, 3);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+
+        // 2. Kaki Belakang & Kaki Depan
+        const drawLeg = (angle, color) => {
+          ctx.save();
+          ctx.translate(0, -18 + crouchOffset * 0.5);
+          ctx.rotate(angle);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, 15);
+          ctx.stroke();
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath();
+          ctx.roundRect(-4, 12, 12, 7, 3);
+          ctx.fill();
+          ctx.restore();
+        };
+        drawLeg(-legSwing, '#1e3a8a');
+        drawLeg(legSwing, '#1d4ed8');
+
+        // 3. Badan (Jaket Fotografer sesuai tema Kostum)
+        ctx.save();
+        ctx.translate(0, -32 + crouchOffset - bob);
+        ctx.rotate(player.isSneaking ? 0.2 : 0);
+        ctx.fillStyle = theme.jacket;
+        ctx.beginPath();
+        ctx.roundRect(-11, -15, 22, 28, 8);
+        ctx.fill();
+        ctx.fillStyle = theme.pocket;
+        ctx.beginPath();
+        ctx.roundRect(1, -4, 8, 8, 2);
+        ctx.fill();
+
+        // Payung Daun Talas otomatis terbuka saat Cuaca Gerimis
+        if (isRaining) {
+          ctx.save();
+          ctx.translate(-3, -10);
+          ctx.rotate(-0.08 + Math.sin(time * 2.5) * 0.03);
+          ctx.strokeStyle = '#15803d';
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, 4);
+          ctx.quadraticCurveTo(-4, -22, 0, -44);
+          ctx.stroke();
+          const leafGrad = ctx.createLinearGradient(-32, -48, 32, -36);
+          leafGrad.addColorStop(0, '#16a34a');
+          leafGrad.addColorStop(0.5, '#22c55e');
+          leafGrad.addColorStop(1, '#15803d');
+          ctx.fillStyle = leafGrad;
+          ctx.beginPath();
+          ctx.ellipse(2, -44, 34, 13, -0.05, Math.PI, 0);
+          ctx.quadraticCurveTo(2, -38, -32, -44);
+          ctx.fill();
+          ctx.strokeStyle = '#86efac';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(0, -45); ctx.lineTo(-18, -42);
+          ctx.moveTo(0, -45); ctx.lineTo(18, -43);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 4. Kepala, Wajah, & Topi Pilihan
+        ctx.save();
+        ctx.translate(1, -24);
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(0, 0, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(5, -2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fca5a5';
+        ctx.beginPath();
+        ctx.arc(3, 3, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Model Topi (Topi Rimba / Topi Katak / Topi Jamur)
+        ctx.save();
+        ctx.translate(0, -8);
+        ctx.rotate(isMoving ? Math.sin(walkCycle * 2) * 0.04 : 0);
+        if (hatId === 'frog') {
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(0, 1, 13.5, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          [-5, 6].forEach((ex) => {
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath(); ctx.arc(ex, -11, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(ex + 0.5, -11, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(ex + 1.5, -11, 1.6, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (hatId === 'mushroom') {
+          ctx.fillStyle = '#fef3c7';
+          ctx.beginPath();
+          ctx.ellipse(0, 1, 16, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 20, 13, 0, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          [[-9, -4, 3.2], [0, -8, 3.8], [10, -4, 3]].forEach(([sx2, sy2, sr]) => {
+            ctx.beginPath(); ctx.arc(sx2, sy2, sr, 0, Math.PI * 2); ctx.fill();
+          });
+        } else {
+          ctx.fillStyle = '#b45309';
+          ctx.beginPath();
+          ctx.ellipse(0, 1, 20, 4.5, -0.05, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-11, -3, 22, 3);
+        }
+        ctx.restore();
+        ctx.restore(); // akhir kepala
+
+        // 5. Lengan & Kamera Mengarah ke Bidikan
+        const dxAim = (aimWorldX - player.x) * player.facing;
+        const dyAim = aimWorldY - (player.y - 48 + crouchOffset);
+        const aimAngle = Math.max(-0.85, Math.min(0.65, Math.atan2(dyAim, Math.max(20, dxAim))));
+
+        ctx.save();
+        ctx.translate(4, -10);
+        ctx.rotate(aimAngle);
+        ctx.strokeStyle = theme.jacket;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(13, -4);
+        ctx.stroke();
+
+        // Kamera gantung terangkat ke mata
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(10, -11, 13, 10, 2.5);
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(23, -6, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore(); // akhir badan
+        ctx.restore(); // akhir karakter
+      },
+
+      /** Menggambar 10 Spesies Serangga & Makhluk Taman Secara Prosedural */
+      drawBugs(ctx, bugs, camX, width, time) {
+        for (const bug of bugs) {
+          if (!bug.active) continue;
+          const sx = bug.x - camX;
+          if (sx < -90 || sx > width + 90) continue;
+
+          ctx.save();
+          ctx.translate(sx, bug.y);
+          ctx.scale(bug.facing, 1);
+
+          if (bug.spec.id === 'ladybug') {
+            this.drawLadybug(ctx, time);
+          } else if (bug.spec.id === 'morpho') {
+            this.drawMorpho(ctx, time, bug);
+          } else if (bug.spec.id === 'dragonfly') {
+            this.drawDragonfly(ctx, time);
+          } else if (bug.spec.id === 'stagbeetle') {
+            this.drawStagBeetle(ctx, time);
+          } else if (bug.spec.id === 'snail') {
+            this.drawSnail(ctx, time);
+          } else if (bug.spec.id === 'firefly') {
+            this.drawFirefly(ctx, time, bug);
+          } else if (bug.spec.id === 'lunamoth') {
+            this.drawLunaMoth(ctx, time, bug);
+          } else if (bug.spec.id === 'honeybee') {
+            this.drawHoneybee(ctx, time);
+          } else if (bug.spec.id === 'glassfrog') {
+            this.drawGlassFrog(ctx, time, bug);
+          } else if (bug.spec.id === 'prism') {
+            this.drawPrismSwallowtail(ctx, time, bug);
+          }
+          ctx.restore();
+
+          // Tanda seru (!) saat serangga kaget
+          if (bug.alertTimer > 0) {
+            ctx.save();
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 20px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('!', sx, bug.y - 28);
+            ctx.restore();
+          }
+        }
+      },
+
+      drawLadybug(ctx, time) {
+        const legMove = Math.sin(time * 16) * 1.6;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.6;
+        for (let i = -6; i <= 6; i += 6) {
+          ctx.beginPath();
+          ctx.moveTo(i, 4);
+          ctx.lineTo(i + legMove, 9);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(0, 2, 11, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(10, 1, 5, 0, Math.PI * 2);
+        ctx.fill();
+        [[-4, -4], [2, -5], [-1, -1]].forEach(([bx, by]) => {
+          ctx.beginPath();
+          ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      },
+
+      drawMorpho(ctx, time, bug) {
+        const flap = Math.sin(time * (bug.state === 'flee' ? 22 : 11));
+        const wingScaleY = 0.28 + Math.abs(flap) * 0.78;
+        ctx.save();
+        ctx.scale(1, wingScaleY);
+        const grad = ctx.createLinearGradient(-14, -22, 14, 0);
+        grad.addColorStop(0, '#0284c7');
+        grad.addColorStop(0.5, '#38bdf8');
+        grad.addColorStop(1, '#7dd3fc');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(-6, -12, 13, 18, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(5, -16, 15, 20, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      },
+
+      drawDragonfly(ctx, time) {
+        const buzz = Math.sin(time * 48) * 0.28;
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.75)';
+        ctx.save();
+        ctx.rotate(-0.15 + buzz);
+        ctx.beginPath();
+        ctx.ellipse(2, -9, 14, 4, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.rotate(0.15 - buzz);
+        ctx.beginPath();
+        ctx.ellipse(-3, -7, 12, 3.5, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.roundRect(-20, -2.5, 30, 5, 2.5);
+        ctx.fill();
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(11, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      },
+
+      drawStagBeetle(ctx, time) {
+        const shimmer = 0.55 + Math.sin(time * 5) * 0.45;
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.ellipse(-2, 0, 14, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Kilau emas cangkang
+        ctx.fillStyle = `rgba(253, 224, 71, ${shimmer.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(-4, -3, 8, 3.5, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        // Tanduk capit emas
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(10, -2);
+        ctx.quadraticCurveTo(21, -11, 24, -3);
+        ctx.moveTo(10, 2);
+        ctx.quadraticCurveTo(20, 9, 23, 3);
+        ctx.stroke();
+      },
+
+      drawSnail(ctx, time) {
+        const stretch = Math.sin(time * 3) * 1.4;
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.ellipse(2 + stretch * 0.4, 5, 16, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Antena mata
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(13, 2); ctx.lineTo(18, -7);
+        ctx.moveTo(11, 2); ctx.lineTo(14, -8);
+        ctx.stroke();
+        // Cangkang pelangi spiral
+        const shellGrad = ctx.createRadialGradient(-3, -3, 2, -3, -3, 12);
+        shellGrad.addColorStop(0, '#fde047');
+        shellGrad.addColorStop(0.5, '#f472b6');
+        shellGrad.addColorStop(1, '#8b5cf6');
+        ctx.fillStyle = shellGrad;
+        ctx.beginPath();
+        ctx.arc(-3, -2, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(-3, -2, 6, 0, Math.PI * 1.5);
+        ctx.stroke();
+      },
+
+      drawFirefly(ctx, time, bug) {
+        const wingFlap = Math.sin(time * 36) * 0.4;
+        const glowOn = bug.isSpecialPose;
+        if (glowOn) {
+          const glow = ctx.createRadialGradient(-9, 1, 2, -9, 1, 30);
+          glow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+          glow.addColorStop(0.5, 'rgba(250, 204, 21, 0.35)');
+          glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(-9, 1, 30, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.save();
+        ctx.rotate(-0.2 + wingFlap);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(0, -8, 6, 10, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.ellipse(2, 0, 9, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = glowOn ? '#fef08a' : '#713f12';
+        ctx.beginPath();
+        ctx.arc(-7, 1, 5, 0, Math.PI * 2);
+        ctx.fill();
+      },
+
+      drawLunaMoth(ctx, time, bug) {
+        const flap = Math.sin(time * (bug.state === 'flee' ? 18 : 7.5));
+        const wingScaleY = 0.3 + Math.abs(flap) * 0.78;
+        ctx.save();
+        ctx.scale(1, wingScaleY);
+        ctx.shadowColor = '#86efac';
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#bbf7d0';
+        ctx.beginPath();
+        ctx.ellipse(-6, -12, 14, 18, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(5, -18, 16, 22, 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#86efac';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-12, -2);
+        ctx.quadraticCurveTo(-24, 6, -28, 16);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(4, -18, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      },
+
+      drawHoneybee(ctx, time) {
+        const wingFlap = Math.sin(time * 52) * 0.45;
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.rotate(-0.2 + wingFlap);
+        ctx.beginPath();
+        ctx.ellipse(-1, -10, 5.5, 10, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 11, 7.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-5, -5.5, 3.2, 13);
+        ctx.fillRect(1, -6, 3.2, 14);
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(7.5, -1, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      },
+
+      drawGlassFrog(ctx, time, bug) {
+        const hopStretch = bug.isSpecialPose ? 1.12 : 1;
+        ctx.save();
+        ctx.scale(hopStretch, 1 / hopStretch);
+        ctx.shadowColor = 'rgba(74, 222, 128, 0.7)';
+        ctx.shadowBlur = 10;
+
+        ctx.strokeStyle = 'rgba(34, 197, 94, 0.85)';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-8, 4); ctx.lineTo(-14, 9); ctx.lineTo(-4, 10);
+        ctx.moveTo(6, 5); ctx.lineTo(10, 10);
+        ctx.stroke();
+
+        const bodyGrad = ctx.createRadialGradient(0, -2, 2, 0, 2, 16);
+        bodyGrad.addColorStop(0, 'rgba(220, 252, 231, 0.92)');
+        bodyGrad.addColorStop(0.55, 'rgba(74, 222, 128, 0.72)');
+        bodyGrad.addColorStop(1, 'rgba(22, 163, 74, 0.82)');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 13.5, 9, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.beginPath();
+        ctx.ellipse(-3, -2, 5, 2.2, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(8, -5, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(9.2, -5, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      },
+
+      drawPrismSwallowtail(ctx, time, bug) {
+        const flap = Math.sin(time * (bug.state === 'flee' ? 24 : 9.5));
+        const wingScaleY = 0.28 + Math.abs(flap) * 0.82;
+        const hue = (time * 90) % 360;
+
+        ctx.save();
+        ctx.scale(1, wingScaleY);
+        ctx.shadowColor = `hsl(${hue}, 95%, 65%)`;
+        ctx.shadowBlur = 16;
+
+        ctx.strokeStyle = `hsl(${(hue + 140) % 360}, 90%, 72%)`;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(-12, -3);
+        ctx.quadraticCurveTo(-24, 5, -28, 15);
+        ctx.stroke();
+
+        const prismGrad = ctx.createLinearGradient(-16, -28, 16, 4);
+        prismGrad.addColorStop(0, `hsl(${hue}, 95%, 72%)`);
+        prismGrad.addColorStop(0.35, `hsl(${(hue + 75) % 360}, 95%, 68%)`);
+        prismGrad.addColorStop(0.7, `hsl(${(hue + 165) % 360}, 95%, 66%)`);
+        prismGrad.addColorStop(1, `hsl(${(hue + 250) % 360}, 90%, 62%)`);
+        ctx.fillStyle = prismGrad;
+        ctx.beginPath();
+        ctx.ellipse(-7, -11, 14, 18, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(5, -18, 17, 23, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(6, -20, 3, 0, Math.PI * 2);
+        ctx.arc(-6, -12, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#312e81';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 11, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(9, -1); ctx.lineTo(17, -9);
+        ctx.stroke();
+      },
+
+      /** Menggambar Partikel (debu, aroma madu, pelangi, & not balok Peluit Alam) */
+      drawParticles(ctx, particles, camX) {
+        for (const p of particles) {
+          const sx = p.x - camX;
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color.replace('ALPHA', alpha.toFixed(2));
+          if (p.text) {
+            ctx.font = `bold ${Math.round(p.r)}px Fredoka, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(p.text, sx, p.y);
+          } else {
+            ctx.beginPath();
+            ctx.arc(sx, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      },
+
+      /** Menggambar Cuaca Gerimis Hangat & Riak Air pada Genangan Taman */
+      drawWeather(ctx, width, height, camX, rainDrops, rainRipples, isRaining, isNight) {
+        if (!isRaining && rainRipples.length === 0) return;
+
+        ctx.save();
+        if (isRaining) {
+          ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(186, 230, 253, 0.13)';
+          ctx.fillRect(0, 0, width, height);
+
+          ctx.strokeStyle = isNight ? 'rgba(186, 230, 253, 0.42)' : 'rgba(224, 242, 254, 0.62)';
+          ctx.lineWidth = 1.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (const d of rainDrops) {
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x - 3.5, d.y + d.len);
+          }
+          ctx.stroke();
+        }
+
+        for (const r of rainRipples) {
+          const sx = r.x - camX;
+          if (sx < -50 || sx > width + 50) continue;
+          const alpha = Math.max(0, r.life / r.maxLife);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.72).toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(sx, r.y, r.radius, r.radius * 0.34, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      },
+
+      /** Menggambar Jendela Bidik Kamera (Viewfinder) + Indikator Fokus Hijau Berkilau */
+      drawViewfinder(ctx, vf) {
+        const x = vf.screenX - vf.w / 2;
+        const y = vf.screenY - vf.h / 2;
+        const corner = 18;
+
+        ctx.save();
+        // Garis bantu jangkauan tipis
+        if (vf.inFocus) {
+          ctx.shadowColor = '#4ade80';
+          ctx.shadowBlur = 16;
+        }
+        ctx.strokeStyle = vf.inFocus ? '#4ade80' : (vf.inRange ? 'rgba(255, 255, 255, 0.92)' : 'rgba(251, 191, 36, 0.72)');
+        ctx.lineWidth = vf.inFocus ? 3.5 : 2.5;
+        ctx.lineCap = 'round';
+
+        // 4 Sudut bingkai viewfinder
+        ctx.beginPath();
+        ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
+        ctx.moveTo(x + vf.w - corner, y); ctx.lineTo(x + vf.w, y); ctx.lineTo(x + vf.w, y + corner);
+        ctx.moveTo(x, y + vf.h - corner); ctx.lineTo(x, y + vf.h); ctx.lineTo(x + corner, y + vf.h);
+        ctx.moveTo(x + vf.w - corner, y + vf.h); ctx.lineTo(x + vf.w, y + vf.h); ctx.lineTo(x + vf.w, y + vf.h - corner);
+        ctx.stroke();
+
+        // Titik fokus tengah
+        ctx.beginPath();
+        ctx.arc(vf.screenX, vf.screenY, vf.inFocus ? 5 : 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Label lensa & status fokus
+        ctx.font = 'bold 11px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        const labelText = vf.inFocus
+          ? `FOKUS! • ${vf.targetBug.spec.name}`
+          : (vf.inRange ? vf.lens.name : 'Terlalu Jauh (Dekat / Pakai Telefoto)');
+        ctx.fillStyle = vf.inFocus ? '#86efac' : '#ffffff';
+        ctx.fillText(labelText, vf.screenX, y - 8);
+        ctx.restore();
+      }
+    };
+
+    // =========================================================================
+    // === LOGIKA GAME ===
+    // =========================================================================
+
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Referensi Elemen UI
+    const hudProgress = document.getElementById('hud-progress');
+    const hudRank = document.getElementById('hud-rank');
+    const toastBox = document.getElementById('toast-box');
+    const polaroidCard = document.getElementById('polaroid-card');
+    const polaroidImg = document.getElementById('polaroid-img');
+    const polaroidBadge = document.getElementById('polaroid-badge');
+    const polaroidStars = document.getElementById('polaroid-stars');
+    const polaroidName = document.getElementById('polaroid-name');
+    const polaroidNote = document.getElementById('polaroid-note');
+
+    const albumModal = document.getElementById('album-modal');
+    const albumGrid = document.getElementById('album-grid');
+    const albumSummary = document.getElementById('album-summary');
+
+    const btnTime = document.getElementById('btn-time');
+    const timeIconEl = document.getElementById('time-icon');
+    const timeLabelEl = document.getElementById('time-label');
+    const btnWeather = document.getElementById('btn-weather');
+    const weatherIconEl = document.getElementById('weather-icon');
+    const weatherLabelEl = document.getElementById('weather-label');
+    const btnCostume = document.getElementById('btn-costume');
+    const costumeModal = document.getElementById('costume-modal');
+    const hatOptionsEl = document.getElementById('hat-options');
+    const outfitOptionsEl = document.getElementById('outfit-options');
+    const btnMute = document.getElementById('btn-mute');
+    const honeyBtn = document.getElementById('ctrl-honey');
+    const honeyBtnText = document.getElementById('honey-btn-text');
+    const whistleBtn = document.getElementById('ctrl-whistle');
+    const whistleBtnText = document.getElementById('whistle-btn-text');
+    const sneakBtn = document.getElementById('ctrl-sneak');
+    const missionListEl = document.getElementById('mission-list');
+    const btnToggleMissions = document.getElementById('btn-toggle-missions');
+
+    // State Utama
+    let viewWidth = 960;
+    let viewHeight = 540;
+    let camX = 0;
+    let time = 0;
+    let lastTimestamp = 0;
+    let freezeTimer = 0;
+    let flashAlpha = 0;
+    let toastTimer = null;
+    let polaroidTimer = null;
+
+    // State Tahap 2 & 3
+    let activeLensKey = 'standard';
+    let timePhaseIndex = 0;
+    let autoTimeTimer = 0;
+    const AUTO_TIME_INTERVAL = 75;
+    let honeyBaits = [];
+    let honeyCooldown = 0;
+    let missionProgress = {};
+
+    let playerCostume = { hat: 'safari', outfit: 'forest' };
+    let whistleCooldown = 0;
+    let isRaining = false;
+    let autoRainTimer = 0;
+    const AUTO_RAIN_INTERVAL = 95;
+    let rainDrops = [];
+    let rainRipples = [];
+
+    // State Karakter, Input, Serangga, & Dekorasi
+    const keys = { left: false, right: false, jump: false, sneakHold: false };
+    let sneakToggle = false;
+    const pointer = { x: 480, y: 240, active: false };
+
+    const player = {
+      x: 240,
+      y: 360,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      onGround: true,
+      isSneaking: false,
+      walkPhase: 0,
+      stepTimer: 0
+    };
+
+    let albumData = {};
+    let bugs = [];
+    let particles = [];
+    let bokehOrbs = [];
+    let nightStars = [];
+    let grassBlades = [];
+
+    /** Menyesuaikan ukuran kanvas secara responsif */
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      viewWidth = Math.max(320, Math.floor(rect.width));
+      viewHeight = Math.max(260, Math.floor(rect.height));
+      canvas.width = viewWidth;
+      canvas.height = viewHeight;
+
+      const groundY = viewHeight - WORLD_CONFIG.groundOffset;
+      if (player.y > groundY || player.onGround) {
+        player.y = groundY;
+      }
+      if (!pointer.active) {
+        pointer.x = viewWidth * 0.56;
+        pointer.y = viewHeight * 0.48;
+      }
+    }
+
+    /** Inisialisasi bokeh, bintang malam, & bilah rumput */
+    function initScenery() {
+      bokehOrbs = [];
+      for (let i = 0; i < 28; i++) {
+        bokehOrbs.push({
+          x: Math.random() * 1600,
+          y: 35 + Math.random() * 280,
+          r: 12 + Math.random() * 34,
+          alpha: 0.12 + Math.random() * 0.24,
+          parallax: 0.1 + Math.random() * 0.25,
+          speed: 0.5 + Math.random() * 0.9,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      nightStars = [];
+      for (let i = 0; i < 65; i++) {
+        nightStars.push({
+          x: Math.random() * 1600,
+          y: 16 + Math.random() * 230,
+          r: 1 + Math.random() * 1.9,
+          speed: 1.5 + Math.random() * 2.5,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      grassBlades = [];
+      const colors = ['#4ade80', '#22c55e', '#86efac', '#16a34a'];
+      const nightColors = ['#065f46', '#047857', '#0f766e', '#14532d'];
+      for (let i = 0; i < 190; i++) {
+        const idx = i % colors.length;
+        grassBlades.push({
+          x: Math.random() * WORLD_CONFIG.width,
+          h: 28 + Math.random() * 88,
+          w: 2.5 + Math.random() * 3.5,
+          parallax: 0.68 + Math.random() * 0.32,
+          sway: 4 + Math.random() * 10,
+          phase: Math.random() * Math.PI * 2,
+          color: colors[idx],
+          nightColor: nightColors[idx]
+        });
+      }
+    }
+
+    /** Inisialisasi butiran hujan gerimis */
+    function initWeatherParticles() {
+      rainDrops = [];
+      for (let i = 0; i < 95; i++) {
+        rainDrops.push({
+          x: Math.random() * Math.max(viewWidth, 1280),
+          y: Math.random() * Math.max(viewHeight, 720),
+          speed: 380 + Math.random() * 190,
+          len: 10 + Math.random() * 9
+        });
+      }
+    }
+
+    /** Cek apakah spesies aktif pada waktu & cuaca saat ini */
+    function isBugSpecActive(spec) {
+      const currentPhase = TIME_PHASES[timePhaseIndex].id;
+      const timeOk = spec.activeTimes.includes(currentPhase);
+      const rainOk = !spec.requiresRain || isRaining;
+      return timeOk && rainOk;
+    }
+
+    function syncBugActivity() {
+      for (const bug of bugs) {
+        const shouldBeActive = isBugSpecActive(bug.spec);
+        if (shouldBeActive && !bug.active) {
+          bug.x = bug.spec.homeX;
+          bug.state = 'normal';
+          bug.stateTimer = 1.5;
+        }
+        bug.active = shouldBeActive;
+      }
+    }
+
+    /** Inisialisasi 10 Spesies Serangga dari BUG_CATALOG */
+    function initBugs() {
+      const groundY = viewHeight - WORLD_CONFIG.groundOffset;
+      bugs = BUG_CATALOG.map((spec) => ({
+        spec,
+        x: spec.homeX,
+        y: groundY - spec.homeYOffset,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        active: isBugSpecActive(spec),
+        state: 'normal',
+        stateTimer: 1.5 + Math.random() * 2,
+        phase: Math.random() * Math.PI * 2,
+        alertTimer: 0,
+        isSpecialPose: false,
+        isCalm: false,
+        targetFlowerX: 1470
+      }));
+    }
+
+    /** Toast pesan singkat (pengganti alert) */
+    function showToast(msg) {
+      toastBox.textContent = msg;
+      toastBox.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBox.classList.add('hidden');
+      }, 3200);
+    }
+
+    /** Gelar Naturalis & Progres Album */
+    function getCurrentRank(count) {
+      let rank = NATURALIST_RANKS[0];
+      for (const r of NATURALIST_RANKS) {
+        if (count >= r.min) rank = r;
+      }
+      return rank;
+    }
+
+    function updateHudProgress() {
+      const count = Object.keys(albumData).length;
+      hudProgress.textContent = `${count} / ${BUG_CATALOG.length} Spesies`;
+      const rank = getCurrentRank(count);
+      if (hudRank) {
+        hudRank.textContent = `${rank.icon} ${rank.title}`;
+      }
+    }
+
+    function loadAlbum() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) albumData = JSON.parse(raw) || {};
+      } catch (e) {
+        albumData = {};
+      }
+      updateHudProgress();
+    }
+
+    function saveAlbum() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(albumData));
+      } catch (e) {
+        // Abaikan jika kuota penuh
+      }
+      updateHudProgress();
+    }
+
+    /** Misi Majalah Alam */
+    function loadMissions() {
+      try {
+        const raw = localStorage.getItem(MISSIONS_STORAGE_KEY);
+        if (raw) missionProgress = JSON.parse(raw) || {};
+      } catch (e) {
+        missionProgress = {};
+      }
+      renderMissions();
+    }
+
+    function saveMissions() {
+      try {
+        localStorage.setItem(MISSIONS_STORAGE_KEY, JSON.stringify(missionProgress));
+      } catch (e) {}
+      renderMissions();
+    }
+
+    function renderMissions() {
+      missionListEl.innerHTML = MAGAZINE_MISSIONS.map((m) => {
+        const done = !!missionProgress[m.id];
+        return `<li class="flex items-start gap-1.5 ${done ? 'text-emerald-700 line-through opacity-75' : 'text-emerald-950 font-semibold'}">
+          <span>${done ? '✅' : '⬜'}</span>
+          <span>${m.text}</span>
+        </li>`;
+      }).join('');
+    }
+
+    function checkMissions(bug, stars) {
+      let newlyDone = false;
+      if (bug.spec.id === 'morpho' && stars >= 3 && !missionProgress.morpho_3star) {
+        missionProgress.morpho_3star = true;
+        newlyDone = true;
+      }
+      if (bug.spec.id === 'firefly' && bug.isSpecialPose && TIME_PHASES[timePhaseIndex].id === 'night' && !missionProgress.firefly_glow) {
+        missionProgress.firefly_glow = true;
+        newlyDone = true;
+      }
+      if (bug.spec.id === 'stagbeetle' && bug.state === 'bait' && !missionProgress.stag_honey) {
+        missionProgress.stag_honey = true;
+        newlyDone = true;
+      }
+      if (newlyDone) {
+        saveMissions();
+        SoundEngine.playMissionComplete();
+        showToast('🎉 Misi Majalah Alam Selesai! Hebat sekali!');
+      }
+    }
+
+    /** Kustomisasi Karakter 2D */
+    function loadCostume() {
+      try {
+        const raw = localStorage.getItem(COSTUME_STORAGE_KEY);
+        if (raw) playerCostume = Object.assign({ hat: 'safari', outfit: 'forest' }, JSON.parse(raw));
+      } catch (e) {}
+    }
+
+    function saveCostume() {
+      try {
+        localStorage.setItem(COSTUME_STORAGE_KEY, JSON.stringify(playerCostume));
+      } catch (e) {}
+    }
+
+    function renderCostumeModal() {
+      hatOptionsEl.innerHTML = HAT_STYLES.map((h) => {
+        const active = playerCostume.hat === h.id;
+        return `<button data-hat="${h.id}" class="btn-game p-2.5 rounded-2xl border-2 text-center cursor-pointer ${active ? 'bg-violet-100 border-violet-500 text-violet-950' : 'bg-white border-emerald-200 text-emerald-900'}">
+          <div class="text-2xl">${h.icon}</div>
+          <div class="font-display font-bold text-xs mt-1">${h.name}</div>
+        </button>`;
+      }).join('');
+
+      outfitOptionsEl.innerHTML = OUTFIT_THEMES.map((o) => {
+        const active = playerCostume.outfit === o.id;
+        return `<button data-outfit="${o.id}" class="btn-game p-2.5 rounded-2xl border-2 text-center cursor-pointer ${active ? 'bg-violet-100 border-violet-500 text-violet-950' : 'bg-white border-emerald-200 text-emerald-900'}">
+          <div class="w-7 h-7 rounded-full mx-auto border-2 border-white shadow" style="background:${o.swatch}"></div>
+          <div class="font-display font-bold text-xs mt-1.5">${o.name}</div>
+        </button>`;
+      }).join('');
+
+      hatOptionsEl.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          SoundEngine.init();
+          SoundEngine.playLensClick();
+          playerCostume.hat = btn.dataset.hat;
+          saveCostume();
+          renderCostumeModal();
+        });
+      });
+
+      outfitOptionsEl.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          SoundEngine.init();
+          SoundEngine.playLensClick();
+          playerCostume.outfit = btn.dataset.outfit;
+          saveCostume();
+          renderCostumeModal();
+        });
+      });
+    }
+
+    /** Pilih Lensa Kamera (1 / 2 / 3) */
+    function setLens(key, playSound = true) {
+      if (!LENS_TYPES[key]) return;
+      activeLensKey = key;
+      document.querySelectorAll('.btn-lens').forEach((btn) => {
+        const isAct = btn.dataset.lens === key;
+        btn.classList.toggle('lens-active', isAct);
+        btn.classList.toggle('bg-amber-100', isAct);
+        btn.classList.toggle('border-amber-500', isAct);
+      });
+      if (playSound) {
+        SoundEngine.init();
+        SoundEngine.playLensClick();
+        showToast(`Lensa aktif: ${LENS_TYPES[key].name} — ${LENS_TYPES[key].hint}`);
+      }
+    }
+
+    /** Ganti Waktu (Siang -> Senja -> Malam) */
+    function cycleTimePhase(isManual = true) {
+      timePhaseIndex = (timePhaseIndex + 1) % TIME_PHASES.length;
+      autoTimeTimer = 0;
+      const phase = TIME_PHASES[timePhaseIndex];
+      timeIconEl.textContent = phase.icon;
+      timeLabelEl.textContent = `${phase.shortName} (T)`;
+      btnTime.className = `btn-game flex items-center gap-1 bg-gradient-to-b ${phase.btnClass} text-white font-display font-semibold px-2.5 py-1.5 rounded-xl border border-black/15 text-xs sm:text-sm cursor-pointer`;
+
+      syncBugActivity();
+      if (isManual) {
+        SoundEngine.init();
+        SoundEngine.playLensClick();
+      }
+      showToast(`Suasana taman berubah: ${phase.icon} ${phase.name}!`);
+    }
+
+    /** Toggle Cuaca Gerimis Hangat (R) */
+    function toggleRain(isManual = true) {
+      isRaining = !isRaining;
+      autoRainTimer = 0;
+      weatherIconEl.textContent = isRaining ? '🌧️' : '🌤️';
+      weatherLabelEl.textContent = isRaining ? 'Gerimis (R)' : 'Cerah (R)';
+      btnWeather.className = `btn-game flex items-center gap-1 bg-gradient-to-b ${isRaining ? 'from-slate-600 to-cyan-700' : 'from-cyan-500 to-teal-600'} text-white font-display font-semibold px-2.5 py-1.5 rounded-xl border border-teal-700/30 text-xs sm:text-sm cursor-pointer`;
+
+      if (isManual) SoundEngine.init();
+      SoundEngine.setRainAudio(isRaining);
+      syncBugActivity();
+
+      showToast(
+        isRaining
+          ? '🌧️ Gerimis hangat turun! Payung daun talas terbuka & Katak Pohon Kaca muncul di tepi genangan!'
+          : '🌤️ Gerimis mereda, taman kembali cerah!'
+      );
+    }
+
+    /** Taruh Umpan Tetes Madu (E) */
+    function dropHoneyBait() {
+      SoundEngine.init();
+      if (honeyCooldown > 0) {
+        showToast(`Umpan Madu siap dalam ${Math.ceil(honeyCooldown)} detik lagi!`);
+        return;
+      }
+      honeyCooldown = 8;
+      const groundY = viewHeight - WORLD_CONFIG.groundOffset;
+      const bx = Math.max(80, Math.min(WORLD_CONFIG.width - 80, player.x + player.facing * 42));
+      honeyBaits.push({ x: bx, y: groundY - 2, life: 12 });
+      SoundEngine.playHoneyDrop();
+      showToast('🍯 Tetes Madu diletakkan! Serangga sekitar akan tertarik hinggap tenang.');
+    }
+
+    /** Kemampuan Peluit Alam (Q): memanggil serangga terbang berputar di depan kamera */
+    function useWhistle() {
+      SoundEngine.init();
+      if (whistleCooldown > 0) {
+        showToast(`Peluit Alam siap dalam ${Math.ceil(whistleCooldown)} detik lagi!`);
+        return;
+      }
+      whistleCooldown = 10;
+      SoundEngine.playWhistle();
+
+      const notes = ['♪', '♫', '♪'];
+      for (let i = 0; i < 5; i++) {
+        particles.push({
+          x: player.x + player.facing * (12 + i * 8),
+          y: player.y - 54 - i * 4,
+          vx: player.facing * (28 + Math.random() * 25),
+          vy: -32 - Math.random() * 22,
+          r: 15 + Math.random() * 5,
+          life: 1.3,
+          maxLife: 1.3,
+          text: notes[i % notes.length],
+          color: 'rgba(250, 204, 21, ALPHA)'
+        });
+      }
+
+      const flyingBehaviors = ['flutter', 'dart_hover', 'firefly_blink', 'luna_glide', 'bee_flowers', 'prism_glide'];
+      let calledCount = 0;
+      for (const bug of bugs) {
+        if (!bug.active || !flyingBehaviors.includes(bug.spec.behavior)) continue;
+        if (Math.hypot(bug.x - player.x, bug.y - player.y) <= 520) {
+          bug.state = 'whistled';
+          bug.stateTimer = 4.4;
+          bug.alertTimer = 0;
+          calledCount++;
+        }
+      }
+
+      showToast(
+        calledCount > 0
+          ? `🎵 Peluit Alam berbunyi! ${calledCount} serangga terbang melayang mendekat!`
+          : '🎵 Peluit Alam berbunyi merdu! Coba tiup di dekat area serangga terbang.'
+      );
+    }
+
+    /** Menghitung status Jendela Bidik Kamera & Fokus Otomatis */
+    function getViewfinderState() {
+      const lens = LENS_TYPES[activeLensKey];
+      const screenX = Math.max(lens.frameW / 2 + 8, Math.min(viewWidth - lens.frameW / 2 - 8, pointer.x));
+      const screenY = Math.max(lens.frameH / 2 + 8, Math.min(viewHeight - lens.frameH / 2 - 8, pointer.y));
+      const worldX = screenX + camX;
+      const worldY = screenY;
+      const distFromPlayer = Math.hypot(worldX - player.x, worldY - (player.y - 40));
+      const inRange = distFromPlayer <= lens.maxRange;
+
+      let targetBug = null;
+      let bestDist = Infinity;
+
+      if (inRange) {
+        for (const bug of bugs) {
+          if (!bug.active) continue;
+          const dx = Math.abs(bug.x - worldX);
+          const dy = Math.abs(bug.y - worldY);
+          if (dx <= lens.frameW * 0.44 && dy <= lens.frameH * 0.44) {
+            const d = Math.hypot(dx, dy);
+            if (d < bestDist) {
+              bestDist = d;
+              targetBug = bug;
+            }
+          }
+        }
+      }
+
+      return {
+        lens,
+        screenX,
+        screenY,
+        worldX,
+        worldY,
+        w: lens.frameW,
+        h: lens.frameH,
+        inRange,
+        inFocus: !!targetBug,
+        targetBug,
+        centerOffset: bestDist
+      };
+    }
+
+    /** Memotret Momen, Menghitung Skor 1-3 Bintang, & Menyimpan ke Album */
+    function capturePhoto() {
+      SoundEngine.init();
+      const vf = getViewfinderState();
+      SoundEngine.playShutter();
+      flashAlpha = 0.85;
+      freezeTimer = 0.24;
+
+      // Render bersih tanpa viewfinder untuk cuplikan foto Polaroid
+      renderScene(false);
+
+      const cropCanvas = document.createElement('canvas');
+      cropCanvas.width = 320;
+      cropCanvas.height = 240;
+      const cctx = cropCanvas.getContext('2d');
+      const sx = Math.max(0, Math.min(viewWidth - vf.w, vf.screenX - vf.w / 2));
+      const sy = Math.max(0, Math.min(viewHeight - vf.h, vf.screenY - vf.h / 2));
+      cctx.drawImage(canvas, sx, sy, vf.w, vf.h, 0, 0, 320, 240);
+      const dataUrl = cropCanvas.toDataURL('image/jpeg', 0.84);
+
+      if (vf.inFocus && vf.targetBug) {
+        const bug = vf.targetBug;
+        let stars = 1;
+        let note = 'Tangkapan bagus!';
+
+        if (vf.centerOffset < vf.w * 0.26) stars = 2;
+        if (vf.centerOffset < vf.w * 0.18 && (bug.isSpecialPose || bug.state === 'bait' || bug.state === 'whistled')) {
+          stars = 3;
+          note = 'Pose emas di tengah bingkai!';
+        } else if (vf.centerOffset < vf.w * 0.14) {
+          stars = 3;
+          note = 'Fokus super tajam!';
+        }
+
+        // Bonus Lensa Makro pada serangga yang tenang/hinggap
+        if (vf.lens.macroBonus && (bug.isCalm || bug.state === 'bait' || bug.state === 'whistled' || bug.spec.behavior === 'crawl' || bug.spec.behavior === 'crawl_slow' || bug.spec.behavior === 'perch_shine')) {
+          stars = 3;
+          note = 'Foto Makro Sempurna!';
+        }
+
+        const prev = albumData[bug.spec.id];
+        const isNew = !prev;
+        if (!prev || stars >= prev.stars) {
+          albumData[bug.spec.id] = {
+            id: bug.spec.id,
+            stars: Math.max(stars, prev ? prev.stars : 0),
+            image: dataUrl,
+            lens: vf.lens.name,
+            date: new Date().toLocaleDateString('id-ID')
+          };
+          saveAlbum();
+        }
+
+        SoundEngine.playChime(stars);
+        checkMissions(bug, stars);
+
+        // Tampilkan kartu Polaroid
+        polaroidImg.src = dataUrl;
+        polaroidBadge.classList.toggle('hidden', !isNew);
+        polaroidStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+        polaroidName.textContent = bug.spec.name;
+        polaroidNote.textContent = note;
+        polaroidCard.classList.remove('hidden');
+        clearTimeout(polaroidTimer);
+        polaroidTimer = setTimeout(() => polaroidCard.classList.add('hidden'), 3800);
+      } else {
+        showToast(vf.inRange ? 'Belum ada serangga pas di tengah bingkai. Coba bidik hingga bingkai hijau!' : 'Terlalu jauh! Mendekatlah atau gunakan Lensa Telefoto (2).');
+      }
+    }
+
+    /** Merender & mengunduh Sampul Majalah Alam (PNG) dari foto di Album */
+    function exportMagazineCover(specId) {
+      const spec = BUG_CATALOG.find(b => b.id === specId);
+      const entry = albumData[specId];
+      if (!spec || !entry) return;
+
+      const img = new Image();
+      img.onload = () => {
+        const w = 600;
+        const h = 800;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const g = c.getContext('2d');
+
+        const bg = g.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#fefce8');
+        bg.addColorStop(1, '#dcfce7');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, w, h);
+
+        g.strokeStyle = '#15803d';
+        g.lineWidth = 14;
+        g.strokeRect(14, 14, w - 28, h - 28);
+
+        g.fillStyle = '#15803d';
+        g.fillRect(36, 36, w - 72, 92);
+        g.fillStyle = '#fef08a';
+        g.font = 'bold 38px Fredoka, sans-serif';
+        g.textAlign = 'center';
+        g.fillText('MAJALAH ALAM MINI', w / 2, 86);
+        g.fillStyle = '#dcfce7';
+        g.font = 'bold 14px Nunito, sans-serif';
+        const rank = getCurrentRank(Object.keys(albumData).length);
+        g.fillText(`EDISI EKSPLORASI TAMAN  •  ${rank.title.toUpperCase()}`, w / 2, 112);
+
+        g.fillStyle = '#ffffff';
+        g.shadowColor = 'rgba(0,0,0,0.18)';
+        g.shadowBlur = 16;
+        g.fillRect(46, 150, w - 92, 390);
+        g.shadowBlur = 0;
+
+        g.drawImage(img, 60, 164, w - 120, 362);
+
+        g.fillStyle = '#f59e0b';
+        g.fillRect(w - 196, 178, 126, 38);
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 22px Fredoka, sans-serif';
+        g.fillText('★'.repeat(entry.stars) + '☆'.repeat(3 - entry.stars), w - 133, 205);
+
+        g.fillStyle = '#064e3b';
+        g.font = 'bold 32px Fredoka, sans-serif';
+        g.fillText(spec.name, w / 2, 592);
+
+        g.fillStyle = '#047857';
+        g.font = 'bold 16px Nunito, sans-serif';
+        g.fillText(`${spec.englishName}  •  Lensa: ${entry.lens || 'Standar 35mm'}`, w / 2, 622);
+
+        g.strokeStyle = '#fbbf24';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(110, 642);
+        g.lineTo(w - 110, 642);
+        g.stroke();
+
+        g.fillStyle = '#1e293b';
+        g.font = '600 17px Nunito, sans-serif';
+        const words = spec.fact.split(' ');
+        let line = '';
+        let yPos = 674;
+        for (const word of words) {
+          const testLine = line + word + ' ';
+          if (g.measureText(testLine).width > w - 120) {
+            g.fillText(line.trim(), w / 2, yPos);
+            line = word + ' ';
+            yPos += 25;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line.trim()) g.fillText(line.trim(), w / 2, yPos);
+
+        g.fillStyle = '#64748b';
+        g.font = 'bold 13px Nunito, sans-serif';
+        g.fillText(`Diabadikan pada ${entry.date || ''} • Fotografer Alam & Taman Mini`, w / 2, h - 38);
+
+        const link = document.createElement('a');
+        link.download = `majalah-alam-${spec.id}.png`;
+        link.href = c.toDataURL('image/png');
+        link.click();
+        showToast(`📰 Sampul Majalah "${spec.name}" berhasil diunduh!`);
+      };
+      img.src = entry.image;
+    }
+
+    /** Membuka Modal Album Foto Lapangan */
+    function openAlbum() {
+      const count = Object.keys(albumData).length;
+      const rank = getCurrentRank(count);
+      albumSummary.textContent = `Terkumpul ${count} dari ${BUG_CATALOG.length} spesies taman • Gelar: ${rank.icon} ${rank.title}`;
+      albumGrid.innerHTML = BUG_CATALOG.map((spec) => {
+        const entry = albumData[spec.id];
+        if (entry) {
+          return `
+            <div class="bg-white rounded-2xl border-2 border-amber-200 p-3 shadow-sm flex flex-col">
+              <div class="relative rounded-xl overflow-hidden bg-emerald-950 aspect-[4/3] border border-emerald-100">
+                <img src="${entry.image}" alt="${spec.name}" class="w-full h-full object-cover" />
+                <span class="absolute bottom-2 right-2 bg-white/90 text-amber-600 text-xs font-bold px-2 py-0.5 rounded-full shadow">
+                  ${'⭐'.repeat(entry.stars)}
+                </span>
+              </div>
+              <h3 class="font-display font-bold text-emerald-950 text-base mt-2.5">${spec.name}</h3>
+              <p class="text-[11px] font-bold text-emerald-600 mb-1">${spec.habitat}</p>
+              <p class="text-xs text-emerald-800 leading-relaxed flex-1">${spec.fact}</p>
+              <button data-export-id="${spec.id}" class="btn-export-png btn-game mt-2.5 w-full py-1.5 px-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white rounded-xl font-display font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>📰</span> Cetak Majalah (PNG)
+              </button>
+            </div>
+          `;
+        }
+        return `
+          <div class="bg-amber-100/50 rounded-2xl border-2 border-dashed border-amber-300 p-3 flex flex-col justify-center items-center text-center min-h-[210px]">
+            <div class="w-12 h-12 rounded-full bg-amber-200/80 flex items-center justify-center text-2xl mb-2">❓</div>
+            <h3 class="font-display font-bold text-amber-900 text-sm">${spec.name}</h3>
+            <p class="text-xs text-amber-800/80 mt-1">Belum difoto</p>
+            <p class="text-[11px] text-amber-700 mt-1.5 px-2">Petunjuk: ${spec.habitat}</p>
+          </div>
+        `;
+      }).join('');
+
+      albumGrid.querySelectorAll('.btn-export-png').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          SoundEngine.init();
+          exportMagazineCover(btn.dataset.exportId);
+        });
+      });
+
+      albumModal.classList.remove('hidden');
+      albumModal.classList.add('flex');
+    }
+
+    /** Update Fisika Karakter, AI 10 Serangga, Cuaca, Umpan Madu, & Partikel */
+    function update(dt) {
+      time += dt;
+      const groundY = viewHeight - WORLD_CONFIG.groundOffset;
+
+      if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 2.8);
+      if (freezeTimer > 0) {
+        freezeTimer -= dt;
+        return;
+      }
+
+      // 1. Gerakan Karakter
+      player.isSneaking = keys.sneakHold || sneakToggle;
+      sneakBtn.classList.toggle('bg-amber-400', player.isSneaking);
+      sneakBtn.classList.toggle('text-amber-950', player.isSneaking);
+
+      const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      const speed = player.isSneaking ? WORLD_CONFIG.sneakSpeed : WORLD_CONFIG.walkSpeed;
+      player.vx = moveDir * speed;
+
+      if (keys.jump && player.onGround) {
+        player.vy = -WORLD_CONFIG.jumpPower;
+        player.onGround = false;
+        SoundEngine.playStep(false);
+      }
+
+      player.vy += WORLD_CONFIG.gravity * dt;
+      player.x = Math.max(45, Math.min(WORLD_CONFIG.width - 45, player.x + player.vx * dt));
+      player.y += player.vy * dt;
+
+      // Pantulan Jamur Raksasa Merah
+      for (const prop of WORLD_PROPS) {
+        if (prop.type !== 'mushroom') continue;
+        if (prop.bounceAnim > 0) prop.bounceAnim = Math.max(0, prop.bounceAnim - dt * 3.5);
+        const capTop = groundY - prop.h + 12;
+        if (player.vy > 0 && Math.abs(player.x - prop.x) < prop.w * 0.55 && player.y >= capTop && player.y - player.vy * dt <= capTop + 18) {
+          player.y = capTop;
+          player.vy = -WORLD_CONFIG.mushroomBounce;
+          player.onGround = false;
+          prop.bounceAnim = 1;
+          SoundEngine.playBounce();
+          for (let i = 0; i < 6; i++) {
+            particles.push({
+              x: player.x + (Math.random() - 0.5) * 26,
+              y: capTop + 6,
+              vx: (Math.random() - 0.5) * 90,
+              vy: -30 - Math.random() * 50,
+              r: 3 + Math.random() * 2.5,
+              life: 0.5,
+              maxLife: 0.5,
+              color: 'rgba(254, 240, 138, ALPHA)'
+            });
+          }
+        }
+      }
+
+      // Pendaratan di tanah
+      if (player.y >= groundY) {
+        player.y = groundY;
+        player.vy = 0;
+        player.onGround = true;
+      }
+
+      // Arah hadap karakter mengikuti kursor bidik atau gerakan
+      const aimWorldX = pointer.x + camX;
+      if (Math.abs(aimWorldX - player.x) > 12) {
+        player.facing = aimWorldX >= player.x ? 1 : -1;
+      } else if (moveDir !== 0) {
+        player.facing = moveDir;
+      }
+
+      // Animasi langkah & partikel debu
+      if (Math.abs(player.vx) > 10 && player.onGround) {
+        player.walkPhase += dt * (player.isSneaking ? 6.5 : 12.5);
+        player.stepTimer -= dt;
+        if (player.stepTimer <= 0) {
+          player.stepTimer = player.isSneaking ? 0.48 : 0.28;
+          SoundEngine.playStep(player.isSneaking);
+          if (!player.isSneaking) {
+            particles.push({
+              x: player.x - player.facing * 8,
+              y: groundY - 2,
+              vx: -player.facing * (18 + Math.random() * 20),
+              vy: -14 - Math.random() * 18,
+              r: 2.5 + Math.random() * 2,
+              life: 0.45,
+              maxLife: 0.45,
+              color: 'rgba(217, 249, 157, ALPHA)'
+            });
+          }
+        }
+      }
+
+      // 2. Kamera Side-Scrolling Halus
+      const targetCamX = Math.max(0, Math.min(WORLD_CONFIG.width - viewWidth, player.x - viewWidth * 0.42));
+      camX += (targetCamX - camX) * Math.min(1, dt * 6.5);
+
+      // 3. Siklus Waktu, Cuaca Gerimis, Cooldown Madu & Peluit
+      autoTimeTimer += dt;
+      if (autoTimeTimer >= AUTO_TIME_INTERVAL) cycleTimePhase(false);
+
+      autoRainTimer += dt;
+      if (autoRainTimer >= AUTO_RAIN_INTERVAL) toggleRain(false);
+
+      if (honeyCooldown > 0) {
+        honeyCooldown = Math.max(0, honeyCooldown - dt);
+        honeyBtnText.textContent = honeyCooldown > 0 ? `${Math.ceil(honeyCooldown)}d` : 'Madu (E)';
+        honeyBtn.classList.toggle('opacity-60', honeyCooldown > 0);
+      }
+
+      if (whistleCooldown > 0) {
+        whistleCooldown = Math.max(0, whistleCooldown - dt);
+        whistleBtnText.textContent = whistleCooldown > 0 ? `${Math.ceil(whistleCooldown)}d` : 'Peluit (Q)';
+        whistleBtn.classList.toggle('opacity-60', whistleCooldown > 0);
+      }
+
+      // Update Umpan Madu
+      for (let i = honeyBaits.length - 1; i >= 0; i--) {
+        const b = honeyBaits[i];
+        b.life -= dt;
+        if (Math.random() < 0.16) {
+          particles.push({
+            x: b.x + (Math.random() - 0.5) * 18,
+            y: b.y - 4,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -22 - Math.random() * 16,
+            r: 2.4,
+            life: 0.9,
+            maxLife: 0.9,
+            color: 'rgba(253, 224, 71, ALPHA)'
+          });
+        }
+        if (b.life <= 0) honeyBaits.splice(i, 1);
+      }
+
+      // Update Gerimis & Riak Genangan Air
+      if (isRaining) {
+        for (const d of rainDrops) {
+          d.y += d.speed * dt;
+          d.x -= 85 * dt;
+          if (d.y > viewHeight) {
+            d.y = -15;
+            d.x = Math.random() * (viewWidth + 120);
+          }
+          if (d.x < -20) d.x = viewWidth + 20;
+        }
+        const pond = WORLD_PROPS.find(p => p.type === 'pond');
+        if (pond && Math.random() < 0.35) {
+          rainRipples.push({
+            x: pond.x + (Math.random() - 0.5) * pond.w * 0.85,
+            y: groundY + 6 + Math.random() * 14,
+            radius: 2,
+            life: 0.75,
+            maxLife: 0.75
+          });
+        }
+      }
+      for (let i = rainRipples.length - 1; i >= 0; i--) {
+        const r = rainRipples[i];
+        r.radius += 28 * dt;
+        r.life -= dt;
+        if (r.life <= 0) rainRipples.splice(i, 1);
+      }
+
+      // 4. AI 10 Spesies Serangga
+      const playerRunning = Math.abs(player.vx) > 130 && !player.isSneaking;
+      const flowerProps = WORLD_PROPS.filter(p => p.type === 'flower');
+
+      for (const bug of bugs) {
+        if (!bug.active) continue;
+        const s = bug.spec;
+        const baseHomeY = groundY - s.homeYOffset;
+        if (bug.alertTimer > 0) bug.alertTimer -= dt;
+
+        // Cek kaget jika pemain berlari berisik di dekat serangga penakut
+        const distPlayer = Math.hypot(bug.x - player.x, bug.y - (player.y - 36));
+        if (bug.state !== 'flee' && bug.state !== 'whistled' && s.requiresSneak && playerRunning && distPlayer < s.fleeRadius) {
+          bug.state = 'flee';
+          bug.stateTimer = 2.4;
+          bug.alertTimer = 1.1;
+          bug.isCalm = false;
+        }
+
+        // Cek ketertarikan ke Umpan Madu
+        if (bug.state !== 'flee' && bug.state !== 'whistled' && honeyBaits.length > 0) {
+          const nearBait = honeyBaits.find(b => Math.hypot(b.x - bug.x, b.y - bug.y) < 340);
+          if (nearBait) {
+            bug.state = 'bait';
+            const tx = nearBait.x + Math.sin(bug.phase) * 14;
+            const ty = nearBait.y - 14;
+            const dx = tx - bug.x;
+            const dy = ty - bug.y;
+            bug.facing = dx >= 0 ? 1 : -1;
+            bug.x += dx * Math.min(1, dt * 2.2);
+            bug.y += dy * Math.min(1, dt * 2.2);
+            bug.isCalm = Math.hypot(dx, dy) < 28;
+            bug.isSpecialPose = bug.isCalm;
+            continue;
+          } else if (bug.state === 'bait') {
+            bug.state = 'return';
+          }
+        } else if (bug.state === 'bait') {
+          bug.state = 'return';
+        }
+
+        if (bug.state === 'flee') {
+          const awayDir = bug.x >= player.x ? 1 : -1;
+          bug.facing = awayDir;
+          bug.x += awayDir * 190 * dt;
+          bug.y -= 125 * dt;
+          bug.stateTimer -= dt;
+          if (bug.stateTimer <= 0) bug.state = 'return';
+          continue;
+        }
+
+        // Dipanggil Peluit Alam (Q): melayang berputar tenang di depan kamera
+        if (bug.state === 'whistled') {
+          bug.stateTimer -= dt;
+          bug.phase += dt * 3.2;
+          const orbitCenterX = player.x + player.facing * 125;
+          const orbitCenterY = player.y - 108;
+          const targetX = orbitCenterX + Math.cos(bug.phase) * 34;
+          const targetY = orbitCenterY + Math.sin(bug.phase * 1.6) * 20;
+          bug.facing = targetX >= bug.x ? 1 : -1;
+          bug.x += (targetX - bug.x) * Math.min(1, dt * 4.5);
+          bug.y += (targetY - bug.y) * Math.min(1, dt * 4.5);
+          bug.isSpecialPose = true;
+          bug.isCalm = true;
+          if (bug.stateTimer <= 0) {
+            bug.state = 'return';
+            bug.isCalm = false;
+          }
+          continue;
+        }
+
+        if (bug.state === 'return') {
+          const dx = s.homeX - bug.x;
+          const dy = baseHomeY - bug.y;
+          bug.facing = dx >= 0 ? 1 : -1;
+          bug.x += dx * Math.min(1, dt * 2.2);
+          bug.y += dy * Math.min(1, dt * 2.2);
+          if (Math.hypot(dx, dy) < 22) bug.state = 'normal';
+          continue;
+        }
+
+        // Perilaku normal tiap spesies
+        bug.isCalm = false;
+        bug.isSpecialPose = false;
+
+        if (s.behavior === 'crawl' || s.behavior === 'crawl_slow' || s.behavior === 'perch_shine') {
+          bug.phase += dt * (s.speed * 0.015);
+          const targetX = s.homeX + Math.sin(bug.phase) * s.patrolRange;
+          bug.facing = targetX >= bug.x ? 1 : -1;
+          bug.x = targetX;
+          bug.y = baseHomeY;
+          bug.isCalm = true;
+          bug.isSpecialPose = s.behavior === 'perch_shine' && Math.sin(time * 5) > 0.4;
+        } else if (s.behavior === 'flutter' || s.behavior === 'luna_glide') {
+          bug.phase += dt * 0.95;
+          const targetX = s.homeX + Math.sin(bug.phase) * s.patrolRange;
+          const targetY = baseHomeY + Math.sin(bug.phase * 2.1) * 38;
+          bug.facing = targetX >= bug.x ? 1 : -1;
+          bug.x = targetX;
+          bug.y = targetY;
+          bug.isSpecialPose = targetY < baseHomeY - 12;
+        } else if (s.behavior === 'dart_hover') {
+          bug.stateTimer -= dt;
+          if (bug.state === 'hover') {
+            bug.y = baseHomeY + Math.sin(time * 8) * 3.5;
+            bug.isSpecialPose = true;
+            bug.isCalm = true;
+            if (bug.stateTimer <= 0) {
+              bug.state = 'normal';
+              bug.stateTimer = 1.4 + Math.random();
+              bug.facing = bug.x > s.homeX ? -1 : 1;
+            }
+          } else {
+            bug.x += bug.facing * s.speed * dt;
+            bug.y = baseHomeY + Math.sin(time * 6) * 14;
+            if (Math.abs(bug.x - s.homeX) > s.patrolRange) {
+              bug.facing = bug.x > s.homeX ? -1 : 1;
+            }
+            if (bug.stateTimer <= 0) {
+              bug.state = 'hover';
+              bug.stateTimer = 2.0; // Hover 2 detik: momen emas!
+            }
+          }
+        } else if (s.behavior === 'firefly_blink') {
+          bug.phase += dt * 0.75;
+          const targetX = s.homeX + Math.sin(bug.phase) * s.patrolRange;
+          const targetY = baseHomeY + Math.cos(bug.phase * 1.7) * 44;
+          bug.facing = targetX >= bug.x ? 1 : -1;
+          bug.x = targetX;
+          bug.y = targetY;
+          bug.isSpecialPose = Math.sin(time * 2.8 + bug.phase) > 0.15;
+          bug.isCalm = true;
+        } else if (s.behavior === 'bee_flowers') {
+          bug.stateTimer -= dt;
+          if (bug.state === 'perch') {
+            bug.isCalm = true;
+            bug.isSpecialPose = true;
+            if (bug.stateTimer <= 0) {
+              bug.state = 'normal';
+              const nextFlower = flowerProps[Math.floor(Math.random() * flowerProps.length)];
+              if (nextFlower) bug.targetFlowerX = nextFlower.x;
+            }
+          } else {
+            const dx = bug.targetFlowerX - bug.x;
+            if (Math.abs(dx) < 16) {
+              bug.state = 'perch';
+              bug.stateTimer = 2.2;
+            } else {
+              bug.facing = dx >= 0 ? 1 : -1;
+              bug.x += Math.sign(dx) * s.speed * dt;
+              bug.y = baseHomeY + Math.sin(time * 9) * 16;
+            }
+          }
+        } else if (s.behavior === 'frog_hop') {
+          bug.stateTimer -= dt;
+          if (bug.state === 'hop') {
+            bug.x += bug.vx * dt;
+            bug.vy += 520 * dt;
+            bug.y += bug.vy * dt;
+            bug.isSpecialPose = true;
+            if (bug.y >= baseHomeY) {
+              bug.y = baseHomeY;
+              bug.vx = 0;
+              bug.vy = 0;
+              bug.state = 'normal';
+              bug.stateTimer = 1.6 + Math.random() * 1.4;
+            }
+          } else {
+            bug.y = baseHomeY;
+            bug.isCalm = true;
+            if (bug.stateTimer <= 0) {
+              bug.state = 'hop';
+              let dir = Math.random() > 0.5 ? 1 : -1;
+              if (bug.x > s.homeX + s.patrolRange) dir = -1;
+              if (bug.x < s.homeX - s.patrolRange) dir = 1;
+              bug.facing = dir;
+              bug.vx = dir * s.speed;
+              bug.vy = -215;
+            }
+          }
+        } else if (s.behavior === 'prism_glide') {
+          bug.phase += dt * 0.85;
+          const targetX = s.homeX + Math.sin(bug.phase) * s.patrolRange;
+          const targetY = baseHomeY + Math.sin(bug.phase * 1.8) * 44;
+          bug.facing = targetX >= bug.x ? 1 : -1;
+          bug.x = targetX;
+          bug.y = targetY;
+          bug.isSpecialPose = targetY < baseHomeY - 8;
+          if (Math.random() < 0.42) {
+            const hue = Math.floor((time * 120 + Math.random() * 60) % 360);
+            particles.push({
+              x: bug.x - bug.facing * 10 + (Math.random() - 0.5) * 8,
+              y: bug.y + (Math.random() - 0.5) * 8,
+              vx: (Math.random() - 0.5) * 18,
+              vy: 10 + Math.random() * 14,
+              r: 2.2 + Math.random() * 2,
+              life: 0.75,
+              maxLife: 0.75,
+              color: `hsla(${hue}, 95%, 70%, ALPHA)`
+            });
+          }
+        }
+      }
+
+      // 5. Update Partikel Umum
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    /** Render seluruh adegan taman ke Canvas 2D */
+    function renderScene(includeOverlay = true) {
+      const phase = TIME_PHASES[timePhaseIndex];
+      const isNight = phase.id === 'night';
+
+      Renderer.drawBackground(ctx, viewWidth, viewHeight, camX, time, phase, bokehOrbs, nightStars, grassBlades);
+      Renderer.drawWorldProps(ctx, viewWidth, viewHeight, camX, time, isNight);
+      Renderer.drawHoneyBaits(ctx, honeyBaits, camX, time);
+
+      const vf = getViewfinderState();
+      Renderer.drawPlayer(ctx, player, camX, vf.worldX, vf.worldY, time, isNight, playerCostume, isRaining);
+      Renderer.drawBugs(ctx, bugs, camX, viewWidth, time);
+      Renderer.drawParticles(ctx, particles, camX);
+      Renderer.drawWeather(ctx, viewWidth, viewHeight, camX, rainDrops, rainRipples, isRaining, isNight);
+
+      // Tint suasana waktu lembut
+      ctx.fillStyle = phase.ambientTint;
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+      if (includeOverlay) {
+        Renderer.drawViewfinder(ctx, vf);
+        if (flashAlpha > 0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha.toFixed(2)})`;
+          ctx.fillRect(0, 0, viewWidth, viewHeight);
+        }
+      }
+    }
+
+    /** Game Loop 60fps */
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      renderScene(true);
+      requestAnimationFrame(gameLoop);
+    }
+
+    /** Mengatur seluruh Event Keyboard, Mouse, Sentuhan, & Tombol UI */
+    function setupEvents() {
+      window.addEventListener('resize', resizeCanvas);
+
+      window.addEventListener('keydown', (e) => {
+        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+          e.preventDefault();
+        }
+        SoundEngine.init();
+        const code = e.code;
+        if (code === 'ArrowLeft' || code === 'KeyA') keys.left = true;
+        if (code === 'ArrowRight' || code === 'KeyD') keys.right = true;
+        if (code === 'ArrowUp' || code === 'KeyW' || code === 'Space') keys.jump = true;
+        if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'ArrowDown' || code === 'KeyS') keys.sneakHold = true;
+        if (code === 'KeyF') capturePhoto();
+        if (code === 'Digit1') setLens('standard');
+        if (code === 'Digit2') setLens('telephoto');
+        if (code === 'Digit3') setLens('macro');
+        if (code === 'KeyT') cycleTimePhase(true);
+        if (code === 'KeyE') dropHoneyBait();
+        if (code === 'KeyQ') useWhistle();
+        if (code === 'KeyR') toggleRain(true);
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const code = e.code;
+        if (code === 'ArrowLeft' || code === 'KeyA') keys.left = false;
+        if (code === 'ArrowRight' || code === 'KeyD') keys.right = false;
+        if (code === 'ArrowUp' || code === 'KeyW' || code === 'Space') keys.jump = false;
+        if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'ArrowDown' || code === 'KeyS') keys.sneakHold = false;
+      });
+
+      // Mouse & Sentuhan pada Kanvas untuk mengarahkan Viewfinder & memotret
+      const updatePointerFromClient = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = clientX - rect.left;
+        pointer.y = clientY - rect.top;
+        pointer.active = true;
+      };
+
+      canvas.addEventListener('mousemove', (e) => updatePointerFromClient(e.clientX, e.clientY));
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button === 0) {
+          updatePointerFromClient(e.clientX, e.clientY);
+          capturePhoto();
+        }
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          e.preventDefault();
+          updatePointerFromClient(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          e.preventDefault();
+          updatePointerFromClient(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      // Tombol kontrol bawah ramah layar sentuh
+      const bindHoldButton = (id, keyName) => {
+        const el = document.getElementById(id);
+        const start = (e) => { e.preventDefault(); SoundEngine.init(); keys[keyName] = true; };
+        const end = (e) => { e.preventDefault(); keys[keyName] = false; };
+        el.addEventListener('mousedown', start);
+        el.addEventListener('mouseup', end);
+        el.addEventListener('mouseleave', end);
+        el.addEventListener('touchstart', start, { passive: false });
+        el.addEventListener('touchend', end, { passive: false });
+        el.addEventListener('touchcancel', end, { passive: false });
+      };
+      bindHoldButton('ctrl-left', 'left');
+      bindHoldButton('ctrl-right', 'right');
+      bindHoldButton('ctrl-jump', 'jump');
+
+      sneakBtn.addEventListener('click', () => {
+        SoundEngine.init();
+        sneakToggle = !sneakToggle;
+      });
+
+      document.getElementById('ctrl-snap').addEventListener('click', () => capturePhoto());
+      document.querySelectorAll('.btn-lens').forEach((btn) => {
+        btn.addEventListener('click', () => setLens(btn.dataset.lens));
+      });
+
+      // Tombol HUD Atas & Aksi Khusus
+      btnTime.addEventListener('click', () => cycleTimePhase(true));
+      btnWeather.addEventListener('click', () => toggleRain(true));
+      honeyBtn.addEventListener('click', () => dropHoneyBait());
+      whistleBtn.addEventListener('click', () => useWhistle());
+
+      btnCostume.addEventListener('click', () => {
+        SoundEngine.init();
+        renderCostumeModal();
+        costumeModal.classList.remove('hidden');
+        costumeModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-costume').addEventListener('click', () => {
+        costumeModal.classList.add('hidden');
+        costumeModal.classList.remove('flex');
+      });
+      costumeModal.addEventListener('click', (e) => {
+        if (e.target === costumeModal) {
+          costumeModal.classList.add('hidden');
+          costumeModal.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('btn-album').addEventListener('click', () => {
+        SoundEngine.init();
+        openAlbum();
+      });
+      document.getElementById('btn-close-album').addEventListener('click', () => {
+        albumModal.classList.add('hidden');
+        albumModal.classList.remove('flex');
+      });
+      albumModal.addEventListener('click', (e) => {
+        if (e.target === albumModal) {
+          albumModal.classList.add('hidden');
+          albumModal.classList.remove('flex');
+        }
+      });
+
+      btnMute.addEventListener('click', () => {
+        SoundEngine.init();
+        const isMuted = SoundEngine.toggleMute();
+        btnMute.textContent = isMuted ? '🔇' : '🔊';
+      });
+
+      btnToggleMissions.addEventListener('click', () => {
+        const isHidden = missionListEl.classList.toggle('hidden');
+        btnToggleMissions.textContent = isHidden ? 'Buka' : 'Tutup';
+      });
+    }
+
+    // Mulai game saat halaman siap
+    window.onload = function () {
+      resizeCanvas();
+      initScenery();
+      initWeatherParticles();
+      loadCostume();
+      initBugs();
+      loadAlbum();
+      loadMissions();
+      setLens('standard', false);
+      setupEvents();
+      showToast('Selamat datang! Bidik serangga hingga bingkai hijau lalu Klik / F untuk memotret!');
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

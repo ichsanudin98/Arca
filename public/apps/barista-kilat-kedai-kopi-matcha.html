@@ -1,0 +1,3735 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Barista Kilat: Kedai Kopi &amp; Matcha</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka & Nunito untuk kesan hangat & ramah anak -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --cafe-cream: #FFF8EE;
+      --cafe-wood: #6B4226;
+      --cafe-wood-dark: #4A2B16;
+      --cafe-matcha: #6B9E52;
+      --cafe-caramel: #D98A3C;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #2E1C12;
+      font-family: 'Nunito', 'Inter', sans-serif;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+    }
+
+    /* Efek tombol 3D lembut khas game kasual */
+    .btn-game {
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 4px 0 rgba(58, 32, 16, 0.35), 0 6px 12px rgba(0, 0, 0, 0.18);
+    }
+    .btn-game:hover:not(:disabled) {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+    .btn-game:active:not(:disabled) {
+      transform: translateY(3px) scale(0.97);
+      box-shadow: 0 1px 0 rgba(58, 32, 16, 0.35), 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+    .btn-game:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(0.2);
+    }
+
+    /* Animasi mengambang halus untuk layar awal */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSoft 3s ease-in-out infinite;
+    }
+
+    /* Scrollbar tersembunyi untuk tray bahan di layar sangat kecil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Canvas mengisi kontainer secara penuh */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="h-[100dvh] w-screen flex flex-col bg-[#3A2316] text-[#3E2414]">
+
+  <!-- ==================== PANEL ATAS (HUD) ==================== -->
+  <header class="z-20 shrink-0 bg-gradient-to-b from-[#5E3820] to-[#4A2B16] border-b-4 border-[#321B0D] px-2 sm:px-4 py-1.5 sm:py-2 shadow-lg">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      
+      <!-- Logo & Tombol Kembali ke Menu -->
+      <div class="flex items-center gap-2">
+        <button id="btnHome" title="Menu Utama"
+          class="btn-game bg-[#FFF3DF] hover:bg-[#FFE7C2] text-[#5E3820] rounded-xl px-2.5 py-1.5 font-display font-bold text-sm sm:text-base flex items-center gap-1.5 border-2 border-[#D4A373]">
+          <span>☕</span>
+          <span class="hidden sm:inline">Barista Kilat</span>
+        </button>
+
+        <!-- Pengalih Mode Cepat -->
+        <div class="flex bg-[#321B0D]/70 p-1 rounded-xl border border-[#7C4E2E]">
+          <button id="hudModeRelax"
+            class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold transition-all text-[#FDE8C8] hover:text-white">
+            🌿 Santai
+          </button>
+          <button id="hudModeRush"
+            class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold transition-all text-[#FDE8C8] hover:text-white">
+            ⚡ Jam Sibuk
+          </button>
+        </div>
+      </div>
+
+      <!-- Statistik Permainan (Koin/Skor, Timer, Kombo, High Score) -->
+      <div class="flex items-center gap-1.5 sm:gap-3">
+        <!-- Timer (hanya aktif di Mode Jam Sibuk) -->
+        <div id="hudTimerBox" class="hidden items-center gap-1.5 bg-[#FFF3DF] border-2 border-[#E09F3E] rounded-xl px-2.5 py-1 shadow-inner">
+          <span class="text-base sm:text-lg">⏱️</span>
+          <span id="hudTimer" class="font-display font-bold text-sm sm:text-lg text-[#B54825] tabular-nums">60</span>
+        </div>
+
+        <!-- Kombo -->
+        <div id="hudComboBox" class="hidden items-center gap-1 bg-gradient-to-r from-[#FF9F1C] to-[#FFBF69] border-2 border-[#FFF3DF] rounded-xl px-2.5 py-1 shadow">
+          <span class="text-xs sm:text-sm font-display font-bold text-[#4A2B16]" id="hudCombo">x1</span>
+        </div>
+
+        <!-- Koin / Skor -->
+        <div class="flex items-center gap-1.5 bg-[#FFF3DF] border-2 border-[#D4A373] rounded-xl px-2.5 py-1 shadow-inner">
+          <span id="hudScoreIcon" class="text-base sm:text-lg">🪙</span>
+          <div class="leading-tight">
+            <div id="hudScoreLabel" class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#8C5A34]">Koin</div>
+            <div id="hudScore" class="font-display font-bold text-sm sm:text-base text-[#4A2B16] tabular-nums -mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- High Score (Mode Jam Sibuk) -->
+        <div id="hudBestBox" class="hidden sm:flex items-center gap-1.5 bg-[#321B0D]/60 border border-[#8C5A34] rounded-xl px-2.5 py-1 text-[#FFE7C2]">
+          <span class="text-sm">🏆</span>
+          <div class="leading-tight">
+            <div class="text-[9px] uppercase tracking-wider text-[#D4A373] font-bold">Rekor</div>
+            <div id="hudBest" class="font-display font-bold text-sm tabular-nums -mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Tombol Buku Koleksi Resep (Tahap 2) -->
+        <button id="btnRecipeBook" title="Buka Buku Koleksi Resep"
+          class="btn-game bg-gradient-to-b from-[#FFE7C2] to-[#F3CA8E] text-[#5E3820] border-2 border-[#C89355] rounded-xl px-2.5 py-1.5 font-display font-bold text-xs sm:text-sm flex items-center gap-1.5">
+          <span class="text-base">📖</span>
+          <span>Resep <span id="hudRecipeCount">(2/12)</span></span>
+        </button>
+
+        <!-- Tombol Toko Dekorasi Kafe (Tahap 3) -->
+        <button id="btnCafeShop" title="Belanja Dekorasi & Upgrade Kafe"
+          class="btn-game bg-gradient-to-b from-[#FFD166] to-[#F4A261] text-[#4A2B16] border-2 border-[#B5651D] rounded-xl px-2.5 py-1.5 font-display font-bold text-xs sm:text-sm flex items-center gap-1.5">
+          <span class="text-base">🛍️</span>
+          <span class="hidden sm:inline">Toko Kafe</span>
+        </button>
+
+        <!-- Tombol Mute Suara -->
+        <button id="btnMute" title="Matikan / Nyalakan Suara"
+          class="btn-game bg-[#FFF3DF] text-[#5E3820] border-2 border-[#D4A373] rounded-xl w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-lg">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== AREA CANVAS UTAMA ==================== -->
+  <main class="relative flex-1 min-h-0 w-full overflow-hidden bg-[#F5E1C8]">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Notifikasi Toast Ringan (Menggantikan alert()) -->
+    <div id="toastBanner"
+      class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 opacity-0 transition-all duration-300 transform -translate-y-2 bg-[#4A2B16]/90 text-[#FFF8EE] px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg border border-[#D4A373] whitespace-nowrap">
+      Siap meracik minuman!
+    </div>
+
+    <!-- Banner Resep Baru Ditemukan (Tahap 2) -->
+    <div id="discoveryBanner"
+      class="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-30 opacity-0 scale-90 transition-all duration-300 bg-gradient-to-r from-[#FF9F1C] via-[#F4A261] to-[#6B9E52] p-1 rounded-2xl shadow-2xl">
+      <div class="bg-[#FFF8EE] rounded-xl px-4 py-2 flex items-center gap-2.5 border border-[#FFF8EE]">
+        <span class="text-2xl">🌟</span>
+        <div class="text-left leading-tight">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#C85A28]">Resep Baru Ditemukan!</div>
+          <div id="discoveryName" class="font-display font-bold text-sm sm:text-base text-[#4A2B16]">Es Kopi Susu Gula Aren</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== OVERLAY LAYAR AWAL ==================== -->
+    <div id="startOverlay"
+      class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-[#2E1C12]/70 backdrop-blur-sm transition-opacity duration-300">
+      <div class="w-full max-w-lg bg-[#FFF8EE] border-4 border-[#6B4226] rounded-3xl shadow-2xl p-5 sm:p-7 text-center relative overflow-hidden">
+        <!-- Aksen pita atas -->
+        <div class="absolute top-0 left-0 right-0 h-3 bg-gradient-to-r from-[#6B9E52] via-[#E09F3E] to-[#8C4A27]"></div>
+
+        <div class="animate-float inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#FFE7C2] to-[#F4C98E] border-2 border-[#D4A373] shadow-md mb-3 text-4xl sm:text-5xl">
+          🧋
+        </div>
+        <h1 class="font-display text-2xl sm:text-4xl font-bold text-[#4A2B16] tracking-tight">
+          Barista Kilat
+        </h1>
+        <p class="font-display text-sm sm:text-base font-semibold text-[#6B9E52] mb-2">
+          Kedai Kopi &amp; Matcha Hangat
+        </p>
+        <p class="text-xs sm:text-sm text-[#7A5236] mb-5 max-w-md mx-auto leading-relaxed">
+          Racik es kopi gula aren, matcha latte, hingga cokelat boba yang lezat! Pilih mode bermainmu di bawah ini:
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+          <!-- Mode Santai -->
+          <button id="btnStartRelax"
+            class="btn-game text-left p-4 rounded-2xl bg-gradient-to-b from-[#E9F5DB] to-[#CFE6B5] border-2 border-[#6B9E52] flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">🌿</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider bg-[#6B9E52] text-white px-2 py-0.5 rounded-full">Bebas Racik</span>
+            </div>
+            <div>
+              <div class="font-display font-bold text-lg text-[#2F4F22]">Mode Santai</div>
+              <p class="text-xs text-[#436833] leading-snug mt-0.5">
+                Tanpa batas waktu! Campur bahan sesukamu dan lihat reaksi lucu pelanggan.
+              </p>
+            </div>
+          </button>
+
+          <!-- Mode Jam Sibuk -->
+          <button id="btnStartRush"
+            class="btn-game text-left p-4 rounded-2xl bg-gradient-to-b from-[#FFEBD2] to-[#F9CE98] border-2 border-[#D98A3C] flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">⚡</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider bg-[#C85A28] text-white px-2 py-0.5 rounded-full">60 Detik</span>
+            </div>
+            <div>
+              <div class="font-display font-bold text-lg text-[#632D10]">Mode Jam Sibuk</div>
+              <p class="text-xs text-[#7F401D] leading-snug mt-0.5">
+                Ikuti pesanan pelanggan secepat mungkin &amp; cetak kombo rekor tertinggi!
+              </p>
+            </div>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-center gap-4 text-xs font-bold text-[#8C5A34] bg-[#F5E6D3] rounded-xl py-2 px-3">
+          <span>🏆 Rekor Jam Sibuk: <strong id="startBestScore" class="text-[#4A2B16]">0</strong></span>
+          <span>•</span>
+          <span>🎵 Suara Sintetis Aktif</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== OVERLAY SELESAI (JAM SIBUK) ==================== -->
+    <div id="gameOverOverlay"
+      class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-[#2E1C12]/75 backdrop-blur-sm">
+      <div class="w-full max-w-md bg-[#FFF8EE] border-4 border-[#6B4226] rounded-3xl shadow-2xl p-6 text-center relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-3 bg-gradient-to-r from-[#FF9F1C] via-[#E76F51] to-[#6B9E52]"></div>
+        <div class="text-5xl mb-2">🎉</div>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#4A2B16]">Jam Sibuk Selesai!</h2>
+        <p id="goSubtitle" class="text-sm text-[#7A5236] mb-4">Kerja bagus, Barista Hebat!</p>
+
+        <div class="grid grid-cols-3 gap-2 mb-5">
+          <div class="bg-[#F6E8D5] rounded-2xl p-3 border border-[#DFC29F]">
+            <div class="text-[10px] font-bold uppercase text-[#8C5A34]">Skor</div>
+            <div id="goScore" class="font-display text-xl sm:text-2xl font-bold text-[#4A2B16]">0</div>
+          </div>
+          <div class="bg-[#F6E8D5] rounded-2xl p-3 border border-[#DFC29F]">
+            <div class="text-[10px] font-bold uppercase text-[#8C5A34]">Gelas</div>
+            <div id="goServed" class="font-display text-xl sm:text-2xl font-bold text-[#6B9E52]">0</div>
+          </div>
+          <div class="bg-[#FFF1D0] rounded-2xl p-3 border border-[#E09F3E]">
+            <div class="text-[10px] font-bold uppercase text-[#A06018]">Rekor</div>
+            <div id="goBest" class="font-display text-xl sm:text-2xl font-bold text-[#B54825]">0</div>
+          </div>
+        </div>
+
+        <div id="goNewRecordBadge" class="hidden mb-4 inline-block bg-gradient-to-r from-[#FF9F1C] to-[#F4A261] text-white text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow">
+          🌟 Rekor Baru Tercapai! 🌟
+        </div>
+
+        <div class="flex gap-3">
+          <button id="btnPlayAgain"
+            class="btn-game flex-1 bg-gradient-to-b from-[#7BB661] to-[#588F41] text-white font-display font-bold text-base py-3 rounded-2xl border-2 border-[#3E6A2C]">
+            🔄 Main Lagi
+          </button>
+          <button id="btnSwitchRelax"
+            class="btn-game flex-1 bg-gradient-to-b from-[#FFE7C2] to-[#F3CA8E] text-[#5E3820] font-display font-bold text-base py-3 rounded-2xl border-2 border-[#C89355]">
+            🌿 Mode Santai
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL BUKU KOLEKSI RESEP (TAHAP 2) ==================== -->
+    <div id="recipeBookModal"
+      class="hidden absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-[#2E1C12]/75 backdrop-blur-sm">
+      <div class="w-full max-w-3xl max-h-[88%] flex flex-col bg-[#FFF8EE] border-4 border-[#6B4226] rounded-3xl shadow-2xl overflow-hidden">
+        <!-- Header Modal -->
+        <div class="shrink-0 bg-gradient-to-r from-[#5E3820] to-[#7A4929] px-5 py-3.5 flex items-center justify-between text-[#FFF8EE] border-b-4 border-[#3E2414]">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">📖</span>
+            <div>
+              <h2 class="font-display text-lg sm:text-xl font-bold leading-tight">Buku Koleksi Resep</h2>
+              <p id="recipeBookProgress" class="text-xs text-[#F4D58D] font-bold">2 dari 12 Menu Rahasia Terbuka</p>
+            </div>
+          </div>
+          <button id="btnCloseRecipeBook"
+            class="btn-game bg-[#FFF3DF] text-[#5E3820] rounded-xl px-3 py-1.5 font-display font-bold text-sm border-2 border-[#D4A373]">
+            ✕ Tutup
+          </button>
+        </div>
+        <!-- Info singkat -->
+        <div class="shrink-0 bg-[#F6E8D5] px-5 py-2 text-xs text-[#6B4226] font-bold border-b border-[#E3C9A8]">
+          💡 Coba-coba racikan di Mode Santai untuk membuka menu baru! Resep yang terbuka akan mulai dipesan pelanggan.
+        </div>
+        <!-- Grid Kartu 12 Resep -->
+        <div id="recipeBookGrid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <!-- Dirender dinamis via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL TOKO DEKORASI KAFE (TAHAP 3) ==================== -->
+    <div id="shopModal"
+      class="hidden absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-[#2E1C12]/75 backdrop-blur-sm">
+      <div class="w-full max-w-2xl max-h-[88%] flex flex-col bg-[#FFF8EE] border-4 border-[#6B4226] rounded-3xl shadow-2xl overflow-hidden">
+        <!-- Header Modal Toko -->
+        <div class="shrink-0 bg-gradient-to-r from-[#8C4A27] to-[#B5651D] px-5 py-3.5 flex items-center justify-between text-[#FFF8EE] border-b-4 border-[#4A2B16]">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🛍️</span>
+            <div>
+              <h2 class="font-display text-lg sm:text-xl font-bold leading-tight">Toko Dekorasi &amp; Upgrade Kafe</h2>
+              <p class="text-xs text-[#FFE8B6] font-bold">Saldo Koinmu: <span id="shopCoinBalance" class="text-white text-sm">0</span> 🪙</p>
+            </div>
+          </div>
+          <button id="btnCloseShop"
+            class="btn-game bg-[#FFF3DF] text-[#5E3820] rounded-xl px-3 py-1.5 font-display font-bold text-sm border-2 border-[#D4A373]">
+            ✕ Tutup
+          </button>
+        </div>
+        <div class="shrink-0 bg-[#F6E8D5] px-5 py-2 text-xs text-[#6B4226] font-bold border-b border-[#E3C9A8]">
+          ✨ Barang yang dibeli langsung mempercantik kedaimu secara permanen!
+        </div>
+        <!-- Daftar 5 Item Toko -->
+        <div id="shopItemGrid" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Dirender dinamis via JS -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== STASIUN TOMBOL BAHAN (BAWAH) ==================== -->
+  <footer class="z-20 shrink-0 bg-gradient-to-b from-[#734729] to-[#4E2E18] border-t-4 border-[#361D0E] px-2 sm:px-4 py-2 sm:py-3 shadow-2xl">
+    <div class="max-w-6xl mx-auto flex flex-col gap-2">
+      
+      <!-- Baris Utama: Bahan-bahan + Tombol Aksi -->
+      <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2">
+        
+        <!-- Tray Bahan (Dihasilkan secara Data-Driven dari INGREDIENTS - 10 bahan) -->
+        <div id="ingredientTray"
+          class="flex-1 grid grid-cols-5 sm:grid-cols-10 gap-1 sm:gap-1.5">
+          <!-- Tombol bahan dirender via JS -->
+        </div>
+
+        <!-- Tombol Aksi: Buang & Sajikan -->
+        <div class="flex items-center gap-2 shrink-0 justify-center lg:justify-end">
+          <button id="btnTrash"
+            class="btn-game flex-1 lg:flex-none bg-gradient-to-b from-[#F4A261] to-[#D65A31] text-white border-2 border-[#8E2F14] rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 font-display font-bold text-sm sm:text-base flex items-center justify-center gap-1.5">
+            <span class="text-lg">🗑️</span>
+            <span>Ulangi</span>
+          </button>
+
+          <button id="btnServe"
+            class="btn-game flex-[1.6] lg:flex-none bg-gradient-to-b from-[#8AC926] to-[#5E9C20] text-white border-2 border-[#3B6B10] rounded-2xl px-5 sm:px-7 py-2.5 sm:py-3 font-display font-bold text-base sm:text-lg flex items-center justify-center gap-2">
+            <span class="text-xl">✨</span>
+            <span>Sajikan!</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // === DATA & KONFIGURASI ===
+    // =========================================================================
+
+    const STORAGE_KEY_BEST = 'barista_kilat_high_score_v1';
+    const STORAGE_KEY_RECIPES = 'barista_kilat_unlocked_recipes_v2';
+    const STORAGE_KEY_COINS = 'barista_kilat_coins_v3';
+    const STORAGE_KEY_SHOP = 'barista_kilat_shop_v3';
+    const DEFAULT_UNLOCKED_RECIPES = ['iced_americano', 'matcha_latte'];
+    const MAX_LAYERS = 6; // Lapisan ke-6 otomatis memicu Ramuan Misterius (> 5 tumpuk)
+    const RUSH_DURATION = 60; // Durasi Mode Jam Sibuk (detik)
+
+    /**
+     * Daftar seluruh bahan minuman (Data-Driven - 10 Bahan).
+     */
+    const INGREDIENTS = [
+      {
+        id: 'ice',
+        name: 'Es Batu',
+        shortName: 'Es Batu',
+        icon: '🧊',
+        type: 'ice',
+        color: '#D8F3FF',
+        accent: '#A0DCFA',
+        btnBg: 'from-[#E3F6FF] to-[#BEE6FA]',
+        btnBorder: 'border-[#64B5E5]',
+        btnText: 'text-[#1D547A]',
+        sound: 'ice'
+      },
+      {
+        id: 'water',
+        name: 'Air Mineral',
+        shortName: 'Air',
+        icon: '💧',
+        type: 'liquid',
+        color: 'rgba(202, 240, 255, 0.72)',
+        topColor: '#FFFFFF',
+        accent: '#90E0EF',
+        btnBg: 'from-[#EAF9FF] to-[#C6EEFF]',
+        btnBorder: 'border-[#48CAE4]',
+        btnText: 'text-[#006494]',
+        sound: 'pour'
+      },
+      {
+        id: 'boba',
+        name: 'Boba Aren',
+        shortName: 'Boba',
+        icon: '🧋',
+        type: 'boba',
+        color: '#3B2014',
+        accent: '#8D4925',
+        btnBg: 'from-[#F7E0C8] to-[#E4B88B]',
+        btnBorder: 'border-[#8D4925]',
+        btnText: 'text-[#4A2511]',
+        sound: 'boba'
+      },
+      {
+        id: 'strawberry',
+        name: 'Saus Stroberi',
+        shortName: 'Stroberi',
+        icon: '🍓',
+        type: 'liquid',
+        color: '#E63963',
+        topColor: '#FF7597',
+        accent: '#B51742',
+        btnBg: 'from-[#FFE0E9] to-[#FFB3C6]',
+        btnBorder: 'border-[#E63963]',
+        btnText: 'text-[#7A102B]',
+        sound: 'pour'
+      },
+      {
+        id: 'milk',
+        name: 'Susu Segar',
+        shortName: 'Susu',
+        icon: '🥛',
+        type: 'liquid',
+        color: '#FFF9EE',
+        topColor: '#FFFFFF',
+        accent: '#F2E5CE',
+        btnBg: 'from-[#FFFFFF] to-[#F3E9D8]',
+        btnBorder: 'border-[#D4BE9C]',
+        btnText: 'text-[#5C4630]',
+        sound: 'pour'
+      },
+      {
+        id: 'espresso',
+        name: 'Espresso',
+        shortName: 'Espresso',
+        icon: '☕',
+        type: 'liquid',
+        color: '#4B2816',
+        topColor: '#C58B4E',
+        hasCrema: true,
+        accent: '#2F170B',
+        btnBg: 'from-[#DFC2A8] to-[#B88B66]',
+        btnBorder: 'border-[#5C331C]',
+        btnText: 'text-[#3A1E0E]',
+        sound: 'espresso'
+      },
+      {
+        id: 'matcha',
+        name: 'Matcha',
+        shortName: 'Matcha',
+        icon: '🍵',
+        type: 'liquid',
+        color: '#73A942',
+        topColor: '#9ED16B',
+        accent: '#53822B',
+        btnBg: 'from-[#E3F5CE] to-[#BBE092]',
+        btnBorder: 'border-[#5D9132]',
+        btnText: 'text-[#2C4E15]',
+        sound: 'pour'
+      },
+      {
+        id: 'chocolate',
+        name: 'Cokelat',
+        shortName: 'Cokelat',
+        icon: '🍫',
+        type: 'liquid',
+        color: '#6E3B23',
+        topColor: '#8B4D30',
+        accent: '#4A2413',
+        btnBg: 'from-[#E8C9B8] to-[#C89477]',
+        btnBorder: 'border-[#733D22]',
+        btnText: 'text-[#442010]',
+        sound: 'pour'
+      },
+      {
+        id: 'whip_choco',
+        name: 'Krim & Bubuk',
+        shortName: 'Krim Coklat',
+        icon: '🍦',
+        type: 'topping',
+        toppingStyle: 'choco_powder',
+        color: '#FFFDF7',
+        accent: '#5C3019',
+        btnBg: 'from-[#FFF4E4] to-[#F3D8B6]',
+        btnBorder: 'border-[#B87D4B]',
+        btnText: 'text-[#5A3217]',
+        sound: 'whip'
+      },
+      {
+        id: 'whip_caramel',
+        name: 'Krim Karamel',
+        shortName: 'Karamel',
+        icon: '🍯',
+        type: 'topping',
+        toppingStyle: 'caramel_drizzle',
+        color: '#FFFDF7',
+        accent: '#D97B1E',
+        btnBg: 'from-[#FFF1CC] to-[#F8CE78]',
+        btnBorder: 'border-[#D4821A]',
+        btnText: 'text-[#6E3D07]',
+        sound: 'whip'
+      }
+    ];
+
+    // Peta akses cepat berdasarkan ID bahan
+    const INGREDIENT_MAP = {};
+    INGREDIENTS.forEach(ing => { INGREDIENT_MAP[ing.id] = ing; });
+
+    /**
+     * Daftar 12 Resep Menu Rahasia Kedai (Data-Driven).
+     * Urutan array `layers` merepresentasikan urutan racikan dari bawah ke atas.
+     */
+    const RECIPES = [
+      {
+        id: 'iced_americano',
+        name: 'Iced Americano',
+        icon: '☕',
+        layers: ['ice', 'water', 'espresso'],
+        reward: 100
+      },
+      {
+        id: 'matcha_latte',
+        name: 'Iced Matcha Latte',
+        icon: '🍵',
+        layers: ['ice', 'milk', 'matcha'],
+        reward: 110
+      },
+      {
+        id: 'kopi_aren',
+        name: 'Es Kopi Susu Gula Aren',
+        icon: '🧋',
+        layers: ['boba', 'ice', 'milk', 'espresso'],
+        reward: 130
+      },
+      {
+        id: 'dirty_matcha',
+        name: 'Dirty Matcha',
+        icon: '🌿',
+        layers: ['ice', 'milk', 'matcha', 'espresso'],
+        reward: 140
+      },
+      {
+        id: 'caramel_latte',
+        name: 'Caramel Macchiato',
+        icon: '🍯',
+        layers: ['ice', 'milk', 'espresso', 'whip_caramel'],
+        reward: 135
+      },
+      {
+        id: 'iced_mocha',
+        name: 'Iced Mocha',
+        icon: '🍫',
+        layers: ['ice', 'milk', 'chocolate', 'espresso'],
+        reward: 135
+      },
+      {
+        id: 'boba_milk',
+        name: 'Brown Sugar Boba Milk',
+        icon: '🥛',
+        layers: ['boba', 'ice', 'milk'],
+        reward: 115
+      },
+      {
+        id: 'strawberry_matcha',
+        name: 'Strawberry Matcha Latte',
+        icon: '🍓',
+        layers: ['strawberry', 'ice', 'milk', 'matcha'],
+        reward: 145
+      },
+      {
+        id: 'creamy_espresso',
+        name: 'Creamy Espresso',
+        icon: '🍦',
+        layers: ['ice', 'espresso', 'whip_choco'],
+        reward: 120
+      },
+      {
+        id: 'choco_boba',
+        name: 'Choco Boba',
+        icon: '🤎',
+        layers: ['boba', 'ice', 'chocolate', 'whip_choco'],
+        reward: 135
+      },
+      {
+        id: 'matcha_affogato',
+        name: 'Matcha Affogato',
+        icon: '🍨',
+        layers: ['ice', 'matcha', 'espresso', 'whip_choco'],
+        reward: 150
+      },
+      {
+        id: 'strawberry_milk',
+        name: 'Strawberry Milk',
+        icon: '🩷',
+        layers: ['strawberry', 'ice', 'milk', 'whip_choco'],
+        reward: 130
+      }
+    ];
+
+    /**
+     * Daftar Camilan Etalase Pastry (Tahap 3 - Data-Driven)
+     */
+    const PASTRIES = [
+      { id: 'croissant', name: 'Croissant', shortName: 'Croissant', icon: '🥐', color: '#E09F3E', accent: '#B5651D' },
+      { id: 'donut', name: 'Donat Cokelat', shortName: 'Donat', icon: '🍩', color: '#6E3B23', accent: '#F4A261' },
+      { id: 'cinnamon', name: 'Cinnamon Roll', shortName: 'Cinnamon', icon: '🍥', color: '#C68642', accent: '#FFF8EE' },
+      { id: 'waffle', name: 'Waffle Madu', shortName: 'Waffle', icon: '🧇', color: '#E9B44C', accent: '#9B5B1E' }
+    ];
+    const PASTRY_MAP = {};
+    PASTRIES.forEach(p => { PASTRY_MAP[p.id] = p; });
+
+    /**
+     * Daftar 5 Item Toko Dekorasi & Upgrade Kafe (Tahap 3)
+     */
+    const SHOP_ITEMS = [
+      {
+        id: 'monstera',
+        name: 'Tanaman Hias Meja',
+        icon: '🪴',
+        price: 120,
+        desc: 'Monstera mini segar dalam pot keramik cantik di sudut meja kasir.'
+      },
+      {
+        id: 'maneki_neko',
+        name: 'Kucing Hoki',
+        icon: '🐱',
+        price: 160,
+        desc: 'Patung Maneki-neko imut dengan tangan melambai otomatis di meja kasir.'
+      },
+      {
+        id: 'chalkboard',
+        name: 'Papan Menu Vintage',
+        icon: '🪧',
+        price: 190,
+        desc: 'Papan menu kapur kayu antik penuh ilustrasi warna-warni di dinding.'
+      },
+      {
+        id: 'neon_sign',
+        name: 'Lampu Neon Estetik',
+        icon: '✨',
+        price: 230,
+        desc: 'Lampu neon kafe hangat berpendar di dinding belakang kedai.'
+      },
+      {
+        id: 'gold_espresso',
+        name: 'Mesin Espresso Emas',
+        icon: '🏆',
+        price: 320,
+        desc: 'Animasi tuang 2x lebih kilat & bonus +5 koin di setiap sajian!'
+      }
+    ];
+
+    /**
+     * Profil Pelanggan VIP Spesial (Muncul tiap 4 pelanggan di Mode Pesanan)
+     */
+    const VIP_PROFILES = [
+      {
+        role: 'Kritikus Kopi',
+        name: 'Tuan Kritikus',
+        vipType: 'critic',
+        skin: '#F0C8A0',
+        shirt: '#2B2D42',
+        hairColor: '#5C5C5C',
+        hairStyle: 'bangs',
+        accessory: 'gold_glasses'
+      },
+      {
+        role: 'Musisi Kafe',
+        name: 'Bintang Musisi',
+        vipType: 'musician',
+        skin: '#D9A074',
+        shirt: '#7209B7',
+        hairColor: '#1F2421',
+        hairStyle: 'curly',
+        accessory: 'fedora'
+      }
+    ];
+
+    /**
+     * Variasi sifat prosedural karakter pelanggan
+     */
+    const CUSTOMER_TRAITS = {
+      skinTones: ['#FFDFC4', '#F0C8A0', '#D9A074', '#B97A57', '#FFE5D0'],
+      shirtColors: ['#E76F51', '#2A9D8F', '#E9C46A', '#6D597A', '#457B9D', '#8AB17D', '#F28482', '#52796F'],
+      hairColors: ['#2B1D14', '#5C3A21', '#8D5524', '#1F2421', '#B5651D', '#4A2C2A'],
+      hairStyles: ['bob', 'spiky', 'bun', 'curly', 'bangs'],
+      accessories: ['none', 'none', 'glasses', 'round_glasses', 'bow', 'beret'],
+      names: ['Dina', 'Budi', 'Sari', 'Raka', 'Mila', 'Tono', 'Lala', 'Nino', 'Caca', 'Fajar']
+    };
+
+    // =========================================================================
+    // === AUDIO (WEB AUDIO API SINTETIS) ===
+    // =========================================================================
+
+    const AudioFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function init() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            ctx = new AudioCtx();
+          }
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        return muted;
+      }
+
+      function isMuted() {
+        return muted;
+      }
+
+      // Membuat buffer white noise untuk efek tuangan & uap espresso
+      function createNoiseBuffer(duration) {
+        const bufferSize = Math.floor(ctx.sampleRate * duration);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        return buffer;
+      }
+
+      // 1. Suara Es Batu Berdenting
+      function playIce() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const freqs = [1850, 2420, 3100];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          const t = now + idx * 0.045;
+          osc.frequency.setValueAtTime(f + Math.random() * 180, t);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.85, t + 0.09);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.14, t + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.12);
+        });
+      }
+
+      // 2. Suara Boba Jatuh (Plop-plop lembut)
+      function playBoba() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        for (let i = 0; i < 4; i++) {
+          const t = now + i * 0.055;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(260 + i * 45, t);
+          osc.frequency.exponentialRampToValueAtTime(520 + i * 40, t + 0.06);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.08);
+        }
+      }
+
+      // 3. Suara Tuangan Cairan (Susu, Matcha, Cokelat)
+      function playPour() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const noise = ctx.createBufferSource();
+        noise.buffer = createNoiseBuffer(0.35);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.value = 3.5;
+        filter.frequency.setValueAtTime(450, now);
+        filter.frequency.exponentialRampToValueAtTime(1250, now + 0.32);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.22, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.35);
+      }
+
+      // 4. Suara Desis Mesin Espresso
+      function playEspresso() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Desis uap
+        const noise = ctx.createBufferSource();
+        noise.buffer = createNoiseBuffer(0.42);
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(1800, now);
+
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.01, now);
+        nGain.gain.linearRampToValueAtTime(0.14, now + 0.05);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.43);
+
+        // Dengung pompa mesin halus
+        const osc = ctx.createOscillator();
+        const oGain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(110, now);
+        oGain.gain.setValueAtTime(0.08, now);
+        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(oGain);
+        oGain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      }
+
+      // 5. Suara Whipped Cream / Taburan
+      function playWhip() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const noise = ctx.createBufferSource();
+        noise.buffer = createNoiseBuffer(0.24);
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2200, now);
+        filter.frequency.linearRampToValueAtTime(3400, now + 0.22);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.13, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.24);
+      }
+
+      // 6. Suara Tong Sampah (Buang / Ulangi)
+      function playTrash() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      }
+
+      // 7. Bunyi "Cha-Ching" Koin Sukses
+      function playSuccess() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [987.77, 1318.51, 1975.53]; // B5, E6, B6
+        notes.forEach((freq, i) => {
+          const t = now + i * 0.07;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.16, t + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.36);
+        });
+      }
+
+      // 8. Bunyi Reaksi Unik / Lucu (Boing ramah)
+      function playFunny() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.linearRampToValueAtTime(520, now + 0.1);
+        osc.frequency.linearRampToValueAtTime(380, now + 0.22);
+        osc.frequency.linearRampToValueAtTime(480, now + 0.32);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      }
+
+      // 8b. Bunyi Fail Kartun (Ramuan Misterius berbuih + trompet turun lucu)
+      function playFail() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const freqs = [330, 311, 293, 220];
+        freqs.forEach((f, idx) => {
+          const t = now + idx * 0.11;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, t);
+          if (idx === freqs.length - 1) {
+            osc.frequency.exponentialRampToValueAtTime(140, t + 0.28);
+          }
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 900;
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.11, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + (idx === 3 ? 0.32 : 0.11));
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.34);
+        });
+      }
+
+      // 8c. Bunyi Fanfare Resep Baru Ditemukan
+      function playDiscovery() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+        notes.forEach((f, i) => {
+          const t = now + i * 0.075;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.16, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.4);
+        });
+      }
+
+      // 9. Bunyi Detik Waktu Hampir Habis
+      function playTick() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      }
+
+      // 10. Bunyi Selesai (Game Over Jam Sibuk)
+      function playGameOver() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((f, i) => {
+          const t = now + i * 0.1;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.36);
+        });
+      }
+
+      // 11. Bunyi Menaruh Pastry ke Piring
+      function playPastry() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(920, now + 0.08);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      // 12. Bunyi Belanja Item di Toko Kafe
+      function playShopBuy() {
+        if (muted) return;
+        init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [784, 987.77, 1174.66, 1567.98].forEach((f, i) => {
+          const t = now + i * 0.06;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.15, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.26);
+        });
+      }
+
+      function playBySoundKey(key) {
+        switch (key) {
+          case 'ice': playIce(); break;
+          case 'boba': playBoba(); break;
+          case 'espresso': playEspresso(); break;
+          case 'whip': playWhip(); break;
+          default: playPour(); break;
+        }
+      }
+
+      return {
+        init,
+        toggleMute,
+        isMuted,
+        playBySoundKey,
+        playTrash,
+        playSuccess,
+        playFunny,
+        playFail,
+        playDiscovery,
+        playTick,
+        playGameOver,
+        playPastry,
+        playShopBuy
+      };
+    })();
+
+    // =========================================================================
+    // === LOGIKA GAME (STATE & CONTROLLER) ===
+    // =========================================================================
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // State global permainan
+    const game = {
+      mode: 'relax', // 'relax' | 'rush'
+      running: false,
+      time: 0,
+      score: 0,
+      coins: 0,
+      combo: 0,
+      servedCount: 0,
+      timer: RUSH_DURATION,
+      lastTickSec: RUSH_DURATION,
+      highScore: 0,
+      unlockedRecipes: [...DEFAULT_UNLOCKED_RECIPES],
+      ownedItems: [], // Item Toko Kafe yang sudah dibeli
+      rushCustomerCounter: 0, // Penghitung pelanggan Mode Jam Sibuk (tiap ke-4 = VIP)
+      pastryHitboxes: [], // Area klik/tap etalase pastry di canvas
+
+      // Gelas saat ini di tengah meja
+      cup: {
+        layers: [], // Array objek: { id, enter: 0..1, seed, iceBlocks: [] }
+        shake: 0,
+        serveAnim: 0, // 0 = diam di meja, >0 = meluncur ke pelanggan
+        serving: false,
+        hasStraw: false,
+        isMystery: false,
+        mysteryReason: ''
+      },
+
+      // Piring camilan di sebelah gelas (Tahap 3)
+      plate: {
+        pastryId: null,
+        enter: 0
+      },
+
+      // Pelanggan aktif
+      customer: null,
+
+      // Partikel & teks melayang
+      particles: [],
+      floatingTexts: [],
+
+      // Ukuran logis canvas
+      width: 800,
+      height: 500
+    };
+
+    // Muat High Score dari localStorage dengan try/catch
+    function loadHighScore() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_BEST);
+        if (saved) {
+          game.highScore = parseInt(saved, 10) || 0;
+        }
+      } catch (e) {
+        game.highScore = 0;
+      }
+      updateHUD();
+    }
+
+    function saveHighScore(val) {
+      if (val > game.highScore) {
+        game.highScore = val;
+        try {
+          localStorage.setItem(STORAGE_KEY_BEST, String(val));
+        } catch (e) {
+          // Abaikan jika penyimpanan dibatasi
+        }
+        return true;
+      }
+      return false;
+    }
+
+    // Muat & Simpan progres Buku Koleksi Resep
+    function loadUnlockedRecipes() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_RECIPES);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            const validSet = new Set([...DEFAULT_UNLOCKED_RECIPES, ...parsed.filter(id => RECIPES.some(r => r.id === id))]);
+            game.unlockedRecipes = Array.from(validSet);
+          }
+        }
+      } catch (e) {
+        game.unlockedRecipes = [...DEFAULT_UNLOCKED_RECIPES];
+      }
+      updateHUD();
+    }
+
+    function saveUnlockedRecipes() {
+      try {
+        localStorage.setItem(STORAGE_KEY_RECIPES, JSON.stringify(game.unlockedRecipes));
+      } catch (e) {
+        // Abaikan jika penyimpanan dibatasi
+      }
+    }
+
+    // Muat & Simpan Koin serta Item Toko Kafe (Tahap 3)
+    function loadShopAndCoins() {
+      try {
+        const savedCoins = localStorage.getItem(STORAGE_KEY_COINS);
+        if (savedCoins !== null) {
+          game.coins = Math.max(0, parseInt(savedCoins, 10) || 0);
+        }
+        const savedShop = localStorage.getItem(STORAGE_KEY_SHOP);
+        if (savedShop) {
+          const parsed = JSON.parse(savedShop);
+          if (Array.isArray(parsed)) {
+            game.ownedItems = parsed.filter(id => SHOP_ITEMS.some(item => item.id === id));
+          }
+        }
+      } catch (e) {
+        game.ownedItems = [];
+      }
+      updateHUD();
+    }
+
+    function saveCoins() {
+      try {
+        localStorage.setItem(STORAGE_KEY_COINS, String(game.coins));
+      } catch (e) {}
+    }
+
+    function saveOwnedItems() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SHOP, JSON.stringify(game.ownedItems));
+      } catch (e) {}
+    }
+
+    function hasShopItem(itemId) {
+      return game.ownedItems.includes(itemId);
+    }
+
+    function buyShopItem(itemId) {
+      const item = SHOP_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      if (hasShopItem(itemId)) return;
+      if (game.coins < item.price) {
+        AudioFX.playFunny();
+        showToast(`Koin belum cukup! Butuh ${item.price - game.coins} 🪙 lagi.`);
+        return;
+      }
+
+      game.coins -= item.price;
+      game.ownedItems.push(itemId);
+      saveCoins();
+      saveOwnedItems();
+      AudioFX.playShopBuy();
+      updateHUD();
+      renderShopModal();
+      showToast(`🎉 Berhasil membeli ${item.name}!`);
+      spawnConfetti(game.width * 0.5, game.height * 0.4, 24);
+    }
+
+    function renderShopModal() {
+      const grid = document.getElementById('shopItemGrid');
+      const bal = document.getElementById('shopCoinBalance');
+      bal.textContent = game.coins;
+      grid.innerHTML = '';
+
+      SHOP_ITEMS.forEach(item => {
+        const owned = hasShopItem(item.id);
+        const canAfford = game.coins >= item.price;
+        const card = document.createElement('div');
+        card.className = owned
+          ? 'bg-gradient-to-b from-[#E9F5DB] to-[#D4E9BD] border-2 border-[#6B9E52] rounded-2xl p-3.5 flex flex-col justify-between gap-2.5'
+          : 'bg-gradient-to-b from-[#FFFDF9] to-[#F6E8D5] border-2 border-[#D4A373] rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 shadow-sm';
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 shrink-0 rounded-2xl bg-white border-2 border-[#DFC29F] flex items-center justify-center text-2xl shadow-sm">
+              ${item.icon}
+            </div>
+            <div class="min-w-0">
+              <div class="font-display font-bold text-sm sm:text-base text-[#4A2B16] leading-tight">${item.name}</div>
+              <p class="text-[11px] text-[#7A5236] leading-snug mt-0.5">${item.desc}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-end">
+            ${
+              owned
+                ? `<span class="inline-flex items-center gap-1 bg-[#6B9E52] text-white text-xs font-extrabold px-3 py-1.5 rounded-xl">✓ Terpasang di Kafe</span>`
+                : `<button data-buy="${item.id}" class="btn-game ${
+                    canAfford
+                      ? 'bg-gradient-to-b from-[#FFBE0B] to-[#E09F3E] text-[#4A2B16] border-[#A06018]'
+                      : 'bg-[#E6D5C3] text-[#8C6E54] border-[#C4AE96]'
+                  } border-2 rounded-xl px-3.5 py-1.5 font-display font-bold text-xs sm:text-sm">
+                    Beli • ${item.price} 🪙
+                  </button>`
+            }
+          </div>
+        `;
+
+        const buyBtn = card.querySelector('[data-buy]');
+        if (buyBtn) {
+          buyBtn.addEventListener('click', () => buyShopItem(item.id));
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    function openShopModal() {
+      renderShopModal();
+      document.getElementById('shopModal').classList.remove('hidden');
+    }
+
+    function closeShopModal() {
+      document.getElementById('shopModal').classList.add('hidden');
+    }
+
+    // Taruh camilan dari etalase kaca ke piring saji di sebelah gelas
+    function setPlatePastry(pastryId) {
+      if (!game.running || game.cup.serving) return;
+      const pastry = PASTRY_MAP[pastryId];
+      if (!pastry) return;
+
+      game.plate.pastryId = pastryId;
+      game.plate.enter = 0;
+      AudioFX.playPastry();
+      const plateGeom = getPlateGeometry();
+      spawnBurst(plateGeom.cx, plateGeom.cy - 8, pastry.color, 8, 'sparkle');
+      showToast(`${pastry.icon} ${pastry.name} ditaruh di piring!`);
+    }
+
+    function unlockRecipe(recipe) {
+      if (!recipe || game.unlockedRecipes.includes(recipe.id)) return false;
+      game.unlockedRecipes.push(recipe.id);
+      saveUnlockedRecipes();
+      updateHUD();
+      AudioFX.playDiscovery();
+      showDiscoveryBanner(recipe);
+      return true;
+    }
+
+    let discoveryTimeout = null;
+    function showDiscoveryBanner(recipe) {
+      const banner = document.getElementById('discoveryBanner');
+      document.getElementById('discoveryName').textContent = `${recipe.icon} ${recipe.name}`;
+      banner.classList.remove('opacity-0', 'scale-90');
+      banner.classList.add('opacity-100', 'scale-100');
+      clearTimeout(discoveryTimeout);
+      discoveryTimeout = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'scale-100');
+        banner.classList.add('opacity-0', 'scale-90');
+      }, 3000);
+    }
+
+    // Cek validitas racikan -> deteksi "Ramuan Misterius" (Fail)
+    function checkMysteryPotion(layers) {
+      if (!layers || layers.length === 0) return { isMystery: false, reason: '' };
+
+      // 1. Terlalu penuh (> 5 tumpuk)
+      if (layers.length > 5) {
+        return { isMystery: true, reason: 'Terlalu penuh!' };
+      }
+
+      // 2. Urutan terbalik tidak logis: Whipped Cream ditaruh sebelum cairan/es/boba
+      for (let i = 0; i < layers.length; i++) {
+        const ing = INGREDIENT_MAP[layers[i].id];
+        if (ing && ing.type === 'topping') {
+          if (i === 0 && layers.length > 1) {
+            return { isMystery: true, reason: 'Krim di dasar gelas!' };
+          }
+          if (i < layers.length - 1) {
+            return { isMystery: true, reason: 'Krim tertimbun cairan!' };
+          }
+        }
+      }
+
+      // 3. Kombinasi rasa bertabrakan
+      const ids = layers.map(l => l.id);
+      const hasEspresso = ids.includes('espresso');
+      const hasStrawberry = ids.includes('strawberry');
+      const hasBoba = ids.includes('boba');
+      const hasMatcha = ids.includes('matcha');
+      const hasWater = ids.includes('water');
+
+      if (hasEspresso && hasStrawberry && hasBoba) {
+        return { isMystery: true, reason: 'Rasa tabrakan ekstrem!' };
+      }
+      if (hasEspresso && hasStrawberry && hasMatcha) {
+        return { isMystery: true, reason: 'Campuran rasa membingungkan!' };
+      }
+      if (hasWater && hasStrawberry && hasBoba) {
+        return { isMystery: true, reason: 'Kombinasi aneh!' };
+      }
+
+      return { isMystery: false, reason: '' };
+    }
+
+    // Cari apakah racikan cocok dengan salah satu dari 12 resep (termasuk urutan bebas untuk discovery)
+    function matchAnyRecipe(layers) {
+      const ids = layers.map(l => l.id);
+      const sortedIds = [...ids].sort().join('|');
+      for (const r of RECIPES) {
+        const sortedRecipe = [...r.layers].sort().join('|');
+        if (sortedIds === sortedRecipe) return r;
+      }
+      return null;
+    }
+
+    // Render & Kontrol Modal Buku Koleksi Resep
+    function renderRecipeBook() {
+      const grid = document.getElementById('recipeBookGrid');
+      const progress = document.getElementById('recipeBookProgress');
+      progress.textContent = `${game.unlockedRecipes.length} dari ${RECIPES.length} Menu Rahasia Terbuka`;
+      grid.innerHTML = '';
+
+      RECIPES.forEach(recipe => {
+        const unlocked = game.unlockedRecipes.includes(recipe.id);
+        const card = document.createElement('div');
+        if (unlocked) {
+          card.className = 'bg-gradient-to-b from-[#FFFDF9] to-[#F6E8D5] border-2 border-[#D4A373] rounded-2xl p-3 flex flex-col justify-between gap-2 shadow-sm';
+          const layerBadges = recipe.layers.map(id => {
+            const ing = INGREDIENT_MAP[id];
+            return `<span class="inline-flex items-center gap-0.5 bg-white border border-[#DFC29F] rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-[#4A2B16]">${ing.icon} ${ing.shortName}</span>`;
+          }).join('');
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-2xl">${recipe.icon}</span>
+              <span class="text-[10px] font-extrabold bg-[#6B9E52] text-white px-2 py-0.5 rounded-full">Terbuka</span>
+            </div>
+            <div class="font-display font-bold text-sm text-[#4A2B16] leading-tight">${recipe.name}</div>
+            <div class="flex flex-wrap gap-1 mt-0.5">${layerBadges}</div>
+          `;
+        } else {
+          card.className = 'bg-[#3A271B]/90 border-2 border-[#6B4226] rounded-2xl p-3 flex flex-col items-center justify-center text-center gap-1.5 min-h-[124px] text-[#D4A373]';
+          card.innerHTML = `
+            <div class="w-11 h-11 rounded-full bg-[#24160E] flex items-center justify-center text-2xl opacity-75">❓</div>
+            <div class="font-display font-bold text-xs text-[#F5DFC2]">Menu Rahasia</div>
+            <div class="text-[10px] font-bold bg-[#24160E]/80 px-2.5 py-0.5 rounded-full text-[#F4D58D]">
+              Petunjuk: ${recipe.layers.length} Bahan
+            </div>
+          `;
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    function openRecipeBook() {
+      renderRecipeBook();
+      document.getElementById('recipeBookModal').classList.remove('hidden');
+    }
+
+    function closeRecipeBook() {
+      document.getElementById('recipeBookModal').classList.add('hidden');
+    }
+
+    // Helper memilih elemen acak dari array
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // Buat pelanggan baru secara prosedural (hanya memesan resep yang sudah terbuka!)
+    function spawnCustomer() {
+      const availableRecipes = RECIPES.filter(r => game.unlockedRecipes.includes(r.id));
+      const recipe = pickRandom(availableRecipes.length > 0 ? availableRecipes : RECIPES.slice(0, 2));
+
+      // Cek apakah pelanggan VIP (setiap 4 pelanggan di Mode Pesanan / Jam Sibuk)
+      let isVip = false;
+      let vipRole = '';
+      let traits = null;
+
+      if (game.mode === 'rush' && game.running) {
+        game.rushCustomerCounter++;
+        if (game.rushCustomerCounter % 4 === 0) {
+          isVip = true;
+          const profile = pickRandom(VIP_PROFILES);
+          vipRole = profile.role;
+          traits = { ...profile };
+          showToast(`👑 Pelanggan VIP datang: ${profile.role}! Hadiah Koin 2x Lipat!`);
+        }
+      }
+
+      if (!traits) {
+        traits = {
+          name: pickRandom(CUSTOMER_TRAITS.names),
+          skin: pickRandom(CUSTOMER_TRAITS.skinTones),
+          shirt: pickRandom(CUSTOMER_TRAITS.shirtColors),
+          hairColor: pickRandom(CUSTOMER_TRAITS.hairColors),
+          hairStyle: pickRandom(CUSTOMER_TRAITS.hairStyles),
+          accessory: pickRandom(CUSTOMER_TRAITS.accessories)
+        };
+      }
+
+      // Peluang 40% di Mode Pesanan (Jam Sibuk) untuk memesan paket Minuman + 1 Camilan
+      let orderedPastry = null;
+      if (game.mode === 'rush' && Math.random() < 0.4) {
+        orderedPastry = pickRandom(PASTRIES);
+      }
+
+      game.customer = {
+        traits,
+        recipe,
+        isVip,
+        vipRole,
+        orderedPastry,
+        // Status: 'walkIn' | 'waiting' | 'drinking' | 'reacting' | 'walkOut'
+        state: 'walkIn',
+        xRatio: -0.18, // Posisi X relatif terhadap lebar layar (0..1)
+        targetXRatio: 0.29,
+        bobPhase: Math.random() * Math.PI * 2,
+        reaction: 'neutral', // 'neutral' | 'happy' | 'love' | 'surprised' | 'funny' | 'steam_red' | 'dizzy' | 'shock_hair'
+        stateTimer: 0,
+        servedCupSnapshot: null,
+        servedWasMystery: false
+      };
+    }
+
+    // Mulai permainan pada mode tertentu
+    function startGame(mode) {
+      AudioFX.init();
+      game.mode = mode;
+      game.running = true;
+      game.score = 0;
+      game.combo = 0;
+      game.servedCount = 0;
+      game.rushCustomerCounter = 0;
+      game.timer = RUSH_DURATION;
+      game.lastTickSec = RUSH_DURATION;
+      game.particles = [];
+      game.floatingTexts = [];
+      resetCup(false);
+      spawnCustomer();
+
+      document.getElementById('startOverlay').classList.add('hidden');
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      updateHUD();
+      showToast(mode === 'relax' ? '🌿 Mode Santai: Bebas berkreasi!' : '⚡ Mode Jam Sibuk: 60 Detik dimulai!');
+    }
+
+    // Kosongkan gelas & bersihkan piring saji
+    function resetCup(withSound = true) {
+      if (withSound && (game.cup.layers.length > 0 || game.plate.pastryId)) {
+        AudioFX.playTrash();
+        const cx = game.width * 0.54;
+        const cy = game.height * 0.68;
+        spawnBurst(cx, cy, '#D4A373', 10, 'dot');
+      }
+      game.cup.layers = [];
+      game.cup.shake = 0;
+      game.cup.serveAnim = 0;
+      game.cup.serving = false;
+      game.cup.hasStraw = false;
+      game.cup.isMystery = false;
+      game.cup.mysteryReason = '';
+      game.plate.pastryId = null;
+      game.plate.enter = 0;
+    }
+
+    // Tambahkan bahan ke dalam gelas
+    function addIngredient(ingredientId) {
+      if (!game.running) return;
+      if (game.cup.serving) return;
+
+      const ing = INGREDIENT_MAP[ingredientId];
+      if (!ing) return;
+
+      if (game.cup.layers.length >= MAX_LAYERS) {
+        game.cup.shake = 1.0;
+        AudioFX.playFunny();
+        showToast('Gelas sudah meluber! Klik "Sajikan!" atau "Ulangi"');
+        return;
+      }
+
+      // Buat blok es acak bila bahan adalah es batu
+      const iceBlocks = [];
+      if (ing.type === 'ice') {
+        for (let i = 0; i < 4; i++) {
+          iceBlocks.push({
+            rx: -0.5 + i * 0.34 + (Math.random() - 0.5) * 0.1,
+            rot: (Math.random() - 0.5) * 0.7,
+            size: 0.8 + Math.random() * 0.25,
+            bobOffset: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      game.cup.layers.push({
+        id: ingredientId,
+        enter: 0,
+        seed: Math.random() * 100,
+        iceBlocks
+      });
+
+      game.cup.shake = 0.45;
+      AudioFX.playBySoundKey(ing.sound);
+
+      // Cek apakah racikan langsung berubah menjadi Ramuan Misterius
+      const check = checkMysteryPotion(game.cup.layers);
+      const becameMystery = !game.cup.isMystery && check.isMystery;
+      game.cup.isMystery = check.isMystery;
+      game.cup.mysteryReason = check.reason;
+
+      const cupGeom = getCupGeometry();
+      if (becameMystery) {
+        AudioFX.playFail();
+        spawnBurst(cupGeom.cx, cupGeom.topY + 8, '#8338EC', 12, 'dot');
+        showToast(`🧪 Ups! Berubah jadi Ramuan Misterius (${check.reason})`);
+      } else {
+        spawnBurst(cupGeom.cx, cupGeom.topY + 12, ing.color, 9, ing.type === 'ice' ? 'sparkle' : 'dot');
+      }
+    }
+
+    // Evaluasi kecocokan racikan dengan resep pelanggan (Bintang 1 - 3 + Deteksi Fail)
+    function evaluateDrink(cupLayers, recipeLayers) {
+      const playerIds = cupLayers.map(l => l.id);
+      if (playerIds.length === 0) return { status: 'empty', stars: 0, points: 0, isMystery: false };
+
+      const mystery = checkMysteryPotion(cupLayers);
+      if (mystery.isMystery) {
+        return { status: 'fail', stars: 0, points: 0, isMystery: true, reason: mystery.reason };
+      }
+
+      // 1. Cek sama persis termasuk urutan -> Bintang 3
+      const exactMatch =
+        playerIds.length === recipeLayers.length &&
+        playerIds.every((id, idx) => id === recipeLayers[idx]);
+
+      if (exactMatch) {
+        return { status: 'perfect', stars: 3, points: 160, isMystery: false };
+      }
+
+      // 2. Cek semua bahan sama, urutan berbeda -> Bintang 2
+      const sortedPlayer = [...playerIds].sort();
+      const sortedRecipe = [...recipeLayers].sort();
+      const sameIngredients =
+        sortedPlayer.length === sortedRecipe.length &&
+        sortedPlayer.every((id, idx) => id === sortedRecipe[idx]);
+
+      if (sameIngredients) {
+        return { status: 'good', stars: 2, points: 115, isMystery: false };
+      }
+
+      // 3. Cek kecocokan parsial (>= 50% bahan cocok) -> Bintang 1
+      let matchedCount = 0;
+      const tempPlayer = [...playerIds];
+      recipeLayers.forEach(reqId => {
+        const idx = tempPlayer.indexOf(reqId);
+        if (idx !== -1) {
+          matchedCount++;
+          tempPlayer.splice(idx, 1);
+        }
+      });
+      if (matchedCount >= Math.ceil(recipeLayers.length * 0.5) && playerIds.length <= recipeLayers.length + 1) {
+        return { status: 'ok', stars: 1, points: 65, isMystery: false };
+      }
+
+      // 4. Berbeda jauh (kreatif)
+      return { status: 'creative', stars: 0, points: 35, isMystery: false };
+    }
+
+    // Sajikan minuman ke pelanggan
+    function serveDrink() {
+      if (!game.running) return;
+      if (!game.customer || game.customer.state !== 'waiting') return;
+      if (game.cup.serving) return;
+
+      if (game.cup.layers.length === 0) {
+        game.cup.shake = 0.8;
+        AudioFX.playFunny();
+        showToast('Gelas masih kosong! Tambahkan bahan dulu ya.');
+        return;
+      }
+
+      // Re-evaluasi status Ramuan Misterius tepat saat disajikan
+      const check = checkMysteryPotion(game.cup.layers);
+      game.cup.isMystery = check.isMystery;
+      game.cup.mysteryReason = check.reason;
+
+      game.cup.serving = true;
+      game.cup.serveAnim = 0;
+      game.cup.hasStraw = true;
+
+      // Simpan snapshot gelas untuk dipegang/diminum pelanggan
+      game.customer.servedCupSnapshot = game.cup.layers.map(l => ({ ...l, enter: 1 }));
+      game.customer.servedWasMystery = game.cup.isMystery;
+    }
+
+    // Dipanggil ketika animasi gelas selesai berpindah ke pelanggan
+    function completeServeEvaluation() {
+      const cust = game.customer;
+      if (!cust) return;
+
+      const result = evaluateDrink(game.cup.layers, cust.recipe.layers);
+      const custPos = getCustomerPosition();
+      const goldBonus = hasShopItem('gold_espresso') ? 5 : 0;
+      const vipMult = cust.isVip ? 2 : 1;
+
+      // Evaluasi tambahan untuk pesanan Camilan (Pastry)
+      let pastryMatched = true;
+      let pastryBonus = 0;
+      if (cust.orderedPastry) {
+        if (game.plate.pastryId === cust.orderedPastry.id) {
+          pastryMatched = true;
+          pastryBonus = 35;
+        } else {
+          pastryMatched = false;
+          if (result.stars > 1) result.stars -= 1; // Kurangi bintang jika camilan salah/lupa
+        }
+      } else if (game.plate.pastryId) {
+        // Bonus kecil bila memberi camilan ekstra di Mode Santai
+        pastryBonus = 15;
+      }
+
+      // Cek apakah racikan menemukan salah satu dari 12 Menu Rahasia (selama bukan Ramuan Misterius)
+      if (!result.isMystery) {
+        const discovered = matchAnyRecipe(game.cup.layers);
+        if (discovered) {
+          unlockRecipe(discovered);
+        }
+      }
+
+      // === KASUS FAIL: RAMUAN MISTERIUS ===
+      if (result.isMystery) {
+        const failReactions = ['steam_red', 'dizzy', 'shock_hair'];
+        cust.reaction = pickRandom(failReactions);
+        game.combo = 0;
+        AudioFX.playFail();
+        spawnBurst(custPos.x, custPos.y - 80, '#8338EC', 14, 'dot');
+        spawnBurst(custPos.x, custPos.y - 95, '#70E000', 8, 'sparkle');
+        if (game.mode === 'relax') {
+          const earnedCoins = 15 + goldBonus;
+          game.coins += earnedCoins;
+          addFloatingText(custPos.x, custPos.y - 118, `🧪 Ramuan Misterius! +${earnedCoins} 🪙`, '#7209B7');
+        } else {
+          addFloatingText(custPos.x, custPos.y - 118, '🧪 Ramuan Misterius!', '#9D0208');
+        }
+      } else if (game.mode === 'relax') {
+        // MODE SANTAI: Ramah & selalu dapat koin
+        game.servedCount++;
+        const starsText = result.stars > 0 ? ' ' + '⭐'.repeat(result.stars) : '';
+        if (result.stars >= 2) {
+          const reward = (result.stars === 3 ? 120 : 90) + pastryBonus + goldBonus;
+          game.coins += reward;
+          cust.reaction = result.stars === 3 ? 'love' : 'happy';
+          AudioFX.playSuccess();
+          spawnBurst(custPos.x, custPos.y - 75, '#FF5C8A', 12, 'heart');
+          addFloatingText(custPos.x, custPos.y - 115, `Nikmat!${starsText} +${reward} 🪙`, '#2F7D32');
+        } else {
+          const reward = 50 + game.cup.layers.length * 10 + pastryBonus + goldBonus;
+          game.coins += reward;
+          cust.reaction = Math.random() > 0.45 ? 'funny' : 'surprised';
+          AudioFX.playFunny();
+          spawnBurst(custPos.x, custPos.y - 75, '#FFBE0B', 12, 'sparkle');
+          const funnyPhrases = ['Rasa Unik!', 'Wah Kejutan!', 'Kreatif Banget!', 'Segar Ajaib!'];
+          addFloatingText(custPos.x, custPos.y - 115, `${pickRandom(funnyPhrases)} +${reward} 🪙`, '#C85A28');
+        }
+      } else {
+        // MODE JAM SIBUK (PESANAN): Penilaian Bintang 1 - 3 + Kombo + VIP + Paket Camilan
+        if (result.stars >= 1) {
+          game.servedCount++;
+          const starsStr = '⭐'.repeat(result.stars);
+          if (result.stars >= 2) {
+            game.combo++;
+          } else {
+            game.combo = 0;
+          }
+          const multiplier = Math.max(1, Math.min(game.combo, 5));
+          const earnedScore = (result.points + pastryBonus + (multiplier - 1) * 35) * vipMult;
+          const earnedCoins = (Math.round((result.points + pastryBonus) * 0.45) + goldBonus) * vipMult;
+          game.score += earnedScore;
+          game.coins += earnedCoins;
+
+          cust.reaction = result.stars === 3 ? 'love' : (result.stars === 2 ? 'happy' : 'surprised');
+          AudioFX.playSuccess();
+
+          // Jika Pelanggan VIP mendapat Bintang 3 -> Efek Konfeti Warna-Warni!
+          if (cust.isVip && result.stars === 3) {
+            AudioFX.playDiscovery();
+            spawnConfetti(custPos.x, custPos.y - 90, 48);
+            addFloatingText(custPos.x, custPos.y - 142, `👑 VIP SEMPURNA! 2x Koin (+${earnedCoins} 🪙)`, '#D97706');
+          } else {
+            spawnBurst(custPos.x, custPos.y - 75, result.stars === 3 ? '#FF5C8A' : '#FFBE0B', 14, result.stars === 3 ? 'heart' : 'sparkle');
+          }
+
+          const note = !pastryMatched ? ' (Camilan kurang!)' : '';
+          addFloatingText(
+            custPos.x,
+            custPos.y - 118,
+            `${starsStr} +${earnedScore}${game.combo > 1 ? ` (x${game.combo})` : ''}${note}`,
+            result.stars >= 2 ? '#2D6A4F' : '#B5651D'
+          );
+        } else {
+          game.combo = 0;
+          cust.reaction = 'surprised';
+          AudioFX.playFunny();
+          spawnBurst(custPos.x, custPos.y - 75, '#F4A261', 8, 'sparkle');
+          addFloatingText(custPos.x, custPos.y - 118, 'Ups, Salah Resep!', '#C1121F');
+        }
+      }
+
+      saveCoins();
+      cust.state = 'drinking';
+      cust.stateTimer = 0;
+      resetCup(false);
+      updateHUD();
+    }
+
+    // Akhiri Mode Jam Sibuk
+    function triggerGameOver() {
+      game.running = false;
+      AudioFX.playGameOver();
+
+      const isNewRecord = saveHighScore(game.score);
+      document.getElementById('goScore').textContent = game.score;
+      document.getElementById('goServed').textContent = game.servedCount;
+      document.getElementById('goBest').textContent = game.highScore;
+      document.getElementById('goNewRecordBadge').classList.toggle('hidden', !isNewRecord);
+
+      let subtitle = 'Kedai kamu ramai sekali hari ini!';
+      if (game.score >= 1000) subtitle = 'Luar biasa! Kamu Master Barista sejati!';
+      else if (game.score >= 500) subtitle = 'Keren banget! Pelanggan sangat puas!';
+      document.getElementById('goSubtitle').textContent = subtitle;
+
+      document.getElementById('gameOverOverlay').classList.remove('hidden');
+      updateHUD();
+    }
+
+    // Update elemen HUD HTML
+    function updateHUD() {
+      const isRush = game.mode === 'rush';
+
+      document.getElementById('hudTimerBox').classList.toggle('hidden', !isRush);
+      document.getElementById('hudTimerBox').classList.toggle('flex', isRush);
+
+      const showCombo = isRush && game.combo > 1;
+      document.getElementById('hudComboBox').classList.toggle('hidden', !showCombo);
+      document.getElementById('hudComboBox').classList.toggle('flex', showCombo);
+      document.getElementById('hudCombo').textContent = `KOMBO x${game.combo}`;
+
+      document.getElementById('hudTimer').textContent = Math.max(0, Math.ceil(game.timer));
+      document.getElementById('hudScoreIcon').textContent = isRush ? '⭐' : '🪙';
+      document.getElementById('hudScoreLabel').textContent = isRush ? 'Skor' : 'Koin';
+      document.getElementById('hudScore').textContent = isRush ? game.score : game.coins;
+
+      document.getElementById('hudBest').textContent = game.highScore;
+      document.getElementById('startBestScore').textContent = game.highScore;
+      const recipeCountEl = document.getElementById('hudRecipeCount');
+      if (recipeCountEl) {
+        recipeCountEl.textContent = `(${game.unlockedRecipes.length}/${RECIPES.length})`;
+      }
+
+      // Highlight tombol mode di HUD
+      const btnRelax = document.getElementById('hudModeRelax');
+      const btnRush = document.getElementById('hudModeRush');
+      if (isRush) {
+        btnRush.classList.add('bg-[#D98A3C]', 'text-white', 'shadow');
+        btnRelax.classList.remove('bg-[#6B9E52]', 'text-white', 'shadow');
+      } else {
+        btnRelax.classList.add('bg-[#6B9E52]', 'text-white', 'shadow');
+        btnRush.classList.remove('bg-[#D98A3C]', 'text-white', 'shadow');
+      }
+    }
+
+    // Toast notification singkat
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', '-translate-y-2');
+      }, 2200);
+    }
+
+    // Partikel & teks melayang
+    function spawnBurst(x, y, color, count, shape = 'dot') {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const speed = 45 + Math.random() * 110;
+        game.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          size: 4 + Math.random() * 6,
+          color,
+          shape,
+          life: 1,
+          decay: 1.1 + Math.random() * 0.7
+        });
+      }
+    }
+
+    // Efek Konfeti Warna-Warni (Pelanggan VIP Bintang 3 & Pembelian Toko)
+    function spawnConfetti(x, y, count = 40) {
+      const palette = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93', '#FF9F1C', '#F15BB5'];
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+        const speed = 110 + Math.random() * 210;
+        game.particles.push({
+          x: x + (Math.random() - 0.5) * 30,
+          y: y + (Math.random() - 0.5) * 20,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          size: 6 + Math.random() * 6,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 12,
+          color: palette[i % palette.length],
+          shape: 'confetti',
+          life: 1.4,
+          decay: 0.65 + Math.random() * 0.35
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color) {
+      game.floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1
+      });
+    }
+
+    // Update logika setiap frame (60fps dengan deltaTime)
+    function updateGame(dt) {
+      game.time += dt;
+
+      // Update timer di Mode Jam Sibuk
+      if (game.running && game.mode === 'rush') {
+        game.timer -= dt;
+        const secNow = Math.ceil(game.timer);
+        if (secNow <= 5 && secNow > 0 && secNow < game.lastTickSec) {
+          AudioFX.playTick();
+        }
+        game.lastTickSec = secNow;
+        document.getElementById('hudTimer').textContent = Math.max(0, secNow);
+
+        if (game.timer <= 0) {
+          game.timer = 0;
+          triggerGameOver();
+          return;
+        }
+      }
+
+      // Animasi layer bahan masuk ke gelas (Mesin Espresso Emas mempercepat tuangan 2x!)
+      const pourSpeed = hasShopItem('gold_espresso') ? 7.2 : 3.8;
+      for (let i = 0; i < game.cup.layers.length; i++) {
+        const layer = game.cup.layers[i];
+        if (layer.enter < 1) {
+          layer.enter = Math.min(1, layer.enter + dt * pourSpeed);
+        }
+      }
+
+      // Animasi camilan masuk ke piring saji
+      if (game.plate.pastryId && game.plate.enter < 1) {
+        game.plate.enter = Math.min(1, game.plate.enter + dt * 5.5);
+      }
+
+      // Redam goyangan gelas
+      if (game.cup.shake > 0) {
+        game.cup.shake = Math.max(0, game.cup.shake - dt * 3.5);
+      }
+
+      // Animasi menyajikan gelas ke pelanggan
+      if (game.cup.serving) {
+        game.cup.serveAnim += dt * 2.6;
+        if (game.cup.serveAnim >= 1) {
+          completeServeEvaluation();
+        }
+      }
+
+      // Update animasi pelanggan
+      const cust = game.customer;
+      if (cust) {
+        cust.bobPhase += dt * 4.5;
+        if (cust.state === 'walkIn') {
+          cust.xRatio += (cust.targetXRatio - cust.xRatio) * Math.min(1, dt * 6.5);
+          if (Math.abs(cust.targetXRatio - cust.xRatio) < 0.005) {
+            cust.xRatio = cust.targetXRatio;
+            cust.state = 'waiting';
+          }
+        } else if (cust.state === 'drinking') {
+          cust.stateTimer += dt;
+          if (cust.stateTimer >= 0.75) {
+            cust.state = 'reacting';
+            cust.stateTimer = 0;
+          }
+        } else if (cust.state === 'reacting') {
+          cust.stateTimer += dt;
+          if (cust.stateTimer >= 0.95) {
+            cust.state = 'walkOut';
+          }
+        } else if (cust.state === 'walkOut') {
+          cust.xRatio -= dt * 0.85;
+          if (cust.xRatio < -0.22) {
+            spawnCustomer();
+          }
+        }
+      }
+
+      // Update partikel
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const p = game.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.shape === 'confetti') {
+          p.vy += 220 * dt;
+          p.vx *= 0.985;
+          p.rot += (p.vRot || 0) * dt;
+        } else {
+          p.vy += 180 * dt;
+        }
+        p.life -= p.decay * dt;
+        if (p.life <= 0) game.particles.splice(i, 1);
+      }
+
+      // Update teks melayang
+      for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = game.floatingTexts[i];
+        ft.y -= 42 * dt;
+        ft.life -= dt * 0.85;
+        if (ft.life <= 0) game.floatingTexts.splice(i, 1);
+      }
+    }
+
+    // =========================================================================
+    // === RENDERER (HTML5 CANVAS 2D - COZY CAFE AESTHETIC) ===
+    // =========================================================================
+
+    // Hitung geometri responsif untuk gelas utama di tengah-kanan meja
+    function getCupGeometry() {
+      const w = game.width;
+      const h = game.height;
+      const isCompact = w < 640;
+      const counterY = h * 0.74;
+      const cupH = Math.min(h * 0.40, isCompact ? 158 : 210);
+      const topW = cupH * 0.62;
+      const botW = cupH * 0.45;
+      const cx = isCompact ? w * 0.56 : w * 0.54;
+      const botY = counterY + cupH * 0.24;
+      const topY = botY - cupH;
+      return { cx, topY, botY, topW, botW, cupH, counterY };
+    }
+
+    // Geometri piring kecil di sebelah kanan gelas
+    function getPlateGeometry() {
+      const g = getCupGeometry();
+      const isCompact = game.width < 640;
+      const rx = isCompact ? 34 : 44;
+      const ry = isCompact ? 13 : 16;
+      const cx = g.cx + g.topW * 0.55 + rx + (isCompact ? 6 : 16);
+      const cy = g.botY - 6;
+      return { cx, cy, rx, ry };
+    }
+
+    function getCustomerPosition() {
+      const w = game.width;
+      const h = game.height;
+      const isCompact = w < 640;
+      const counterY = h * 0.74;
+      const targetX = isCompact ? 0.24 : 0.27;
+      if (game.customer) game.customer.targetXRatio = targetX;
+      return {
+        x: (game.customer ? game.customer.xRatio : targetX) * w,
+        y: counterY - 8,
+        scale: Math.min(1.1, Math.max(0.68, h / 460))
+      };
+    }
+
+    // Helper menggambar persegi panjang membulat
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    // 1. Latar Belakang Kedai Kopi Hangat
+    function drawCafeBackground() {
+      const w = game.width;
+      const h = game.height;
+      const counterY = h * 0.74;
+
+      // Dinding krem hangat dengan gradasi cahaya lembut
+      const wallGrad = ctx.createLinearGradient(0, 0, 0, counterY);
+      wallGrad.addColorStop(0, '#F7E3C6');
+      wallGrad.addColorStop(0.65, '#F2D3AD');
+      wallGrad.addColorStop(1, '#E5BC8E');
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(0, 0, w, counterY);
+
+      // Panel kayu bawah dinding (wainscoting)
+      ctx.fillStyle = '#D7A876';
+      ctx.fillRect(0, counterY - 42, w, 42);
+      ctx.fillStyle = '#B8814D';
+      ctx.fillRect(0, counterY - 45, w, 4);
+
+      // Papan menu kayu kecil di dinding tengah-kanan (berubah jadi Vintage bila dibeli!)
+      if (w > 460) {
+        const hasVintage = hasShopItem('chalkboard');
+        const boardW = hasVintage ? 168 : 135;
+        const boardH = hasVintage ? 88 : 72;
+        const boardX = w * 0.52;
+        const boardY = counterY * 0.14;
+        ctx.fillStyle = hasVintage ? '#26382E' : '#384D3D';
+        roundRectPath(ctx, boardX, boardY, boardW, boardH, 10);
+        ctx.fill();
+        ctx.lineWidth = hasVintage ? 6 : 4;
+        ctx.strokeStyle = hasVintage ? '#6B3E26' : '#8C5A34';
+        ctx.stroke();
+
+        if (hasVintage) {
+          // Bingkai kapur putus-putus vintage
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(255, 248, 238, 0.55)';
+          ctx.lineWidth = 1.5;
+          roundRectPath(ctx, boardX + 6, boardY + 6, boardW - 12, boardH - 12, 6);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = '#FFF8EE';
+        ctx.font = `bold ${hasVintage ? 13 : 12}px Fredoka, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(hasVintage ? '✦ KEDAI VINTAGE ✦' : '☕ KOPI & MATCHA 🍵', boardX + boardW / 2, boardY + 25);
+        ctx.fillStyle = '#F4D58D';
+        ctx.font = '10px Nunito, sans-serif';
+        ctx.fillText(hasVintage ? 'Kopi • Matcha • Pastry' : 'Segar • Hangat • Manis', boardX + boardW / 2, boardY + 45);
+        ctx.fillStyle = hasVintage ? '#FF9F1C' : '#A8DADC';
+        ctx.fillText(hasVintage ? '🥐 Paket Spesial Hari Ini 🧋' : '★ Racikan Spesial ★', boardX + boardW / 2, boardY + 65);
+      }
+
+      // Lampu Neon Kafe Estetik di dinding belakang (bila dibeli di Toko Kafe)
+      if (hasShopItem('neon_sign')) {
+        const nx = w * 0.36;
+        const ny = counterY * 0.25;
+        const pulse = 0.85 + Math.sin(game.time * 4) * 0.15;
+        ctx.save();
+        ctx.shadowColor = '#FF4D8D';
+        ctx.shadowBlur = 18 * pulse;
+        ctx.strokeStyle = '#FF85B3';
+        ctx.lineWidth = 3;
+        roundRectPath(ctx, nx - 64, ny - 20, 128, 40, 12);
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFF0F6';
+        ctx.font = 'bold 13px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('☕ COZY CAFE ✨', nx, ny - 4);
+        ctx.shadowColor = '#FFD166';
+        ctx.fillStyle = '#FFE8A3';
+        ctx.font = 'bold 9px Nunito, sans-serif';
+        ctx.fillText('OPEN • FRESH BREW', nx, ny + 10);
+        ctx.restore();
+      }
+
+      // Rak kayu peralatan di dinding kanan
+      const shelfW = Math.min(190, w * 0.25);
+      const shelfX = w - shelfW - w * 0.04;
+      const shelfY = counterY * 0.44;
+      ctx.fillStyle = '#8B5A32';
+      roundRectPath(ctx, shelfX, shelfY, shelfW, 10, 4);
+      ctx.fill();
+      // Toples kopi, kaleng matcha, & tanaman kecil di rak
+      // Toples Biji Kopi
+      ctx.fillStyle = '#6B3E26';
+      roundRectPath(ctx, shelfX + 14, shelfY - 30, 24, 30, 5);
+      ctx.fill();
+      ctx.fillStyle = '#D4A373';
+      ctx.fillRect(shelfX + 12, shelfY - 34, 28, 6);
+      // Kaleng Matcha
+      ctx.fillStyle = '#6B9E52';
+      roundRectPath(ctx, shelfX + 48, shelfY - 26, 22, 26, 4);
+      ctx.fill();
+      ctx.fillStyle = '#E9F5DB';
+      ctx.fillRect(shelfX + 51, shelfY - 18, 16, 8);
+      // Pot Tanaman Kecil
+      if (shelfW > 110) {
+        ctx.fillStyle = '#D66853';
+        roundRectPath(ctx, shelfX + shelfW - 42, shelfY - 20, 24, 20, 4);
+        ctx.fill();
+        ctx.fillStyle = '#52944B';
+        ctx.beginPath();
+        ctx.arc(shelfX + shelfW - 30, shelfY - 26, 11, 0, Math.PI * 2);
+        ctx.arc(shelfX + shelfW - 39, shelfY - 22, 8, 0, Math.PI * 2);
+        ctx.arc(shelfX + shelfW - 21, shelfY - 22, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Lampu Gantung Hangat (Pendant Lights)
+      const lampPositions = w < 600 ? [0.25, 0.78] : [0.22, 0.50, 0.82];
+      lampPositions.forEach((ratio) => {
+        const lx = w * ratio;
+        const ly = Math.min(54, counterY * 0.16);
+        // Kabel
+        ctx.strokeStyle = '#4A2B16';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(lx, 0);
+        ctx.lineTo(lx, ly);
+        ctx.stroke();
+
+        // Pendaran cahaya hangat
+        const glow = ctx.createRadialGradient(lx, ly + 18, 4, lx, ly + 40, 88);
+        glow.addColorStop(0, 'rgba(255, 224, 140, 0.42)');
+        glow.addColorStop(1, 'rgba(255, 224, 140, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(lx, ly + 35, 88, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kap lampu
+        ctx.fillStyle = '#C87D4B';
+        ctx.beginPath();
+        ctx.moveTo(lx - 22, ly + 16);
+        ctx.quadraticCurveTo(lx, ly - 8, lx + 22, ly + 16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#6B3E26';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Bohlam
+        ctx.fillStyle = '#FFF3B0';
+        ctx.beginPath();
+        ctx.arc(lx, ly + 17, 6, 0, Math.PI);
+        ctx.fill();
+      });
+
+      // Mesin Espresso Klasik di sisi kanan meja (di belakang counter)
+      drawEspressoMachine(w, counterY);
+    }
+
+    function drawEspressoMachine(w, counterY) {
+      const scale = Math.min(1, w / 850);
+      const mw = 96 * scale;
+      const mh = 104 * scale;
+      const mx = w - mw - 18;
+      const my = counterY - mh + 6;
+      const isGold = hasShopItem('gold_espresso');
+
+      if (w < 420) return; // Hemat ruang di layar HP sangat sempit
+
+      ctx.save();
+      // Bodi mesin: Emas berkilau bila upgrade dibeli, atau merah tembaga hangat
+      if (isGold) {
+        const gGrad = ctx.createLinearGradient(mx, my, mx + mw, my + mh);
+        gGrad.addColorStop(0, '#FFE066');
+        gGrad.addColorStop(0.5, '#F4A261');
+        gGrad.addColorStop(1, '#C98A1B');
+        ctx.fillStyle = gGrad;
+      } else {
+        ctx.fillStyle = '#B84A39';
+      }
+      roundRectPath(ctx, mx, my, mw, mh, 10 * scale);
+      ctx.fill();
+      ctx.strokeStyle = isGold ? '#7A4F0B' : '#5E241B';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Panel atas krom / emas muda
+      ctx.fillStyle = isGold ? '#FFF3B0' : '#E5E5E5';
+      roundRectPath(ctx, mx + 6 * scale, my + 6 * scale, mw - 12 * scale, 22 * scale, 5 * scale);
+      ctx.fill();
+
+      // Kilau bintang pada Mesin Espresso Emas
+      if (isGold) {
+        const twinkle = 0.5 + 0.5 * Math.sin(game.time * 6);
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.4 + twinkle * 0.6})`;
+        ctx.font = `${Math.round(14 * scale)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('✦', mx + mw - 14 * scale, my + 16 * scale);
+      }
+
+      // Indikator tekanan
+      ctx.fillStyle = '#FFF8EE';
+      ctx.beginPath();
+      ctx.arc(mx + mw * 0.5, my + 17 * scale, 7 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#4A2B16';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Area seduh (gelap)
+      ctx.fillStyle = '#3A2318';
+      roundRectPath(ctx, mx + 12 * scale, my + 36 * scale, mw - 24 * scale, 46 * scale, 5 * scale);
+      ctx.fill();
+
+      // Portafilter
+      ctx.fillStyle = '#C9C9C9';
+      ctx.fillRect(mx + mw * 0.34, my + 36 * scale, mw * 0.32, 12 * scale);
+      ctx.fillStyle = '#2B1B12';
+      ctx.fillRect(mx + mw * 0.14, my + 40 * scale, mw * 0.24, 5 * scale);
+
+      // Tatakan cangkir
+      ctx.fillStyle = '#D9D9D9';
+      ctx.fillRect(mx + 8 * scale, my + mh - 14 * scale, mw - 16 * scale, 10 * scale);
+      ctx.restore();
+    }
+
+    // 2. Meja Kayu Barista (Foreground)
+    function drawWoodenCounter() {
+      const w = game.width;
+      const h = game.height;
+      const counterY = h * 0.74;
+
+      // Permukaan atas meja kayu
+      const topGrad = ctx.createLinearGradient(0, counterY, 0, h);
+      topGrad.addColorStop(0, '#C88D55');
+      topGrad.addColorStop(0.22, '#B0743E');
+      topGrad.addColorStop(1, '#8D5629');
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, counterY, w, h - counterY);
+
+      // Garis tepi depan meja (highlight hangat)
+      ctx.fillStyle = '#DFAA72';
+      ctx.fillRect(0, counterY, w, 6);
+      ctx.fillStyle = '#6B3E26';
+      ctx.fillRect(0, counterY - 3, w, 3);
+
+      // Serat kayu halus
+      ctx.strokeStyle = 'rgba(74, 43, 22, 0.14)';
+      ctx.lineWidth = 2;
+      for (let y = counterY + 18; y < h; y += 22) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(w * 0.3, y - 4, w * 0.7, y + 4, w, y);
+        ctx.stroke();
+      }
+
+      // === DEKORASI MEJA TOKO KAFE (TAHAP 3) ===
+      drawTableDecorations(w, counterY);
+
+      // === ETALASE KACA PASTRY & PIRING SAJI (TAHAP 3) ===
+      drawPastryDisplayCase(w, h, counterY);
+      drawServingPlate();
+    }
+
+    // Menggambar item dekorasi meja (Tanaman Monstera & Kucing Hoki Maneki-neko)
+    function drawTableDecorations(w, counterY) {
+      // 1) Tanaman Hias Meja (Monstera Mini) di sudut kiri meja
+      if (hasShopItem('monstera')) {
+        const mx = Math.max(36, w * 0.06);
+        const my = counterY + 26;
+        ctx.save();
+        ctx.translate(mx, my);
+        // Bayangan pot
+        ctx.fillStyle = 'rgba(58, 32, 16, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 20, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Daun Monstera
+        const leafAngles = [-0.7, -0.25, 0.25, 0.75];
+        leafAngles.forEach((ang, idx) => {
+          ctx.save();
+          ctx.rotate(ang + Math.sin(game.time * 2 + idx) * 0.04);
+          ctx.fillStyle = idx % 2 === 0 ? '#386641' : '#588157';
+          ctx.beginPath();
+          ctx.ellipse(0, -34 - (idx % 2) * 6, 11, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#25442A';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.restore();
+        });
+        // Pot keramik putih hangat
+        ctx.fillStyle = '#FFF8EE';
+        ctx.beginPath();
+        ctx.moveTo(-16, -16);
+        ctx.lineTo(16, -16);
+        ctx.lineTo(12, 6);
+        ctx.lineTo(-12, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#B87D4B';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 2) Kucing Hoki (Maneki-neko) dengan tangan melambai otomatis
+      if (hasShopItem('maneki_neko')) {
+        const kx = Math.max(92, w * 0.14);
+        const ky = counterY + 24;
+        ctx.save();
+        ctx.translate(kx, ky);
+        // Bantal merah kecil
+        ctx.fillStyle = '#D62828';
+        roundRectPath(ctx, -20, -2, 40, 10, 5);
+        ctx.fill();
+        // Badan kucing putih
+        ctx.fillStyle = '#FFFDF9';
+        ctx.strokeStyle = '#4A2B16';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, -16, 15, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Kepala
+        ctx.beginPath();
+        ctx.arc(0, -34, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Telinga
+        ctx.beginPath();
+        ctx.moveTo(-11, -42); ctx.lineTo(-13, -52); ctx.lineTo(-4, -46);
+        ctx.moveTo(11, -42); ctx.lineTo(13, -52); ctx.lineTo(4, -46);
+        ctx.fill();
+        ctx.stroke();
+        // Kalung merah + lonceng emas
+        ctx.strokeStyle = '#E63946';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-10, -24); ctx.lineTo(10, -24);
+        ctx.stroke();
+        ctx.fillStyle = '#FFD166';
+        ctx.beginPath();
+        ctx.arc(0, -22, 4, 0, Math.PI * 2);
+        ctx.fill();
+        // Wajah tersenyum imut
+        ctx.strokeStyle = '#3E2414';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(-4.5, -35, 2.5, Math.PI, 0);
+        ctx.arc(4.5, -35, 2.5, Math.PI, 0);
+        ctx.stroke();
+        // Tangan kanan melambai otomatis!
+        const waveAngle = -0.35 + Math.sin(game.time * 6) * 0.45;
+        ctx.save();
+        ctx.translate(12, -22);
+        ctx.rotate(waveAngle);
+        ctx.fillStyle = '#FFFDF9';
+        roundRectPath(ctx, -4, -18, 8, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        ctx.restore();
+      }
+    }
+
+    // Menggambar Etalase Kaca Pastry interaktif di sisi kanan meja barista
+    function drawPastryDisplayCase(w, h, counterY) {
+      const isCompact = w < 640;
+      const caseW = isCompact ? Math.min(112, w * 0.28) : 148;
+      const caseH = isCompact ? 102 : 126;
+      const x = w - caseW - (isCompact ? 8 : 18);
+      const y = counterY + (h - counterY) * 0.45 - caseH * 0.52;
+
+      ctx.save();
+      // Bayangan etalase
+      ctx.fillStyle = 'rgba(58, 32, 16, 0.26)';
+      roundRectPath(ctx, x + 4, y + 6, caseW, caseH, 12);
+      ctx.fill();
+
+      // Bingkai kayu alas bawah
+      ctx.fillStyle = '#6B3E26';
+      roundRectPath(ctx, x, y + caseH - 14, caseW, 14, 6);
+      ctx.fill();
+
+      // Kaca transparan etalase
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.72)';
+      roundRectPath(ctx, x, y, caseW, caseH - 10, 12);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#8C5A34';
+      ctx.stroke();
+
+      // Header kecil "Etalase Pastry"
+      ctx.fillStyle = '#5E3820';
+      roundRectPath(ctx, x + 10, y - 9, caseW - 20, 18, 8);
+      ctx.fill();
+      ctx.fillStyle = '#FFF8EE';
+      ctx.font = `bold ${isCompact ? 9 : 10}px Fredoka, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🥐 ETALASE PASTRY', x + caseW / 2, y);
+
+      // Rak tengah kaca
+      const midY = y + (caseH - 10) * 0.52;
+      ctx.strokeStyle = 'rgba(140, 90, 52, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 6, midY);
+      ctx.lineTo(x + caseW - 6, midY);
+      ctx.stroke();
+
+      // Render 4 slot camilan (2x2 grid) & simpan hitbox untuk klik/tap
+      game.pastryHitboxes = [];
+      const padX = 8;
+      const slotW = (caseW - padX * 2) / 2;
+      const slotH = (caseH - 22) / 2;
+
+      PASTRIES.forEach((pastry, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const sx = x + padX + col * slotW;
+        const sy = y + 10 + row * slotH;
+        const isSelected = game.plate.pastryId === pastry.id;
+
+        game.pastryHitboxes.push({ id: pastry.id, x: sx, y: sy, w: slotW, h: slotH });
+
+        // Highlight lembut jika sedang dipilih di piring
+        if (isSelected) {
+          ctx.fillStyle = 'rgba(138, 201, 38, 0.25)';
+          roundRectPath(ctx, sx + 2, sy + 2, slotW - 4, slotH - 4, 8);
+          ctx.fill();
+        }
+
+        // Tatakan kertas putih kecil
+        ctx.fillStyle = '#FFFDF9';
+        ctx.beginPath();
+        ctx.ellipse(sx + slotW / 2, sy + slotH * 0.66, slotW * 0.36, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ikon camilan besar & jelas
+        ctx.font = `${isCompact ? 20 : 25}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pastry.icon, sx + slotW / 2, sy + slotH * 0.44);
+
+        // Nama singkat
+        ctx.fillStyle = '#4A2B16';
+        ctx.font = `bold ${isCompact ? 8.5 : 9.5}px Nunito, sans-serif`;
+        ctx.fillText(pastry.shortName, sx + slotW / 2, sy + slotH * 0.84);
+      });
+
+      // Kilau kaca diagonal etalase
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x + 12, y + 16);
+      ctx.lineTo(x + 28, y + 36);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Menggambar Piring Saji kecil di sebelah gelas
+    function drawServingPlate() {
+      const p = getPlateGeometry();
+      ctx.save();
+      ctx.translate(p.cx, p.cy);
+
+      // Bayangan piring
+      ctx.fillStyle = 'rgba(58, 32, 16, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, p.rx + 2, p.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Piring keramik putih krem
+      ctx.fillStyle = '#FFFDF9';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#D4A373';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Lingkaran dalam piring
+      ctx.strokeStyle = '#EFE2D1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.rx * 0.72, p.ry * 0.68, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Jika ada camilan di piring, tampilkan dengan animasi memantul masuk
+      if (game.plate.pastryId) {
+        const pastry = PASTRY_MAP[game.plate.pastryId];
+        const prog = easeOutCubic(game.plate.enter);
+        const dropY = (1 - prog) * -45;
+        ctx.save();
+        ctx.translate(0, -10 + dropY);
+        ctx.scale(0.6 + prog * 0.4, 0.6 + prog * 0.4);
+        ctx.font = `${game.width < 640 ? 30 : 38}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pastry.icon, 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 3. Karakter Pelanggan Prosedural & Balon Pesanan Visual
+    function drawCustomer() {
+      const cust = game.customer;
+      if (!cust) return;
+
+      const pos = getCustomerPosition();
+      const s = pos.scale;
+      const walkBob =
+        cust.state === 'walkIn' || cust.state === 'walkOut'
+          ? Math.abs(Math.sin(cust.bobPhase * 2.2)) * 8
+          : Math.sin(cust.bobPhase * 0.7) * 2.5;
+
+      const cx = pos.x;
+      const cy = pos.y - walkBob;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+
+      // Aura Emas lembut untuk Pelanggan VIP (Tahap 3)
+      if (cust.isVip) {
+        const vipGlow = ctx.createRadialGradient(0, -90, 14, 0, -90, 76);
+        vipGlow.addColorStop(0, 'rgba(255, 215, 0, 0.42)');
+        vipGlow.addColorStop(1, 'rgba(255, 215, 0, 0)');
+        ctx.fillStyle = vipGlow;
+        ctx.beginPath();
+        ctx.arc(0, -90, 76, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Badan / Baju
+      ctx.fillStyle = cust.traits.shirt;
+      roundRectPath(ctx, -46, -54, 92, 68, 28);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#3E2414';
+      ctx.stroke();
+
+      // Kerah baju putih kecil
+      ctx.fillStyle = '#FFF8EE';
+      ctx.beginPath();
+      ctx.arc(0, -50, 16, 0, Math.PI);
+      ctx.fill();
+
+      // Leher
+      ctx.fillStyle = cust.traits.skin;
+      ctx.fillRect(-10, -70, 20, 22);
+
+      // Rambut belakang (untuk gaya bob/curly)
+      ctx.fillStyle = cust.traits.hairColor;
+      if (cust.traits.hairStyle === 'bob') {
+        roundRectPath(ctx, -44, -148, 88, 76, 30);
+        ctx.fill();
+      } else if (cust.traits.hairStyle === 'curly') {
+        for (let a = 0; a < 7; a++) {
+          const ang = Math.PI + (a / 6) * Math.PI;
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * 38, -112 + Math.sin(ang) * 36, 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (cust.traits.hairStyle === 'bun') {
+        ctx.beginPath();
+        ctx.arc(0, -158, 19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3E2414';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      // Kepala
+      ctx.fillStyle = cust.reaction === 'steam_red' ? '#FF8A80' : cust.traits.skin;
+      ctx.beginPath();
+      ctx.arc(0, -108, 38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#3E2414';
+      ctx.stroke();
+
+      // Pipi merona hangat (lebih merah saat kepedasan/uap)
+      ctx.fillStyle = cust.reaction === 'steam_red' ? 'rgba(220, 38, 38, 0.55)' : 'rgba(244, 124, 124, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-20, -98, 7, 4.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(20, -98, 7, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rambut depan / poni (berdiri kaget saat reaksi shock_hair!)
+      ctx.fillStyle = cust.traits.hairColor;
+      if (cust.reaction === 'shock_hair') {
+        ctx.beginPath();
+        ctx.moveTo(-38, -118);
+        ctx.lineTo(-48, -148);
+        ctx.lineTo(-26, -138);
+        ctx.lineTo(-18, -168);
+        ctx.lineTo(-4, -142);
+        ctx.lineTo(8, -172);
+        ctx.lineTo(20, -140);
+        ctx.lineTo(44, -154);
+        ctx.lineTo(38, -118);
+        ctx.quadraticCurveTo(0, -124, -38, -118);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#3E2414';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, -116, 39, Math.PI * 1.05, Math.PI * 1.95);
+        if (cust.traits.hairStyle === 'spiky') {
+          ctx.lineTo(28, -135);
+          ctx.lineTo(14, -124);
+          ctx.lineTo(0, -138);
+          ctx.lineTo(-15, -124);
+          ctx.lineTo(-30, -134);
+        } else {
+          ctx.quadraticCurveTo(0, -115, -38, -122);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Aksesori (Kacamata, Pita, Baret, & Aksesori VIP)
+      drawCustomerAccessory(cust.traits.accessory);
+
+      // Ekspresi wajah pelanggan
+      drawCustomerFace(cust.reaction, cust.state);
+
+      // Uap merah kartun di sekitar kepala saat reaksi steam_red
+      if (cust.reaction === 'steam_red') {
+        const puffOffset = (game.time * 28) % 24;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.beginPath();
+        ctx.arc(-44, -118 - puffOffset, 7, 0, Math.PI * 2);
+        ctx.arc(44, -118 - puffOffset, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Badge Mahkota VIP di atas kepala
+      if (cust.isVip) {
+        ctx.fillStyle = '#FFD166';
+        roundRectPath(ctx, -28, -182, 56, 20, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#9E5A00';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#4A2B16';
+        ctx.font = 'bold 11px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('👑 VIP', 0, -172);
+      }
+
+      // Jika sedang minum, tampilkan gelas mini di tangan pelanggan
+      if (cust.state === 'drinking' && cust.servedCupSnapshot) {
+        ctx.save();
+        ctx.translate(28, -68);
+        ctx.scale(0.32, 0.32);
+        drawCupContents(0, -90, 90, 120, 88, cust.servedCupSnapshot, true, cust.servedWasMystery);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Balon Pesanan Visual di samping pelanggan saat menunggu
+      if (cust.state === 'waiting') {
+        const bubbleX = cx + 52 * s;
+        const bubbleY = cy - 115 * s;
+        drawOrderBubble(bubbleX, bubbleY, cust.recipe, s, cust.orderedPastry, cust.isVip);
+      }
+    }
+
+    // Menggambar ekspresi wajah pelanggan sesuai reaksi
+    function drawCustomerFace(reaction, state) {
+      ctx.strokeStyle = '#3E2414';
+      ctx.fillStyle = '#3E2414';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+
+      if (state === 'drinking') {
+        // Mata terpejam menikmati minuman
+        ctx.beginPath();
+        ctx.arc(-14, -108, 6, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(14, -108, 6, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        // Mulut menyeruput sedotan
+        ctx.beginPath();
+        ctx.arc(4, -92, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+
+      if (reaction === 'love') {
+        // Mata hati berbinar
+        ctx.fillStyle = '#E63946';
+        drawMiniHeart(-14, -108, 8);
+        drawMiniHeart(14, -108, 8);
+        // Senyum lebar bahagia
+        ctx.fillStyle = '#D94E4E';
+        ctx.beginPath();
+        ctx.arc(0, -94, 11, 0, Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      } else if (reaction === 'happy') {
+        // Mata melengkung ceria
+        ctx.beginPath();
+        ctx.arc(-14, -106, 6.5, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(14, -106, 6.5, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        // Senyum manis
+        ctx.beginPath();
+        ctx.arc(0, -95, 9, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+      } else if (reaction === 'dizzy') {
+        // Mata pusing berputar-putar (spiral)
+        [-14, 14].forEach(ex => {
+          ctx.save();
+          ctx.translate(ex, -108);
+          ctx.rotate(game.time * 8);
+          ctx.strokeStyle = '#3E2414';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let a = 0; a < Math.PI * 3.5; a += 0.3) {
+            const r = a * 0.9;
+            const px = Math.cos(a) * r;
+            const py = Math.sin(a) * r;
+            if (a === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        });
+        // Mulut pusing bergelombang
+        ctx.beginPath();
+        ctx.moveTo(-10, -90);
+        ctx.quadraticCurveTo(-5, -96, 0, -90);
+        ctx.quadraticCurveTo(5, -84, 10, -90);
+        ctx.stroke();
+      } else if (reaction === 'steam_red' || reaction === 'shock_hair') {
+        // Mata terpejam erat / kaget melotot
+        if (reaction === 'steam_red') {
+          ctx.beginPath();
+          ctx.moveTo(-19, -112); ctx.lineTo(-10, -108); ctx.lineTo(-19, -104);
+          ctx.moveTo(19, -112); ctx.lineTo(10, -108); ctx.lineTo(19, -104);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(-14, -108, 9, 0, Math.PI * 2);
+          ctx.arc(14, -108, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#3E2414';
+          ctx.beginPath();
+          ctx.arc(-14, -108, 2.5, 0, Math.PI * 2);
+          ctx.arc(14, -108, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Mulut terbuka kaget
+        ctx.beginPath();
+        ctx.ellipse(0, -89, 8, 9, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#B51742';
+        ctx.fill();
+        ctx.stroke();
+      } else if (reaction === 'surprised' || reaction === 'funny') {
+        // Mata melotot lucu / satu besar satu kecil
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(-14, -108, 8, 0, Math.PI * 2);
+        ctx.arc(14, -108, reaction === 'funny' ? 10 : 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#3E2414';
+        ctx.beginPath();
+        ctx.arc(-14, -108, 3.2, 0, Math.PI * 2);
+        ctx.arc(14, -108, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mulut kaget / bergelombang lucu
+        if (reaction === 'funny') {
+          ctx.beginPath();
+          ctx.moveTo(-10, -91);
+          ctx.quadraticCurveTo(-5, -96, 0, -91);
+          ctx.quadraticCurveTo(5, -86, 10, -91);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.ellipse(0, -90, 6, 8, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#D94E4E';
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else {
+        // Netral ramah (menunggu pesanan)
+        ctx.beginPath();
+        ctx.arc(-14, -108, 4.2, 0, Math.PI * 2);
+        ctx.arc(14, -108, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        // Kilau mata putih
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(-15.5, -109.5, 1.5, 0, Math.PI * 2);
+        ctx.arc(12.5, -109.5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Senyum ramah
+        ctx.beginPath();
+        ctx.arc(0, -95, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      }
+    }
+
+    function drawCustomerAccessory(acc) {
+      if (acc === 'glasses' || acc === 'round_glasses') {
+        ctx.strokeStyle = '#4A2B16';
+        ctx.lineWidth = 2.4;
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        if (acc === 'round_glasses') {
+          ctx.beginPath();
+          ctx.arc(-14, -108, 10, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(14, -108, 10, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        } else {
+          roundRectPath(ctx, -25, -116, 21, 15, 4);
+          ctx.fill(); ctx.stroke();
+          roundRectPath(ctx, 4, -116, 21, 15, 4);
+          ctx.fill(); ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(-4, -108);
+        ctx.lineTo(4, -108);
+        ctx.stroke();
+      } else if (acc === 'bow') {
+        ctx.fillStyle = '#FF6B8B';
+        ctx.beginPath();
+        ctx.ellipse(-26, -138, 9, 6, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(-14, -142, 9, 6, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFE5EC';
+        ctx.beginPath();
+        ctx.arc(-20, -140, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (acc === 'beret') {
+        ctx.fillStyle = '#B54825';
+        ctx.beginPath();
+        ctx.ellipse(4, -145, 34, 12, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#5E241B';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      } else if (acc === 'gold_glasses') {
+        // Kacamata emas Kritikus Kopi VIP
+        ctx.strokeStyle = '#D4AF37';
+        ctx.lineWidth = 3;
+        ctx.fillStyle = 'rgba(255, 235, 160, 0.28)';
+        roundRectPath(ctx, -26, -117, 22, 16, 5);
+        ctx.fill(); ctx.stroke();
+        roundRectPath(ctx, 4, -117, 22, 16, 5);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-4, -109);
+        ctx.lineTo(4, -109);
+        ctx.stroke();
+      } else if (acc === 'fedora') {
+        // Topi Musisi VIP + not balok melayang
+        ctx.fillStyle = '#2B2D42';
+        ctx.beginPath();
+        ctx.ellipse(0, -142, 42, 9, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+        roundRectPath(ctx, -24, -168, 48, 28, 8);
+        ctx.fill();
+        ctx.fillStyle = '#FFD166';
+        ctx.fillRect(-24, -149, 48, 6);
+      }
+    }
+    // 4. Balon Pesanan Visual (Ikon Urutan Lapisan Bahan + Paket Camilan opsional)
+    function drawOrderBubble(x, y, recipe, scale, orderedPastry = null, isVip = false) {
+      ctx.save();
+
+      const layers = recipe.layers;
+      const itemSize = Math.max(22, 26 * scale);
+      const padY = 11 * scale;
+      const headerH = 22 * scale;
+      const pastryRowH = orderedPastry ? (itemSize + 8 * scale) : 0;
+      const bw = Math.max(106 * scale, 120 * scale);
+      const bh = headerH + layers.length * (itemSize + 4.5 * scale) + pastryRowH + padY * 1.4;
+
+      // Pastikan balon tidak keluar batas atas canvas
+      const bx = Math.min(x, game.width - bw - 12);
+      const by = Math.max(12, y - bh * 0.55);
+
+      // Bayangan balon
+      ctx.fillStyle = 'rgba(74, 43, 22, 0.16)';
+      roundRectPath(ctx, bx + 4, by + 5, bw, bh, 18);
+      ctx.fill();
+
+      // Badan balon putih krem (garis tepi emas bila VIP!)
+      ctx.fillStyle = isVip ? '#FFFBEB' : '#FFFDF9';
+      roundRectPath(ctx, bx, by, bw, bh, 18);
+      ctx.fill();
+      ctx.lineWidth = isVip ? 3.5 : 3;
+      ctx.strokeStyle = isVip ? '#E09F3E' : (game.mode === 'relax' ? '#6B9E52' : '#D98A3C');
+      ctx.stroke();
+
+      // Ekor balon menunjuk ke pelanggan
+      ctx.fillStyle = isVip ? '#FFFBEB' : '#FFFDF9';
+      ctx.beginPath();
+      ctx.moveTo(bx + 2, by + bh * 0.58);
+      ctx.lineTo(bx - 13, by + bh * 0.66);
+      ctx.lineTo(bx + 2, by + bh * 0.74);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(bx, by + bh * 0.59, 4, bh * 0.14);
+
+      // Header nama menu singkat
+      ctx.fillStyle = isVip ? '#B5651D' : (game.mode === 'relax' ? '#436833' : '#8C3B14');
+      ctx.font = `bold ${Math.round(11 * scale)}px Fredoka, sans-serif`;
+      ctx.textAlign = 'center';
+      const titleText = isVip ? `👑 ${recipe.name}` : (game.mode === 'relax' ? '✨ Ide Racikan' : recipe.name);
+      ctx.fillText(titleText, bx + bw / 2, by + 18 * scale, bw - 12);
+
+      // Daftar lapisan visual (ditampilkan dari ATAS ke BAWAH sesuai tumpukan di gelas)
+      const reversed = [...layers].reverse();
+      reversed.forEach((ingId, idx) => {
+        const ing = INGREDIENT_MAP[ingId];
+        const rowY = by + headerH + 6 * scale + idx * (itemSize + 4.5 * scale);
+        const alreadyInCup = game.cup.layers.some(l => l.id === ingId);
+
+        ctx.fillStyle = alreadyInCup ? '#E9F5DB' : '#F6ECE0';
+        roundRectPath(ctx, bx + 10 * scale, rowY, bw - 20 * scale, itemSize, 10);
+        ctx.fill();
+        ctx.strokeStyle = alreadyInCup ? '#6B9E52' : '#E0CBB2';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = ing.color;
+        ctx.beginPath();
+        ctx.arc(bx + 24 * scale, rowY + itemSize / 2, itemSize * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.font = `${Math.round(12.5 * scale)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ing.icon, bx + 24 * scale, rowY + itemSize / 2 + 1);
+
+        ctx.fillStyle = '#4A2B16';
+        ctx.font = `bold ${Math.round(10 * scale)}px Nunito, sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(ing.shortName, bx + 38 * scale, rowY + itemSize / 2 + 0.5);
+
+        if (alreadyInCup) {
+          ctx.fillStyle = '#4C9A2A';
+          ctx.font = `bold ${Math.round(12 * scale)}px sans-serif`;
+          ctx.textAlign = 'right';
+          ctx.fillText('✓', bx + bw - 14 * scale, rowY + itemSize / 2 + 1);
+        }
+      });
+
+      // Baris tambahan untuk pesanan Camilan (Paket Minuman + Pastry)
+      if (orderedPastry) {
+        const pRowY = by + headerH + 8 * scale + layers.length * (itemSize + 4.5 * scale);
+        const hasPastry = game.plate.pastryId === orderedPastry.id;
+
+        ctx.fillStyle = hasPastry ? '#E9F5DB' : '#FFF1D6';
+        roundRectPath(ctx, bx + 10 * scale, pRowY, bw - 20 * scale, itemSize, 10);
+        ctx.fill();
+        ctx.strokeStyle = hasPastry ? '#6B9E52' : '#E09F3E';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.font = `${Math.round(14 * scale)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(orderedPastry.icon, bx + 24 * scale, pRowY + itemSize / 2 + 1);
+
+        ctx.fillStyle = '#6B3E26';
+        ctx.font = `bold ${Math.round(10 * scale)}px Nunito, sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(`+ ${orderedPastry.shortName}`, bx + 36 * scale, pRowY + itemSize / 2 + 0.5);
+
+        if (hasPastry) {
+          ctx.fillStyle = '#4C9A2A';
+          ctx.font = `bold ${Math.round(12 * scale)}px sans-serif`;
+          ctx.textAlign = 'right';
+          ctx.fillText('✓', bx + bw - 14 * scale, pRowY + itemSize / 2 + 1);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // Helper menggambar ikon hati mini untuk reaksi & partikel
+    function drawMiniHeart(x, y, size) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.35);
+      ctx.bezierCurveTo(-size * 0.9, -size * 0.35, -size * 0.45, -size, 0, -size * 0.4);
+      ctx.bezierCurveTo(size * 0.45, -size, size * 0.9, -size * 0.35, 0, size * 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 5. Gelas Transparan Detail & Animasi Layer Bahan
+    function drawMainCup() {
+      const g = getCupGeometry();
+      let cx = g.cx;
+      let topY = g.topY;
+      let botY = g.botY;
+      let scale = 1;
+
+      // Animasi meluncur ke pelanggan saat disajikan
+      if (game.cup.serving && game.customer) {
+        const custPos = getCustomerPosition();
+        const t = easeOutCubic(Math.min(1, game.cup.serveAnim));
+        cx = g.cx + (custPos.x + 25 - g.cx) * t;
+        const arcY = -Math.sin(t * Math.PI) * 55;
+        topY = g.topY + (custPos.y - 110 - g.topY) * t + arcY;
+        botY = topY + g.cupH;
+        scale = 1 - t * 0.45;
+      }
+
+      // Efek goyangan ringan saat bahan masuk
+      const shakeAngle = Math.sin(game.time * 42) * game.cup.shake * 0.055;
+
+      ctx.save();
+      ctx.translate(cx, botY);
+      ctx.rotate(shakeAngle);
+      ctx.scale(scale, scale);
+
+      // Bayangan gelas di atas meja kayu (hilang saat melayang)
+      if (!game.cup.serving) {
+        ctx.fillStyle = 'rgba(58, 32, 16, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, g.botW * 0.58, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawCupContents(
+        0,
+        -g.cupH,
+        0,
+        g.topW,
+        g.botW,
+        game.cup.layers,
+        game.cup.hasStraw || game.cup.layers.length > 0,
+        game.cup.isMystery
+      );
+      ctx.restore();
+    }
+
+    /**
+     * Menggambar gelas kafe transparan presisi dengan ctx.clip(),
+     * efek swirl gradient (Espresso/Matcha ke Susu), dan visual Ramuan Misterius.
+     * Koordinat lokal: cx = 0, topY = -cupH, botY = 0
+     */
+    function drawCupContents(cx, topY, botY, topW, botW, layers, showStraw, isMystery = false) {
+      const cupH = botY - topY;
+      const cornerR = 16; // Kelengkungan sudut bawah gelas kafe
+
+      // Path dinding gelas (trapesium mengecil ke bawah + sudut bawah melengkung presisi)
+      function traceCafeCupPath(inset = 0) {
+        const tw = topW / 2 - inset;
+        const bw = botW / 2 - inset;
+        const r = Math.max(4, cornerR - inset * 0.6);
+        const tY = topY + inset;
+        const bY = botY - inset;
+
+        ctx.beginPath();
+        ctx.moveTo(cx - tw, tY);
+        ctx.lineTo(cx + tw, tY);
+        ctx.lineTo(cx + bw, bY - r);
+        ctx.quadraticCurveTo(cx + bw, bY, cx + bw - r, bY);
+        ctx.lineTo(cx - bw + r, bY);
+        ctx.quadraticCurveTo(cx - bw, bY, cx - bw, bY - r);
+        ctx.closePath();
+      }
+
+      // 1) Sedotan warna-warni di belakang bibir depan gelas
+      if (showStraw) {
+        ctx.save();
+        ctx.translate(cx + topW * 0.16, topY - 40);
+        ctx.rotate(0.16);
+        ctx.fillStyle = isMystery ? '#9D4EDD' : '#F28482';
+        roundRectPath(ctx, -6, 0, 12, cupH + 34, 5);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        for (let sy = 6; sy < cupH + 24; sy += 16) {
+          ctx.fillRect(-6, sy, 12, 5);
+        }
+        ctx.strokeStyle = isMystery ? '#3C096C' : '#A44A48';
+        ctx.lineWidth = 1.5;
+        roundRectPath(ctx, -6, 0, 12, cupH + 34, 5);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 2) Latar belakang kaca transparan
+      traceCafeCupPath(0);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+      ctx.fill();
+
+      // 3) CLIPPING PRESISI: Semua cairan, es batu, boba, swirl & dasar topping tetap di dalam gelas!
+      ctx.save();
+      traceCafeCupPath(4.5);
+      ctx.clip();
+
+      const liquidLayers = layers.filter(l => INGREDIENT_MAP[l.id].type === 'liquid');
+      const bobaLayers = layers.filter(l => INGREDIENT_MAP[l.id].type === 'boba');
+      const iceLayers = layers.filter(l => INGREDIENT_MAP[l.id].type === 'ice');
+      const toppingLayers = layers.filter(l => INGREDIENT_MAP[l.id].type === 'topping');
+
+      let currentSurfaceY = botY - 5;
+
+      if (isMystery) {
+        // === VISUAL RAMUAN MISTERIUS (Ungu-Hijau Berbuih) ===
+        const fillH = cupH * 0.84;
+        currentSurfaceY = botY - fillH;
+        const mGrad = ctx.createLinearGradient(cx, currentSurfaceY, cx, botY);
+        mGrad.addColorStop(0, '#70E000');
+        mGrad.addColorStop(0.45, '#7209B7');
+        mGrad.addColorStop(1, '#3A0CA3');
+        ctx.fillStyle = mGrad;
+        ctx.beginPath();
+        ctx.moveTo(cx - topW, botY + 4);
+        ctx.lineTo(cx - topW, currentSurfaceY);
+        for (let wx = -topW / 2; wx <= topW / 2; wx += 8) {
+          const wy = currentSurfaceY + Math.sin(wx * 0.1 + game.time * 7) * 4;
+          ctx.lineTo(cx + wx, wy);
+        }
+        ctx.lineTo(cx + topW, currentSurfaceY);
+        ctx.lineTo(cx + topW, botY + 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Gelembung berbuih naik terus di dalam gelas
+        for (let b = 0; b < 11; b++) {
+          const bx = cx + Math.sin(b * 3.7 + game.time * 2) * (botW * 0.34);
+          const prog = ((game.time * 0.45 + b * 0.19) % 1);
+          const by = botY - 10 - prog * (fillH - 14);
+          const br = 4 + (b % 4) * 2.2;
+          ctx.fillStyle = b % 2 === 0 ? 'rgba(158, 240, 26, 0.72)' : 'rgba(224, 170, 255, 0.68)';
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // === VISUAL NORMAL: CAIRAN, SWIRL, BOBA, ES BATU ===
+        const maxFillH = cupH * 0.80;
+        const liquidCount = Math.max(1, liquidLayers.length);
+        const perLiquidH = Math.min(cupH * 0.30, maxFillH / liquidCount);
+
+        liquidLayers.forEach((layer, idx) => {
+          const ing = INGREDIENT_MAP[layer.id];
+          const fillH = perLiquidH * easeOutCubic(layer.enter);
+          const layerTopY = currentSurfaceY - fillH;
+
+          // Aliran tuangan dari atas saat baru masuk
+          if (layer.enter < 0.85) {
+            ctx.fillStyle = ing.color;
+            ctx.fillRect(cx - 5, topY - 12, 10, layerTopY - (topY - 12) + 8);
+          }
+
+          // Badan cairan dengan gelombang permukaan halus
+          ctx.fillStyle = ing.color;
+          ctx.beginPath();
+          ctx.moveTo(cx - topW, currentSurfaceY + 4);
+          ctx.lineTo(cx - topW, layerTopY);
+          const waveAmp = 3.2 * (1 - layer.enter * 0.5);
+          for (let wx = -topW / 2; wx <= topW / 2; wx += 10) {
+            const wy = layerTopY + Math.sin(wx * 0.08 + game.time * 5 + idx) * waveAmp;
+            ctx.lineTo(cx + wx, wy);
+          }
+          ctx.lineTo(cx + topW, layerTopY);
+          ctx.lineTo(cx + topW, currentSurfaceY + 4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Efek SWIRL GRADIENT menyatu/berputar saat Espresso atau Matcha dituangkan di atas Susu
+          if (idx > 0 && (layer.id === 'espresso' || layer.id === 'matcha') && liquidLayers[idx - 1].id === 'milk') {
+            const swirlGrad = ctx.createLinearGradient(cx, layerTopY, cx, currentSurfaceY + perLiquidH * 0.65);
+            swirlGrad.addColorStop(0, ing.color);
+            swirlGrad.addColorStop(0.55, layer.id === 'espresso' ? 'rgba(139, 90, 56, 0.55)' : 'rgba(158, 209, 107, 0.55)');
+            swirlGrad.addColorStop(1, 'rgba(255, 249, 238, 0)');
+            ctx.fillStyle = swirlGrad;
+
+            // Pita swirl bergelombang perlahan turun ke lapisan susu
+            for (let s = -1; s <= 1; s++) {
+              const sx = cx + s * (topW * 0.22);
+              const sway = Math.sin(game.time * 2.2 + s * 1.8) * 10;
+              ctx.beginPath();
+              ctx.moveTo(sx - 12, currentSurfaceY - 4);
+              ctx.bezierCurveTo(
+                sx + sway, currentSurfaceY + perLiquidH * 0.22,
+                sx - sway, currentSurfaceY + perLiquidH * 0.48,
+                sx + sway * 0.5, currentSurfaceY + perLiquidH * 0.62 * easeOutCubic(layer.enter)
+              );
+              ctx.lineTo(sx + 12, currentSurfaceY - 4);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+
+          // Crema Espresso / highlight permukaan cairan
+          if (ing.hasCrema) {
+            ctx.fillStyle = ing.topColor;
+            ctx.fillRect(cx - topW / 2, layerTopY - 2, topW, 7);
+          } else if (ing.topColor) {
+            ctx.fillStyle = ing.topColor;
+            ctx.globalAlpha = 0.35;
+            ctx.fillRect(cx - topW / 2, layerTopY, topW, 4);
+            ctx.globalAlpha = 1;
+          }
+
+          currentSurfaceY = layerTopY;
+        });
+
+        // B. Boba & Lelehan Gula Aren di Dinding Gelas
+        if (bobaLayers.length > 0) {
+          const bobaEnter = bobaLayers[bobaLayers.length - 1].enter;
+          const dropOffset = (1 - easeOutCubic(bobaEnter)) * -cupH * 0.7;
+
+          ctx.strokeStyle = 'rgba(133, 62, 24, 0.78)';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          for (let s = -2; s <= 2; s++) {
+            const sx = cx + s * (botW * 0.17);
+            ctx.beginPath();
+            ctx.moveTo(sx, botY - 8);
+            ctx.bezierCurveTo(
+              sx - 8, botY - cupH * 0.25,
+              sx + 10, botY - cupH * 0.45,
+              sx + (s % 2 === 0 ? -5 : 6), botY - cupH * 0.50 * easeOutCubic(bobaEnter)
+            );
+            ctx.stroke();
+          }
+
+          const totalPearls = Math.min(20, bobaLayers.length * 12);
+          for (let p = 0; p < totalPearls; p++) {
+            const row = Math.floor(p / 6);
+            const col = p % 6;
+            const px = cx - botW * 0.34 + col * (botW * 0.136) + (row % 2) * 4;
+            const py = botY - 12 - row * 12 + dropOffset;
+            ctx.fillStyle = '#24130B';
+            ctx.beginPath();
+            ctx.arc(px, py, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255, 225, 195, 0.55)';
+            ctx.beginPath();
+            ctx.arc(px - 2.1, py - 2.1, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // C. Es Batu Mengapung (terklip rapi di dalam gelas)
+        if (iceLayers.length > 0) {
+          const floatBaseY = liquidLayers.length > 0 ? Math.max(topY + 32, currentSurfaceY + 14) : botY - 26;
+          iceLayers.forEach((iceLayer, lIdx) => {
+            const dropY = (1 - easeOutCubic(iceLayer.enter)) * -cupH * 0.65;
+            iceLayer.iceBlocks.forEach((blk) => {
+              const bx = cx + blk.rx * (topW * 0.44);
+              const bob = Math.sin(game.time * 2.8 + blk.bobOffset) * 2.4;
+              const by = floatBaseY + lIdx * 10 + bob + dropY;
+              const sz = 20 * blk.size;
+
+              ctx.save();
+              ctx.translate(bx, by);
+              ctx.rotate(blk.rot + Math.sin(game.time * 2 + blk.bobOffset) * 0.05);
+              ctx.fillStyle = 'rgba(218, 245, 255, 0.68)';
+              roundRectPath(ctx, -sz / 2, -sz / 2, sz, sz, 5);
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+              ctx.lineWidth = 1.8;
+              ctx.stroke();
+              ctx.fillStyle = 'rgba(255,255,255,0.6)';
+              ctx.fillRect(-sz / 2 + 3, -sz / 2 + 3, sz * 0.45, 3);
+              ctx.restore();
+            });
+          });
+        }
+
+        // D. Topping Akhir (Whipped Cream + Taburan / Karamel) di dalam batas klip gelas
+        if (toppingLayers.length > 0) {
+          const topLayer = toppingLayers[toppingLayers.length - 1];
+          const ing = INGREDIENT_MAP[topLayer.id];
+          const tProg = easeOutCubic(topLayer.enter);
+          const whipBaseY = Math.max(topY + 30, Math.min(botY - 18, currentSurfaceY + 4));
+
+          ctx.save();
+          ctx.translate(cx, whipBaseY);
+          ctx.scale(tProg, tProg);
+
+          ctx.fillStyle = '#FFFDF7';
+          ctx.strokeStyle = '#E6D6C3';
+          ctx.lineWidth = 2;
+
+          const puffs = [
+            { x: -topW * 0.25, y: 0, r: 15 },
+            { x: -topW * 0.09, y: -4, r: 18 },
+            { x: topW * 0.09, y: -4, r: 18 },
+            { x: topW * 0.25, y: 0, r: 15 },
+            { x: -topW * 0.12, y: -15, r: 14 },
+            { x: topW * 0.12, y: -15, r: 14 },
+            { x: 0, y: -23, r: 12 }
+          ];
+          puffs.forEach(p => {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+
+          if (ing.toppingStyle === 'choco_powder') {
+            ctx.fillStyle = '#5C3019';
+            for (let d = 0; d < 16; d++) {
+              const dx = Math.sin(d * 19.3) * (topW * 0.24);
+              const dy = -11 + Math.cos(d * 11.7) * 12;
+              ctx.beginPath();
+              ctx.arc(dx, dy, 2.1, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#6B9E52';
+            for (let d = 0; d < 7; d++) {
+              const dx = Math.cos(d * 15.1) * (topW * 0.19);
+              const dy = -13 + Math.sin(d * 9.3) * 10;
+              ctx.beginPath();
+              ctx.arc(dx, dy, 1.9, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (ing.toppingStyle === 'caramel_drizzle') {
+            ctx.strokeStyle = '#D97B1E';
+            ctx.lineWidth = 3.6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-topW * 0.22, -6);
+            ctx.quadraticCurveTo(-topW * 0.09, -22, 0, -13);
+            ctx.quadraticCurveTo(topW * 0.10, -23, topW * 0.22, -5);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      ctx.restore(); // Akhiri ctx.clip() bagian dalam gelas
+
+      // 4) Kepulan Asap Kartun Kecil di atas gelas jika Ramuan Misterius
+      if (isMystery) {
+        for (let s = 0; s < 3; s++) {
+          const prog = ((game.time * 0.55 + s * 0.33) % 1);
+          const sx = cx + Math.sin(game.time * 3 + s * 2.1) * 18;
+          const sy = topY - 8 - prog * 46;
+          const sr = 8 + prog * 10;
+          ctx.save();
+          ctx.globalAlpha = (1 - prog) * 0.72;
+          ctx.fillStyle = s % 2 === 0 ? '#B5E48C' : '#C77DFF';
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // 5) Outline Dinding Gelas Kafe & Bibir Gelas Tebal Transparan
+      traceCafeCupPath(0);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.stroke();
+
+      // Bibir atas gelas tebal (efek rim kaca)
+      ctx.beginPath();
+      ctx.ellipse(cx, topY, topW / 2 + 1.5, 8.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.fill();
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.stroke();
+
+      // Pantulan kaca vertikal di sisi kiri gelas
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - topW * 0.36, topY + 20);
+      ctx.lineTo(cx - botW * 0.34, botY - 24);
+      ctx.stroke();
+
+      // Pantulan tipis di sisi kanan
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx + topW * 0.36, topY + 26);
+      ctx.lineTo(cx + botW * 0.34, botY - 40);
+      ctx.stroke();
+
+      // Label stiker kedai di tengah gelas
+      ctx.fillStyle = isMystery ? 'rgba(58, 12, 163, 0.9)' : 'rgba(255, 248, 238, 0.88)';
+      ctx.beginPath();
+      ctx.arc(cx, topY + cupH * 0.54, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isMystery ? '#70E000' : '#B87D4B';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(isMystery ? '🧪' : '☕', cx, topY + cupH * 0.54 + 1);
+    }
+
+    // 6. Gambar Partikel & Teks Melayang
+    function drawEffects() {
+      // Partikel
+      game.particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        ctx.fillStyle = p.color;
+        if (p.shape === 'confetti') {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot || 0);
+          ctx.fillRect(-p.size * 0.6, -p.size * 0.3, p.size * 1.2, p.size * 0.6);
+        } else if (p.shape === 'heart') {
+          drawMiniHeart(p.x, p.y, p.size * 1.1);
+        } else if (p.shape === 'sparkle') {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(game.time * 4);
+          ctx.fillRect(-p.size / 2, -p.size / 6, p.size, p.size / 3);
+          ctx.fillRect(-p.size / 6, -p.size / 2, p.size / 3, p.size);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // Teks melayang
+      game.floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, ft.life * 1.4));
+        ctx.font = 'bold 20px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#FFF8EE';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+    }
+
+    // Fungsi easing halus
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    // Render seluruh frame
+    function renderGame() {
+      ctx.clearRect(0, 0, game.width, game.height);
+      drawCafeBackground();
+      drawCustomer();
+      drawWoodenCounter();
+      drawMainCup();
+      drawEffects();
+    }
+
+    // =========================================================================
+    // === INISIALISASI UI, RESIZE & LOOP 60FPS ===
+    // =========================================================================
+
+    function buildIngredientButtons() {
+      const tray = document.getElementById('ingredientTray');
+      tray.innerHTML = '';
+
+      INGREDIENTS.forEach(ing => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn-game bg-gradient-to-b ${ing.btnBg} ${ing.btnBorder} ${ing.btnText} border-2 rounded-2xl px-1.5 py-2 sm:py-2.5 flex flex-col items-center justify-center gap-0.5`;
+        btn.innerHTML = `
+          <span class="text-xl sm:text-2xl leading-none">${ing.icon}</span>
+          <span class="text-[10px] sm:text-xs font-extrabold leading-tight truncate max-w-full">${ing.shortName}</span>
+        `;
+        btn.addEventListener('click', () => addIngredient(ing.id));
+        tray.appendChild(btn);
+      });
+    }
+
+    function resizeCanvas() {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = parent.getBoundingClientRect();
+      game.width = rect.width;
+      game.height = rect.height;
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderGame();
+    }
+
+    function bindEvents() {
+      window.addEventListener('resize', resizeCanvas);
+
+      // Layar awal
+      document.getElementById('btnStartRelax').addEventListener('click', () => startGame('relax'));
+      document.getElementById('btnStartRush').addEventListener('click', () => startGame('rush'));
+
+      // Panel atas (HUD)
+      document.getElementById('btnHome').addEventListener('click', () => {
+        game.running = false;
+        document.getElementById('startOverlay').classList.remove('hidden');
+        document.getElementById('gameOverOverlay').classList.add('hidden');
+      });
+
+      document.getElementById('hudModeRelax').addEventListener('click', () => startGame('relax'));
+      document.getElementById('hudModeRush').addEventListener('click', () => startGame('rush'));
+
+      document.getElementById('btnMute').addEventListener('click', () => {
+        const isMuted = AudioFX.toggleMute();
+        document.getElementById('btnMute').textContent = isMuted ? '🔇' : '🔊';
+        showToast(isMuted ? 'Suara dimatikan' : 'Suara dinyalakan');
+      });
+
+      // Modal Buku Resep (Tahap 2)
+      document.getElementById('btnRecipeBook').addEventListener('click', openRecipeBook);
+      document.getElementById('btnCloseRecipeBook').addEventListener('click', closeRecipeBook);
+      document.getElementById('recipeBookModal').addEventListener('click', (e) => {
+        if (e.target.id === 'recipeBookModal') closeRecipeBook();
+      });
+
+      // Modal Toko Dekorasi Kafe (Tahap 3)
+      document.getElementById('btnCafeShop').addEventListener('click', openShopModal);
+      document.getElementById('btnCloseShop').addEventListener('click', closeShopModal);
+      document.getElementById('shopModal').addEventListener('click', (e) => {
+        if (e.target.id === 'shopModal') closeShopModal();
+      });
+
+      // Interaksi klik/tap pada Etalase Pastry di Canvas (Tahap 3)
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        for (const box of game.pastryHitboxes) {
+          if (mx >= box.x && mx <= box.x + box.w && my >= box.y && my <= box.y + box.h) {
+            setPlatePastry(box.id);
+            return;
+          }
+        }
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const hovering = game.pastryHitboxes.some(
+          box => mx >= box.x && mx <= box.x + box.w && my >= box.y && my <= box.y + box.h
+        );
+        canvas.style.cursor = hovering ? 'pointer' : 'default';
+      });
+
+      // Tombol aksi meja barista
+      document.getElementById('btnTrash').addEventListener('click', () => resetCup(true));
+      document.getElementById('btnServe').addEventListener('click', serveDrink);
+
+      // Layar Game Over
+      document.getElementById('btnPlayAgain').addEventListener('click', () => startGame('rush'));
+      document.getElementById('btnSwitchRelax').addEventListener('click', () => startGame('relax'));
+    }
+
+    // Loop animasi utama 60fps
+    let lastTimestamp = 0;
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      updateGame(dt);
+      renderGame();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Jalankan setelah halaman siap
+    window.onload = function () {
+      try {
+        buildIngredientButtons();
+        loadHighScore();
+        loadUnlockedRecipes();
+        loadShopAndCoins();
+        bindEvents();
+        resizeCanvas();
+        spawnCustomer(); // Tampilkan pelanggan di latar belakang layar awal
+        requestAnimationFrame(gameLoop);
+      } catch (err) {
+        console.error('Terjadi kesalahan saat memulai Barista Kilat:', err);
+      }
+    };
+  </script>
+</body>
+</html>

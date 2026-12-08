@@ -1,0 +1,3548 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Studio Drum &amp; Mesin Beat Neon</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #17153b 0%, #090b16 55%, #04050a 100%);
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Efek neon lembut untuk panel studio */
+    .studio-glass {
+      background: rgba(13, 18, 36, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Canvas responsif penuh */
+    #drumCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Custom slider neon */
+    input[type="range"].neon-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.85);
+      outline: none;
+    }
+
+    input[type="range"].neon-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.85);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].neon-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"].neon-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.85);
+      cursor: pointer;
+    }
+
+    /* Tombol step sequencer */
+    .step-cell {
+      transition: transform 0.08s ease, box-shadow 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .step-cell:active {
+      transform: scale(0.92);
+    }
+    .step-cell.is-current {
+      outline: 2px solid rgba(255, 255, 255, 0.9);
+      outline-offset: 1px;
+      transform: scale(1.06);
+      z-index: 2;
+    }
+
+    /* Scrollbar rapi untuk layar sempit */
+    .thin-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="flex flex-col min-h-screen p-2 sm:p-3 lg:p-4 gap-3">
+
+  <!-- ==================== HEADER PANEL ATAS ==================== -->
+  <header class="studio-glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <!-- Logo & Judul -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-fuchsia-500 to-amber-400 flex items-center justify-center shadow-lg shadow-fuchsia-500/30 shrink-0">
+        <!-- Ikon Stik Drum SVG -->
+        <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="14" r="7" />
+          <path d="M5 4l7 7" />
+          <path d="M19 4l-7 7" />
+          <circle cx="5" cy="4" r="1.2" fill="currentColor" />
+          <circle cx="19" cy="4" r="1.2" fill="currentColor" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg lg:text-xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-300 via-fuchsia-300 to-amber-200 bg-clip-text text-transparent leading-tight">
+          Studio Drum &amp; Mesin Beat Neon
+        </h1>
+        <p class="text-xs text-slate-400 hidden sm:block">
+          Tabuh drum pakai sentuhan, klik, atau keyboard — siap jamming langsung!
+        </p>
+      </div>
+    </div>
+
+    <!-- Kontrol Audio Master -->
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3 ml-auto">
+      <!-- Toggle Mode Studio Bebas / Tantangan Ritme (Tahap 3) -->
+      <button id="modeToggleBtn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600/85 to-fuchsia-600/85 hover:from-indigo-500 hover:to-fuchsia-500 border border-fuchsia-300/40 text-xs font-bold text-white shadow-lg shadow-fuchsia-500/20 transition active:scale-95">
+        <span id="modeToggleIcon">🎮</span>
+        <span id="modeToggleLabel">Mode Tantangan</span>
+      </button>
+
+      <!-- Tombol Rekam Audio Master (Tahap 3) -->
+      <button id="recordAudioBtn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-rose-500/20 border border-rose-500/50 text-xs font-bold text-rose-200 transition active:scale-95" title="Rekam output audio drum & bass lalu unduh otomatis">
+        <span id="audioRecDot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+        <span id="audioRecLabel">Rekam Audio</span>
+      </button>
+
+      <!-- Pilihan 3 Sound Kit (Tahap 2) -->
+      <div id="soundKitGroup" class="flex items-center gap-1 bg-slate-900/90 border border-slate-700/80 rounded-xl p-1" role="group" aria-label="Pilih Sound Kit">
+        <button type="button" data-kit="acoustic" class="kit-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/70 transition active:scale-95">
+          Akustik Studio
+        </button>
+        <button type="button" data-kit="808" class="kit-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white border border-transparent transition active:scale-95">
+          Electronic 808
+        </button>
+        <button type="button" data-kit="retro8bit" class="kit-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white border border-transparent transition active:scale-95">
+          Retro 8-Bit
+        </button>
+      </div>
+
+      <!-- Status Audio -->
+      <div id="audioStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-xs text-slate-300">
+        <span id="audioStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="audioStatusText">Ketuk untuk Aktifkan Suara</span>
+      </div>
+
+      <!-- Slider Volume Master -->
+      <div class="flex items-center gap-2 bg-slate-900/80 border border-slate-700/70 rounded-xl px-3 py-1.5">
+        <span class="text-xs font-semibold text-slate-300">Volume</span>
+        <input id="masterVolume" type="range" min="0" max="100" value="85" class="neon-slider w-20 sm:w-28" aria-label="Volume Master" />
+        <span id="volumeValue" class="font-mono-tech text-xs text-cyan-300 w-8 text-right">85%</span>
+      </div>
+
+      <!-- Tombol Mute -->
+      <button id="muteBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-xs sm:text-sm font-semibold text-slate-100 transition active:scale-95">
+        <svg id="iconSoundOn" class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="iconSoundOff" class="w-4 h-4 text-rose-400 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span id="muteLabel">Suara Aktif</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== PANGGUNG DRUM KIT CANVAS 2D ==================== -->
+  <main class="studio-glass rounded-2xl relative overflow-hidden flex-1 min-h-[340px] sm:min-h-[400px] lg:min-h-[440px] flex flex-col">
+    <!-- Info Singkat Sudut Kiri Atas -->
+    <div class="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2">
+      <span id="stageModeBadge" class="px-2.5 py-1 rounded-lg bg-slate-950/65 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300">
+        Sudut Pandang Pemain · Studio Bebas
+      </span>
+      <span id="lastHitDisplay" class="px-2.5 py-1 rounded-lg bg-slate-950/65 border border-fuchsia-500/30 text-[11px] font-mono-tech text-fuchsia-300 opacity-0 transition-opacity duration-200">
+        —
+      </span>
+    </div>
+
+    <!-- HUD Mode Tantangan Ritme (Tahap 3 - Muncul saat Mode Tantangan aktif) -->
+    <div id="challengeHud" class="hidden absolute top-12 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-2xl rounded-2xl bg-slate-950/88 backdrop-blur-md border border-fuchsia-400/45 shadow-2xl shadow-fuchsia-950/50 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Pilihan 3 Lagu Tantangan -->
+      <div class="flex flex-wrap items-center gap-1" id="challengeSongGroup">
+        <!-- Diisi dinamis dari CHALLENGE_SONGS -->
+      </div>
+
+      <!-- Tombol Mulai/Henti & Skor -->
+      <div class="flex flex-wrap items-center gap-2 ml-auto">
+        <button id="challengeStartBtn" type="button" class="px-3 py-1 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 text-xs font-extrabold shadow-md transition active:scale-95">
+          ▶ Mulai Tantangan
+        </button>
+        <div class="flex items-center gap-2 font-mono-tech text-[11px] bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1">
+          <span class="text-slate-400">Skor: <strong id="chScore" class="text-cyan-300">0</strong></span>
+          <span class="text-slate-600">|</span>
+          <span class="text-slate-400">Combo: <strong id="chCombo" class="text-amber-300">0x</strong></span>
+          <span class="text-slate-600">|</span>
+          <span class="text-slate-400">Rekor: <strong id="chBest" class="text-fuchsia-300">0</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifikasi Toast Non-Blocking (Simpan/Muat/Rekam/Hasil Tantangan) -->
+    <div id="studioToast" class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-slate-950/92 border border-cyan-400/50 text-xs sm:text-sm font-semibold text-cyan-100 shadow-xl opacity-0 translate-y-2 transition-all duration-300">
+      Siap!
+    </div>
+
+    <!-- 3 Tombol Efek DJ & Drum Fill (Sudut Kanan Atas Panggung) -->
+    <div class="absolute top-2.5 right-2.5 z-20 flex flex-wrap items-center justify-end gap-1.5">
+      <button id="btnFxRoll" type="button" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/90 to-orange-500/90 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-[11px] sm:text-xs font-extrabold shadow-lg shadow-amber-500/20 border border-amber-200/40 transition active:scale-95">
+        ⚡ Drum Roll Fill
+      </button>
+      <button id="btnFxScratch" type="button" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600/90 to-purple-600/90 hover:from-fuchsia-500 hover:to-purple-500 text-white text-[11px] sm:text-xs font-bold shadow-lg shadow-fuchsia-500/20 border border-fuchsia-300/30 transition active:scale-95">
+        💿 Vinyl Scratch
+      </button>
+      <button id="btnFxAirhorn" type="button" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-500/90 to-red-600/90 hover:from-rose-400 hover:to-red-500 text-white text-[11px] sm:text-xs font-bold shadow-lg shadow-rose-500/20 border border-rose-300/30 transition active:scale-95">
+        📣 Airhorn
+      </button>
+    </div>
+
+    <!-- Area Canvas -->
+    <div id="canvasContainer" class="relative w-full flex-1 min-h-[340px] sm:min-h-[400px]">
+      <canvas id="drumCanvas"></canvas>
+    </div>
+  </main>
+
+  <!-- ==================== PANEL BAWAH: 16-STEP BEAT SEQUENCER ==================== -->
+  <section class="studio-glass rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+    <!-- Baris Kontrol Sequencer & Preset -->
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Kontrol Utama: Play/Pause, BPM, Bersihkan, Live Loop -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="playPauseBtn" type="button" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-cyan-500/25 transition active:scale-95">
+          <svg id="playIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <svg id="pauseIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+          <span id="playPauseText">Putar Irama</span>
+        </button>
+
+        <!-- Pengatur Tempo BPM -->
+        <div class="flex items-center gap-2 bg-slate-900/85 border border-slate-700/80 rounded-xl px-3 py-1.5">
+          <span class="text-xs font-semibold text-slate-400">BPM</span>
+          <input id="bpmSlider" type="range" min="70" max="180" value="116" class="neon-slider w-24 sm:w-32" aria-label="Tempo BPM" />
+          <span id="bpmValue" class="font-mono-tech text-sm font-bold text-amber-300 w-9 text-right">116</span>
+        </div>
+
+        <!-- Tombol Bersihkan Grid -->
+        <button id="clearGridBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-rose-500/20 hover:border-rose-400/60 hover:text-rose-200 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-300 transition active:scale-95">
+          Bersihkan Grid
+        </button>
+
+        <!-- Pengiring Bass & Synth Band Otomatis (Tahap 3) -->
+        <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5">
+          <label for="bassStyleSelect" class="text-xs font-semibold text-emerald-300 whitespace-nowrap">🎸 Iringan Bass:</label>
+          <select id="bassStyleSelect" class="bg-slate-800 text-slate-100 text-xs font-semibold rounded-lg px-2 py-1 border border-slate-600 focus:outline-none focus:border-emerald-400 cursor-pointer">
+            <option value="off">Mati</option>
+            <option value="rock">Rock Bass</option>
+            <option value="funk">Funk Bass</option>
+            <option value="synthwave">Synthwave</option>
+          </select>
+        </div>
+
+        <!-- Simpan & Muat Pola Beat ke localStorage (Tahap 3) -->
+        <div class="flex items-center gap-1">
+          <button id="saveBeatBtn" type="button" class="px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-xs font-bold text-emerald-200 transition active:scale-95">
+            💾 Simpan Beat
+          </button>
+          <button id="loadBeatBtn" type="button" class="px-2.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/50 text-xs font-bold text-sky-200 transition active:scale-95">
+            📂 Muat Beat
+          </button>
+        </div>
+
+        <!-- Perekam Live Loop (Overdubbing Tahap 2) -->
+        <div class="flex items-center gap-1.5 pl-1 border-l border-slate-700/80">
+          <button id="recordLoopBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-rose-500/25 border border-slate-600/80 text-xs sm:text-sm font-bold text-rose-300 transition active:scale-95">
+            <span id="recordDot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span id="recordLoopText">Rekam Loop</span>
+            <span id="loopCountBadge" class="hidden font-mono-tech text-[10px] px-1.5 py-0.5 rounded-md bg-rose-500/30 text-rose-100">0</span>
+          </button>
+          <button id="clearLoopBtn" type="button" class="px-2.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-400 hover:text-slate-200 transition active:scale-95" title="Hapus semua rekaman Live Loop">
+            Hapus Loop
+          </button>
+        </div>
+      </div>
+
+      <!-- Tombol Preset Irama -->
+      <div class="flex flex-wrap items-center gap-1.5" id="presetContainer">
+        <span class="text-xs font-semibold text-slate-400 mr-1">Preset Irama:</span>
+        <!-- Diisi secara dinamis dari BEAT_PRESETS -->
+      </div>
+    </div>
+
+    <!-- Grid 16-Step Sequencer -->
+    <div class="overflow-x-auto thin-scroll pb-1">
+      <div class="min-w-[680px] flex flex-col gap-1.5" id="sequencerGridWrapper">
+        <!-- Indikator Langkah 1-16 -->
+        <div class="grid grid-cols-[128px_repeat(16,minmax(0,1fr))] gap-1.5 items-center px-1" id="stepIndicatorRow">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            16-Step Beat
+          </div>
+          <!-- Lampu indikator 1-16 di-render JS -->
+        </div>
+
+        <!-- Baris Instrumen Sequencer -->
+        <div id="sequencerRows" class="flex flex-col gap-1.5">
+          <!-- Di-render secara dinamis berdasarkan SEQUENCER_TRACK_IDS -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // === DATA & KONFIGURASI ===
+    // =========================================================================
+
+    /**
+     * Daftar 3 Pilihan Sound Kit (Data-Driven)
+     */
+    const SOUND_KITS = [
+      { id: 'acoustic', name: 'Akustik Studio' },
+      { id: '808', name: 'Electronic 808' },
+      { id: 'retro8bit', name: 'Retro 8-Bit' }
+    ];
+
+    /**
+     * Daftar 9 komponen drum (Data-Driven) dari sudut pandang pemain.
+     * nx, ny: posisi terstandardisasi (0..1) dalam panggung virtual (rasio 1.82:1)
+     * nr: radius relatif terhadap tinggi panggung virtual
+     */
+    const DRUM_PADS = [
+      {
+        id: 'kick',
+        name: 'Kick / Bass Drum',
+        shortName: 'Kick',
+        type: 'kick',
+        nx: 0.50,
+        ny: 0.72,
+        nr: 0.165,
+        color: '#f43f5e',
+        keys: [' ', 'b'],
+        keyLabel: 'SPASI/B'
+      },
+      {
+        id: 'snare',
+        name: 'Snare Drum',
+        shortName: 'Snare',
+        type: 'drum',
+        nx: 0.34,
+        ny: 0.67,
+        nr: 0.145,
+        color: '#22d3ee',
+        keys: ['s', 'f'],
+        keyLabel: 'S/F'
+      },
+      {
+        id: 'hhClosed',
+        name: 'Closed Hi-Hat',
+        shortName: 'HH Tutup',
+        type: 'hihat',
+        nx: 0.15,
+        ny: 0.62,
+        nr: 0.125,
+        color: '#facc15',
+        keys: ['h', 'j'],
+        keyLabel: 'H/J'
+      },
+      {
+        id: 'hhOpen',
+        name: 'Open Hi-Hat',
+        shortName: 'HH Buka',
+        type: 'hihat',
+        nx: 0.17,
+        ny: 0.39,
+        nr: 0.118,
+        color: '#fb923c',
+        keys: ['k'],
+        keyLabel: 'K'
+      },
+      {
+        id: 'tomHigh',
+        name: 'High Tom',
+        shortName: 'High Tom',
+        type: 'drum',
+        nx: 0.41,
+        ny: 0.36,
+        nr: 0.125,
+        color: '#38bdf8',
+        keys: ['u'],
+        keyLabel: 'U'
+      },
+      {
+        id: 'tomMid',
+        name: 'Mid Tom',
+        shortName: 'Mid Tom',
+        type: 'drum',
+        nx: 0.59,
+        ny: 0.36,
+        nr: 0.132,
+        color: '#a855f7',
+        keys: ['i'],
+        keyLabel: 'I'
+      },
+      {
+        id: 'tomFloor',
+        name: 'Floor Tom',
+        shortName: 'Floor Tom',
+        type: 'drum',
+        nx: 0.72,
+        ny: 0.65,
+        nr: 0.155,
+        color: '#ec4899',
+        keys: ['o', 'l'],
+        keyLabel: 'O/L'
+      },
+      {
+        id: 'crash',
+        name: 'Crash Cymbal',
+        shortName: 'Crash',
+        type: 'cymbal',
+        nx: 0.27,
+        ny: 0.21,
+        nr: 0.145,
+        color: '#34d399',
+        keys: ['c'],
+        keyLabel: 'C'
+      },
+      {
+        id: 'ride',
+        name: 'Ride Cymbal',
+        shortName: 'Ride',
+        type: 'cymbal',
+        nx: 0.77,
+        ny: 0.25,
+        nr: 0.158,
+        color: '#fbbf24',
+        keys: ['r'],
+        keyLabel: 'R'
+      }
+    ];
+
+    // Indeks cepat berdasarkan ID & tombol keyboard
+    const PAD_BY_ID = {};
+    const KEY_TO_PAD_ID = {};
+    DRUM_PADS.forEach((pad) => {
+      PAD_BY_ID[pad.id] = pad;
+      pad.keys.forEach((k) => {
+        KEY_TO_PAD_ID[k.toLowerCase()] = pad.id;
+      });
+    });
+
+    // Baris instrumen utama di 16-Step Sequencer
+    const SEQUENCER_TRACK_IDS = ['kick', 'snare', 'hhClosed', 'hhOpen', 'crash'];
+    const TOTAL_STEPS = 16;
+    const LOOKAHEAD_MS = 25;
+    const SCHEDULE_AHEAD_SEC = 0.1;
+
+    /**
+     * 4 Preset Irama Siap Main (Data-Driven)
+     */
+    const BEAT_PRESETS = [
+      {
+        id: 'popRock',
+        name: 'Pop Rock',
+        bpm: 116,
+        pattern: {
+          kick:     [1,0,0,0, 0,0,0,0, 1,0,1,0, 0,0,0,0],
+          snare:    [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+          hhClosed: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,0,0],
+          hhOpen:   [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0],
+          crash:    [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]
+        }
+      },
+      {
+        id: 'hipHop',
+        name: 'Hip-Hop Boom Bap',
+        bpm: 92,
+        pattern: {
+          kick:     [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0],
+          snare:    [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+          hhClosed: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+          hhOpen:   [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+          crash:    [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]
+        }
+      },
+      {
+        id: 'ska',
+        name: 'Ska / Upbeat',
+        bpm: 146,
+        pattern: {
+          kick:     [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0],
+          snare:    [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+          hhClosed: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+          hhOpen:   [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,1],
+          crash:    [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]
+        }
+      },
+      {
+        id: 'disco',
+        name: 'Disco Groove',
+        bpm: 124,
+        pattern: {
+          kick:     [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+          snare:    [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+          hhClosed: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+          hhOpen:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+          crash:    [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]
+        }
+      }
+    ];
+
+    /**
+     * Pola Nada Auto-Bassline 16-Step (Frekuensi Hz, 0 = diam) + Progresi 2 Bar (Data-Driven)
+     */
+    const BASS_PATTERNS = {
+      rock: {
+        // Progresi E - G - A - E yang bertenaga (8th-note driving)
+        bar1: [82.41, 0, 82.41, 0, 82.41, 0, 98.00, 0, 110.00, 0, 110.00, 0, 98.00, 0, 82.41, 0],
+        bar2: [73.42, 0, 73.42, 0, 73.42, 0, 82.41, 0, 98.00, 0, 98.00, 0, 110.00, 0, 123.47, 0]
+      },
+      funk: {
+        // Slap Funk sinkopasi dengan lompatan oktaf E1 - E2 - G1 - A1
+        bar1: [82.41, 0, 0, 164.81, 0, 82.41, 98.00, 0, 110.00, 0, 164.81, 0, 146.83, 0, 123.47, 0],
+        bar2: [82.41, 0, 164.81, 0, 0, 98.00, 110.00, 0, 123.47, 0, 0, 146.83, 164.81, 0, 110.00, 98.00]
+      },
+      synthwave: {
+        // Arpeggio analog 16th-note A minor -> F major -> C major -> G major
+        bar1: [110.00, 110.00, 220.00, 110.00, 110.00, 110.00, 220.00, 130.81, 87.31, 87.31, 174.61, 87.31, 87.31, 87.31, 174.61, 98.00],
+        bar2: [130.81, 130.81, 261.63, 130.81, 130.81, 130.81, 261.63, 146.83, 98.00, 98.00, 196.00, 98.00, 98.00, 110.00, 123.47, 146.83]
+      }
+    };
+
+    /**
+     * 3 Lagu Mode Tantangan Ritme (Data-Driven)
+     * Setiap lagu terdiri dari beberapa bar pola 16-step yang berubah dinamis
+     */
+    const CHALLENGE_SONGS = [
+      {
+        id: 'latihanDasar',
+        name: 'Latihan Dasar',
+        bpm: 95,
+        bassStyle: 'rock',
+        bars: 4,
+        // Array langkah (0..15) per bar: [step, padId]
+        pattern: [
+          [0, 'kick'], [2, 'hhClosed'], [4, 'snare'], [6, 'hhClosed'],
+          [8, 'kick'], [10, 'hhClosed'], [12, 'snare'], [14, 'hhClosed']
+        ],
+        endingFill: [
+          [0, 'kick'], [4, 'snare'], [8, 'tomHigh'], [10, 'tomMid'], [12, 'tomFloor'], [14, 'crash']
+        ]
+      },
+      {
+        id: 'funkyGroove',
+        name: 'Funky Groove',
+        bpm: 115,
+        bassStyle: 'funk',
+        bars: 4,
+        pattern: [
+          [0, 'kick'], [2, 'hhClosed'], [4, 'snare'], [6, 'hhClosed'],
+          [7, 'kick'], [10, 'kick'], [12, 'snare'], [14, 'hhOpen']
+        ],
+        endingFill: [
+          [0, 'kick'], [3, 'snare'], [6, 'tomHigh'], [8, 'tomMid'], [10, 'snare'], [12, 'tomFloor'], [14, 'crash']
+        ]
+      },
+      {
+        id: 'rockArena',
+        name: 'Rock Arena',
+        bpm: 135,
+        bassStyle: 'rock',
+        bars: 4,
+        pattern: [
+          [0, 'kick'], [0, 'crash'], [2, 'ride'], [4, 'snare'], [6, 'ride'],
+          [8, 'kick'], [10, 'kick'], [12, 'snare'], [14, 'ride']
+        ],
+        endingFill: [
+          [0, 'kick'], [2, 'snare'], [4, 'snare'], [6, 'tomHigh'],
+          [8, 'tomHigh'], [10, 'tomMid'], [12, 'tomFloor'], [14, 'crash'], [14, 'kick']
+        ]
+      }
+    ];
+
+    const STORAGE_KEY_BEAT = 'studioDrumNeon_customBeat_v3';
+    const STORAGE_KEY_BEST_PREFIX = 'studioDrumNeon_bestScore_';
+
+    // =========================================================================
+    // === AUDIO ===
+    // =========================================================================
+
+    let audioCtx = null;
+    let masterGain = null;
+    let compressor = null;
+    let analyser = null;
+    let noiseBuffer = null;
+    let distortionCurve = null;
+
+    // Node perekam sesi audio (MediaRecorder)
+    let mediaStreamDest = null;
+    let mediaRecorder = null;
+    let recordedAudioChunks = [];
+    let isRecordingAudio = false;
+
+    // Menyimpan node Open Hi-Hat aktif untuk fitur Hi-Hat Choke
+    let activeOpenHiHatNodes = [];
+
+    const audioState = {
+      isReady: false,
+      isMuted: false,
+      volume: 0.85,
+      currentKit: 'acoustic'
+    };
+
+    /**
+     * Membuat kurva wave-shaper halus untuk hentakan Kick yang lebih bulat & hangat
+     */
+    function makeDistortionCurve(amount = 24) {
+      const samples = 44100;
+      const curve = new Float32Array(samples);
+      const deg = Math.PI / 180;
+      for (let i = 0; i < samples; i++) {
+        const x = (i * 2) / samples - 1;
+        curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+      }
+      return curve;
+    }
+
+    /**
+     * Membuat buffer white noise 2 detik untuk Snare, Hi-Hat, dan Simbal
+     */
+    function createNoiseBuffer(context) {
+      const bufferSize = context.sampleRate * 2;
+      const buffer = context.createBuffer(1, bufferSize, context.sampleRate);
+      const output = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+      return buffer;
+    }
+
+    /**
+     * Inisialisasi / Resume Web Audio API pada interaksi pertama pengguna
+     */
+    function ensureAudioContext() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+
+          compressor = audioCtx.createDynamicsCompressor();
+          compressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
+          compressor.knee.setValueAtTime(14, audioCtx.currentTime);
+          compressor.ratio.setValueAtTime(4, audioCtx.currentTime);
+          compressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
+          compressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 128;
+          analyser.smoothingTimeConstant = 0.78;
+
+          masterGain.connect(compressor);
+          compressor.connect(analyser);
+          analyser.connect(audioCtx.destination);
+
+          // Sambungkan output master ke MediaStreamDestination untuk fitur Rekam Audio
+          try {
+            if (typeof audioCtx.createMediaStreamDestination === 'function') {
+              mediaStreamDest = audioCtx.createMediaStreamDestination();
+              analyser.connect(mediaStreamDest);
+            }
+          } catch (recErr) {
+            console.warn('MediaStreamDestination tidak didukung browser ini:', recErr);
+          }
+
+          noiseBuffer = createNoiseBuffer(audioCtx);
+          distortionCurve = makeDistortionCurve(22);
+
+          updateMasterVolume();
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        if (!audioState.isReady) {
+          audioState.isReady = true;
+          const dot = document.getElementById('audioStatusDot');
+          const text = document.getElementById('audioStatusText');
+          if (dot) {
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+          }
+          if (text) {
+            text.textContent = 'Mesin Audio Siap';
+          }
+        }
+      } catch (err) {
+        console.error('Gagal menginisialisasi Web Audio API:', err);
+      }
+    }
+
+    /**
+     * Memperbarui level gain master sesuai slider volume & status mute
+     */
+    function updateMasterVolume() {
+      if (!masterGain || !audioCtx) return;
+      const targetGain = audioState.isMuted ? 0 : audioState.volume;
+      masterGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.012);
+    }
+
+    /**
+     * Memotong bunyi Open Hi-Hat secara instan saat Closed Hi-Hat ditabuh (Hi-Hat Choke)
+     */
+    function chokeOpenHiHat(time) {
+      if (!activeOpenHiHatNodes.length || !audioCtx) return;
+      const t = time !== undefined ? time : audioCtx.currentTime;
+      activeOpenHiHatNodes.forEach((entry) => {
+        try {
+          entry.gain.gain.cancelScheduledValues(t);
+          entry.gain.gain.setValueAtTime(Math.max(0.0001, entry.gain.gain.value), t);
+          entry.gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.02);
+          entry.sources.forEach((src) => {
+            try { src.stop(t + 0.03); } catch (_) {}
+          });
+        } catch (_) {}
+      });
+      activeOpenHiHatNodes = [];
+    }
+
+    /**
+     * Mesin Sintesis Drum Multi-Kit (Akustik Studio, Electronic 808, Retro 8-Bit)
+     * 100% Web Audio API tanpa file eksternal
+     */
+    function playDrumSound(padId, scheduledTime, velocity = 1) {
+      ensureAudioContext();
+      if (!audioCtx || !masterGain) return;
+
+      const t = scheduledTime !== undefined ? scheduledTime : audioCtx.currentTime;
+      const vel = Math.max(0.2, Math.min(1, velocity));
+      const kit = audioState.currentKit;
+
+      if (kit === '808') {
+        play808Drum(padId, t, vel);
+        return;
+      }
+      if (kit === 'retro8bit') {
+        playRetro8BitDrum(padId, t, vel);
+        return;
+      }
+
+      // --- KIT 1: AKUSTIK STUDIO (Alami, hangat, & bertenaga) ---
+      switch (padId) {
+        case 'kick': {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const shaper = audioCtx.createWaveShaper();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(150, t);
+          osc.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+          osc.frequency.exponentialRampToValueAtTime(34, t + 0.32);
+
+          shaper.curve = distortionCurve;
+          shaper.oversample = '2x';
+
+          gain.gain.setValueAtTime(1.15 * vel, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+
+          osc.connect(shaper);
+          shaper.connect(gain);
+          gain.connect(masterGain);
+
+          osc.start(t);
+          osc.stop(t + 0.4);
+
+          const clickOsc = audioCtx.createOscillator();
+          const clickGain = audioCtx.createGain();
+          clickOsc.type = 'triangle';
+          clickOsc.frequency.setValueAtTime(220, t);
+          clickOsc.frequency.exponentialRampToValueAtTime(60, t + 0.025);
+          clickGain.gain.setValueAtTime(0.35 * vel, t);
+          clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+          clickOsc.connect(clickGain);
+          clickGain.connect(masterGain);
+          clickOsc.start(t);
+          clickOsc.stop(t + 0.035);
+          break;
+        }
+
+        case 'snare': {
+          const bodyOsc = audioCtx.createOscillator();
+          const bodyGain = audioCtx.createGain();
+          bodyOsc.type = 'triangle';
+          bodyOsc.frequency.setValueAtTime(185, t);
+          bodyOsc.frequency.exponentialRampToValueAtTime(105, t + 0.09);
+
+          bodyGain.gain.setValueAtTime(0.75 * vel, t);
+          bodyGain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+
+          bodyOsc.connect(bodyGain);
+          bodyGain.connect(masterGain);
+          bodyOsc.start(t);
+          bodyOsc.stop(t + 0.18);
+
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+
+          const bandpass = audioCtx.createBiquadFilter();
+          bandpass.type = 'bandpass';
+          bandpass.frequency.setValueAtTime(2200, t);
+          bandpass.Q.setValueAtTime(0.85, t);
+
+          const highpass = audioCtx.createBiquadFilter();
+          highpass.type = 'highpass';
+          highpass.frequency.setValueAtTime(900, t);
+
+          const noiseGain = audioCtx.createGain();
+          noiseGain.gain.setValueAtTime(0.85 * vel, t);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
+
+          noise.connect(bandpass);
+          bandpass.connect(highpass);
+          highpass.connect(noiseGain);
+          noiseGain.connect(masterGain);
+
+          noise.start(t);
+          noise.stop(t + 0.22);
+          break;
+        }
+
+        case 'hhClosed':
+        case 'hhOpen': {
+          const isOpen = padId === 'hhOpen';
+          chokeOpenHiHat(t);
+
+          const duration = isOpen ? 0.52 : 0.065;
+          const outGain = audioCtx.createGain();
+          outGain.gain.setValueAtTime((isOpen ? 0.48 : 0.42) * vel, t);
+          outGain.gain.exponentialRampToValueAtTime(0.0008, t + duration);
+
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(7200, t);
+
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(10200, t);
+          bp.Q.setValueAtTime(1.1, t);
+
+          const sources = [];
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          noise.connect(bp);
+          noise.start(t);
+          noise.stop(t + duration + 0.02);
+          sources.push(noise);
+
+          [312, 468, 619, 845].forEach((freq) => {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq * 3.1, t);
+            const oscGain = audioCtx.createGain();
+            oscGain.gain.value = 0.09;
+            osc.connect(oscGain);
+            oscGain.connect(bp);
+            osc.start(t);
+            osc.stop(t + duration + 0.02);
+            sources.push(osc);
+          });
+
+          bp.connect(hp);
+          hp.connect(outGain);
+          outGain.connect(masterGain);
+
+          if (isOpen) {
+            const entry = { gain: outGain, sources };
+            activeOpenHiHatNodes.push(entry);
+            setTimeout(() => {
+              activeOpenHiHatNodes = activeOpenHiHatNodes.filter((n) => n !== entry);
+            }, (duration + 0.1) * 1000);
+          }
+          break;
+        }
+
+        case 'tomHigh':
+        case 'tomMid':
+        case 'tomFloor': {
+          const tomProfiles = {
+            tomHigh:  { startFreq: 275, endFreq: 148, decay: 0.28 },
+            tomMid:   { startFreq: 205, endFreq: 108, decay: 0.34 },
+            tomFloor: { startFreq: 142, endFreq: 68,  decay: 0.44 }
+          };
+          const prof = tomProfiles[padId];
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(prof.startFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(prof.endFreq, t + prof.decay * 0.7);
+
+          gain.gain.setValueAtTime(0.9 * vel, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + prof.decay);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + prof.decay + 0.02);
+
+          const attackOsc = audioCtx.createOscillator();
+          const attackGain = audioCtx.createGain();
+          attackOsc.type = 'triangle';
+          attackOsc.frequency.setValueAtTime(prof.startFreq * 1.6, t);
+          attackOsc.frequency.exponentialRampToValueAtTime(prof.endFreq * 1.2, t + 0.05);
+          attackGain.gain.setValueAtTime(0.32 * vel, t);
+          attackGain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+          attackOsc.connect(attackGain);
+          attackGain.connect(masterGain);
+          attackOsc.start(t);
+          attackOsc.stop(t + 0.08);
+          break;
+        }
+
+        case 'crash':
+        case 'ride': {
+          const isCrash = padId === 'crash';
+          const duration = isCrash ? 1.45 : 1.05;
+
+          const outGain = audioCtx.createGain();
+          outGain.gain.setValueAtTime((isCrash ? 0.58 : 0.44) * vel, t);
+          outGain.gain.exponentialRampToValueAtTime(0.0008, t + duration);
+
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(isCrash ? 3600 : 5200, t);
+
+          const shimmerFilter = audioCtx.createBiquadFilter();
+          shimmerFilter.type = 'bandpass';
+          shimmerFilter.frequency.setValueAtTime(isCrash ? 7400 : 8800, t);
+          shimmerFilter.Q.setValueAtTime(isCrash ? 0.65 : 1.4, t);
+
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          noise.connect(shimmerFilter);
+          noise.start(t);
+          noise.stop(t + duration + 0.04);
+
+          const metalFreqs = isCrash
+            ? [325, 488, 650, 811, 1094]
+            : [390, 585, 810, 1215];
+
+          metalFreqs.forEach((f) => {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(f * 2.3, t);
+            const g = audioCtx.createGain();
+            g.gain.value = isCrash ? 0.07 : 0.055;
+            osc.connect(g);
+            g.connect(shimmerFilter);
+            osc.start(t);
+            osc.stop(t + duration + 0.04);
+          });
+
+          if (!isCrash) {
+            const bellOsc = audioCtx.createOscillator();
+            const bellGain = audioCtx.createGain();
+            bellOsc.type = 'triangle';
+            bellOsc.frequency.setValueAtTime(2850, t);
+            bellGain.gain.setValueAtTime(0.24 * vel, t);
+            bellGain.gain.exponentialRampToValueAtTime(0.0008, t + 0.35);
+            bellOsc.connect(bellGain);
+            bellGain.connect(masterGain);
+            bellOsc.start(t);
+            bellOsc.stop(t + 0.38);
+          }
+
+          shimmerFilter.connect(hp);
+          hp.connect(outGain);
+          outGain.connect(masterGain);
+          break;
+        }
+      }
+    }
+
+    /**
+     * --- KIT 2: ELECTRONIC 808 (Sub-bass dalam, clap/snare tajam, hi-hat crisp) ---
+     */
+    function play808Drum(padId, t, vel) {
+      switch (padId) {
+        case 'kick': {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const shaper = audioCtx.createWaveShaper();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(125, t);
+          osc.frequency.exponentialRampToValueAtTime(48, t + 0.07);
+          osc.frequency.exponentialRampToValueAtTime(34, t + 0.65);
+
+          shaper.curve = distortionCurve;
+          gain.gain.setValueAtTime(1.2 * vel, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.72);
+
+          osc.connect(shaper);
+          shaper.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.75);
+          break;
+        }
+        case 'snare': {
+          const osc = audioCtx.createOscillator();
+          const oscGain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(215, t);
+          osc.frequency.exponentialRampToValueAtTime(120, t + 0.08);
+          oscGain.gain.setValueAtTime(0.65 * vel, t);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          osc.connect(oscGain);
+          oscGain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.16);
+
+          [0, 0.012, 0.024].forEach((offset, idx) => {
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            const bp = audioCtx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(1550, t + offset);
+            bp.Q.setValueAtTime(1.4, t + offset);
+
+            const ng = audioCtx.createGain();
+            const dur = idx === 2 ? 0.22 : 0.025;
+            ng.gain.setValueAtTime(0.75 * vel, t + offset);
+            ng.gain.exponentialRampToValueAtTime(0.001, t + offset + dur);
+
+            noise.connect(bp);
+            bp.connect(ng);
+            ng.connect(masterGain);
+            noise.start(t + offset);
+            noise.stop(t + offset + dur + 0.01);
+          });
+          break;
+        }
+        case 'hhClosed':
+        case 'hhOpen': {
+          const isOpen = padId === 'hhOpen';
+          chokeOpenHiHat(t);
+          const dur = isOpen ? 0.45 : 0.045;
+
+          const outGain = audioCtx.createGain();
+          outGain.gain.setValueAtTime((isOpen ? 0.46 : 0.42) * vel, t);
+          outGain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(8600, t);
+
+          const sources = [];
+          [205.3, 304.4, 369.6, 522.7, 540.0, 800.0].forEach((f) => {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(f * 3.8, t);
+            const g = audioCtx.createGain();
+            g.gain.value = 0.14;
+            osc.connect(g);
+            g.connect(hp);
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+            sources.push(osc);
+          });
+
+          hp.connect(outGain);
+          outGain.connect(masterGain);
+
+          if (isOpen) {
+            const entry = { gain: outGain, sources };
+            activeOpenHiHatNodes.push(entry);
+            setTimeout(() => {
+              activeOpenHiHatNodes = activeOpenHiHatNodes.filter((n) => n !== entry);
+            }, (dur + 0.1) * 1000);
+          }
+          break;
+        }
+        case 'tomHigh':
+        case 'tomMid':
+        case 'tomFloor': {
+          const map = {
+            tomHigh: { f1: 310, f2: 185, d: 0.28 },
+            tomMid: { f1: 220, f2: 125, d: 0.34 },
+            tomFloor: { f1: 150, f2: 74, d: 0.42 }
+          };
+          const p = map[padId];
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(p.f1, t);
+          osc.frequency.exponentialRampToValueAtTime(p.f2, t + p.d);
+          gain.gain.setValueAtTime(0.95 * vel, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + p.d);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + p.d + 0.02);
+          break;
+        }
+        case 'crash':
+        case 'ride': {
+          const isCrash = padId === 'crash';
+          const dur = isCrash ? 1.15 : 0.65;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(isCrash ? 5000 : 7500, t);
+
+          const outGain = audioCtx.createGain();
+          outGain.gain.setValueAtTime((isCrash ? 0.5 : 0.38) * vel, t);
+          outGain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          noise.connect(hp);
+          noise.start(t);
+          noise.stop(t + dur + 0.02);
+
+          [310, 465, 620, 910].forEach((f) => {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(f * 3.2, t);
+            const g = audioCtx.createGain();
+            g.gain.value = 0.08;
+            osc.connect(g);
+            g.connect(hp);
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+          });
+
+          hp.connect(outGain);
+          outGain.connect(masterGain);
+          break;
+        }
+      }
+    }
+
+    /**
+     * --- KIT 3: RETRO 8-BIT (Perkusi chiptune konsol klasik) ---
+     */
+    function playRetro8BitDrum(padId, t, vel) {
+      switch (padId) {
+        case 'kick': {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(210, t);
+          osc.frequency.setValueAtTime(140, t + 0.02);
+          osc.frequency.setValueAtTime(92, t + 0.045);
+          osc.frequency.setValueAtTime(55, t + 0.075);
+          osc.frequency.exponentialRampToValueAtTime(36, t + 0.18);
+
+          gain.gain.setValueAtTime(0.62 * vel, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.22);
+          break;
+        }
+        case 'snare': {
+          const osc = audioCtx.createOscillator();
+          const oscGain = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(340, t);
+          osc.frequency.setValueAtTime(180, t + 0.03);
+          oscGain.gain.setValueAtTime(0.42 * vel, t);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+          osc.connect(oscGain);
+          oscGain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.1);
+
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(2400, t);
+          bp.Q.setValueAtTime(2.5, t);
+          const ng = audioCtx.createGain();
+          ng.gain.setValueAtTime(0.68 * vel, t);
+          ng.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+          noise.connect(bp);
+          bp.connect(ng);
+          ng.connect(masterGain);
+          noise.start(t);
+          noise.stop(t + 0.16);
+          break;
+        }
+        case 'hhClosed':
+        case 'hhOpen': {
+          const isOpen = padId === 'hhOpen';
+          chokeOpenHiHat(t);
+          const dur = isOpen ? 0.34 : 0.045;
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(6500, t);
+          const outGain = audioCtx.createGain();
+          outGain.gain.setValueAtTime(0.45 * vel, t);
+          outGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+          noise.connect(hp);
+          hp.connect(outGain);
+          outGain.connect(masterGain);
+          noise.start(t);
+          noise.stop(t + dur + 0.01);
+
+          if (isOpen) {
+            const entry = { gain: outGain, sources: [noise] };
+            activeOpenHiHatNodes.push(entry);
+            setTimeout(() => {
+              activeOpenHiHatNodes = activeOpenHiHatNodes.filter((n) => n !== entry);
+            }, (dur + 0.08) * 1000);
+          }
+          break;
+        }
+        case 'tomHigh':
+        case 'tomMid':
+        case 'tomFloor': {
+          const map = {
+            tomHigh: [440, 330, 240],
+            tomMid: [330, 245, 175],
+            tomFloor: [220, 160, 105]
+          };
+          const steps = map[padId];
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(steps[0], t);
+          osc.frequency.setValueAtTime(steps[1], t + 0.045);
+          osc.frequency.setValueAtTime(steps[2], t + 0.095);
+          gain.gain.setValueAtTime(0.85 * vel, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.24);
+          break;
+        }
+        case 'crash':
+        case 'ride': {
+          const isCrash = padId === 'crash';
+          const dur = isCrash ? 0.65 : 0.32;
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(isCrash ? 4200 : 6200, t);
+          bp.frequency.exponentialRampToValueAtTime(1800, t + dur);
+          bp.Q.setValueAtTime(1.8, t);
+
+          const outGain = audioCtx.createGain();
+          outGain.gain.setValueAtTime(0.55 * vel, t);
+          outGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+          noise.connect(bp);
+          bp.connect(outGain);
+          outGain.connect(masterGain);
+          noise.start(t);
+          noise.stop(t + dur + 0.02);
+          break;
+        }
+      }
+    }
+
+    /**
+     * --- EFEK DJ 1: VINYL SCRATCH (Sintesis Web Audio API) ---
+     */
+    function playVinylScratch() {
+      ensureAudioContext();
+      if (!audioCtx || !masterGain) return;
+      const t = audioCtx.currentTime;
+
+      const osc = audioCtx.createOscillator();
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.setValueAtTime(3.2, t);
+
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+
+      const scratchMoves = [
+        { dt: 0.00, f: 220, ff: 900, g: 0.55 },
+        { dt: 0.07, f: 780, ff: 2600, g: 0.65 },
+        { dt: 0.13, f: 190, ff: 750, g: 0.50 },
+        { dt: 0.21, f: 920, ff: 3000, g: 0.70 },
+        { dt: 0.29, f: 240, ff: 850, g: 0.52 },
+        { dt: 0.36, f: 680, ff: 2200, g: 0.45 },
+        { dt: 0.44, f: 160, ff: 600, g: 0.001 }
+      ];
+
+      scratchMoves.forEach((m, i) => {
+        if (i === 0) {
+          osc.frequency.setValueAtTime(m.f, t);
+          filter.frequency.setValueAtTime(m.ff, t);
+          gain.gain.setValueAtTime(m.g, t);
+        } else {
+          osc.frequency.linearRampToValueAtTime(m.f, t + m.dt);
+          filter.frequency.linearRampToValueAtTime(m.ff, t + m.dt);
+          gain.gain.linearRampToValueAtTime(m.g, t + m.dt);
+        }
+      });
+
+      const noiseGain = audioCtx.createGain();
+      noiseGain.gain.value = 0.22;
+
+      osc.connect(filter);
+      noise.connect(noiseGain);
+      noiseGain.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+
+      osc.start(t);
+      noise.start(t);
+      osc.stop(t + 0.46);
+      noise.stop(t + 0.46);
+
+      eqPulseBoost = 0.85;
+      eqPulseColor = '#e879f9';
+    }
+
+    /**
+     * --- EFEK DJ 2: AIRHORN (Klakson DJ Dancehall Klasik) ---
+     */
+    function playAirhorn() {
+      ensureAudioContext();
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+
+      const blasts = [
+        { offset: 0.0, dur: 0.15 },
+        { offset: 0.18, dur: 0.58 }
+      ];
+
+      blasts.forEach(({ offset, dur }) => {
+        const start = now + offset;
+        const outGain = audioCtx.createGain();
+        outGain.gain.setValueAtTime(0.001, start);
+        outGain.gain.linearRampToValueAtTime(0.45, start + 0.018);
+        outGain.gain.setValueAtTime(0.42, start + dur * 0.72);
+        outGain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(3400, start);
+        lp.Q.setValueAtTime(2.0, start);
+
+        [440, 447, 554.37, 659.25].forEach((freq) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq * 0.88, start);
+          osc.frequency.exponentialRampToValueAtTime(freq, start + 0.035);
+          osc.connect(lp);
+          osc.start(start);
+          osc.stop(start + dur + 0.02);
+        });
+
+        lp.connect(outGain);
+        outGain.connect(masterGain);
+      });
+
+      eqPulseBoost = 1.0;
+      eqPulseColor = '#fb7185';
+    }
+
+    /**
+     * --- PENGIRING AUTO-BASSLINE (Rock Bass, Funk Bass, Synthwave) ---
+     */
+    function playBassNote(style, freq, time, stepDur) {
+      if (!audioCtx || !masterGain || !freq || style === 'off') return;
+      const t = time !== undefined ? time : audioCtx.currentTime;
+
+      if (style === 'rock') {
+        const dur = stepDur * 1.75;
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        osc1.type = 'sawtooth';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, t);
+        osc2.frequency.setValueAtTime(freq * 0.5, t);
+
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(1150, t);
+        lp.frequency.exponentialRampToValueAtTime(280, t + dur);
+        lp.Q.setValueAtTime(1.5, t);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.34, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+        osc1.connect(lp);
+        osc2.connect(lp);
+        lp.connect(gain);
+        gain.connect(masterGain);
+
+        osc1.start(t);
+        osc2.start(t);
+        osc1.stop(t + dur + 0.02);
+        osc2.stop(t + dur + 0.02);
+      } else if (style === 'funk') {
+        const dur = stepDur * 1.15;
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, t);
+
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(2200, t);
+        lp.frequency.exponentialRampToValueAtTime(320, t + 0.11);
+        lp.Q.setValueAtTime(5.2, t);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.36, t + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+        osc.connect(lp);
+        lp.connect(gain);
+        gain.connect(masterGain);
+
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      } else if (style === 'synthwave') {
+        const dur = stepDur * 0.92;
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        osc1.type = 'sawtooth';
+        osc2.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(freq, t);
+        osc2.frequency.setValueAtTime(freq * 1.007, t);
+
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(1950, t);
+        lp.frequency.exponentialRampToValueAtTime(240, t + dur);
+        lp.Q.setValueAtTime(3.0, t);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.28, t + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+        osc1.connect(lp);
+        osc2.connect(lp);
+        lp.connect(gain);
+        gain.connect(masterGain);
+
+        osc1.start(t);
+        osc2.start(t);
+        osc1.stop(t + dur + 0.02);
+        osc2.stop(t + dur + 0.02);
+      }
+    }
+
+    /**
+     * Klik metronom lembut untuk panduan tempo di Mode Tantangan Ritme
+     */
+    function playMetronomeClick(time, isAccent = false) {
+      if (!audioCtx || !masterGain) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isAccent ? 1280 : 880, time);
+      gain.gain.setValueAtTime(isAccent ? 0.16 : 0.08, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(time);
+      osc.stop(time + 0.045);
+    }
+
+    /**
+     * --- PEREKAM SESI AUDIO MASTER (MediaRecorder + Auto Download) ---
+     */
+    function toggleAudioRecording() {
+      ensureAudioContext();
+      if (!mediaStreamDest || typeof MediaRecorder === 'undefined') {
+        showToast('Browser ini belum mendukung perekaman audio langsung.', 'error');
+        return;
+      }
+
+      if (!isRecordingAudio) {
+        try {
+          recordedAudioChunks = [];
+          const mimeTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+          let chosenMime = '';
+          for (const m of mimeTypes) {
+            if (MediaRecorder.isTypeSupported(m)) {
+              chosenMime = m;
+              break;
+            }
+          }
+
+          mediaRecorder = chosenMime
+            ? new MediaRecorder(mediaStreamDest.stream, { mimeType: chosenMime })
+            : new MediaRecorder(mediaStreamDest.stream);
+
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) {
+              recordedAudioChunks.push(ev.data);
+            }
+          };
+
+          mediaRecorder.onstop = () => {
+            if (!recordedAudioChunks.length) return;
+            const ext = chosenMime.includes('ogg') ? 'ogg' : 'webm';
+            const blob = new Blob(recordedAudioChunks, { type: chosenMime || 'audio/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const timestamp = new Date().toISOString().slice(11, 19).replace(/:/g, '-');
+            a.href = url;
+            a.download = `studio-drum-neon-${timestamp}.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast('Rekaman audio selesai & otomatis diunduh!', 'success');
+          };
+
+          mediaRecorder.start();
+          isRecordingAudio = true;
+          updateAudioRecordUI();
+          showToast('Merekam sesi audio... Klik lagi untuk berhenti & mengunduh.', 'info');
+        } catch (err) {
+          console.error('Gagal memulai rekaman audio:', err);
+          showToast('Gagal memulai perekaman audio.', 'error');
+        }
+      } else {
+        try {
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            mediaRecorder.stop();
+          }
+        } catch (_) {}
+        isRecordingAudio = false;
+        updateAudioRecordUI();
+      }
+    }
+
+    // =========================================================================
+    // === RENDERER ===
+    // =========================================================================
+
+    const canvas = document.getElementById('drumCanvas');
+    const canvasContainer = document.getElementById('canvasContainer');
+    const ctx = canvas.getContext('2d');
+
+    let canvasWidth = 800;
+    let canvasHeight = 420;
+    let stageRect = { x: 0, y: 0, w: 800, h: 420 };
+
+    // Status animasi realistis tiap pad (getaran membran, goyangan simbal, pedal kick)
+    const padAnimState = {};
+    DRUM_PADS.forEach((p) => {
+      padAnimState[p.id] = {
+        hitEnergy: 0,
+        shakePhase: 0,
+        wobbleAngle: 0,
+        lastHitTime: 0
+      };
+    });
+
+    // Gelombang cincin neon tipis, partikel, dan animasi stik drum kayu
+    const shockwaves = [];
+    const sparks = [];
+    const activeStickHits = [];
+    const floatingTexts = [];
+    // Equalizer panggung belakang
+    const eqBarsCount = 36;
+    const eqSmoothHeights = new Float32Array(eqBarsCount);
+    let eqPulseBoost = 0;
+    let eqPulseColor = '#22d3ee';
+    let analyserData = null;
+
+    /**
+     * Menyesuaikan ukuran Canvas dengan kontainer + dukungan layar Retina (DPR)
+     */
+    function resizeCanvas() {
+      const rect = canvasContainer.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvasWidth = Math.max(300, rect.width);
+      canvasHeight = Math.max(320, rect.height);
+
+      canvas.width = Math.floor(canvasWidth * dpr);
+      canvas.height = Math.floor(canvasHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const targetAspect = 1.82;
+      const padX = 16;
+      const padY = 18;
+      const availW = canvasWidth - padX * 2;
+      const availH = canvasHeight - padY * 2;
+
+      let w = availW;
+      let h = w / targetAspect;
+      if (h > availH) {
+        h = availH;
+        w = h * targetAspect;
+      }
+
+      stageRect = {
+        x: (canvasWidth - w) / 2,
+        y: (canvasHeight - h) / 2,
+        w,
+        h
+      };
+    }
+
+    /**
+     * Menghitung posisi piksel & radius aktual dari sebuah pad drum
+     */
+    function getPadGeometry(pad) {
+      return {
+        x: stageRect.x + pad.nx * stageRect.w,
+        y: stageRect.y + pad.ny * stageRect.h,
+        r: pad.nr * stageRect.h
+      };
+    }
+
+    /**
+     * Memicu efek visual realistis (getaran pad, goyangan simbal, stik drum kayu, glow tipis)
+     */
+    function triggerPadVisual(padId, intensity = 1) {
+      const pad = PAD_BY_ID[padId];
+      if (!pad) return;
+
+      const anim = padAnimState[padId];
+      anim.hitEnergy = Math.min(1.25, intensity);
+      anim.shakePhase = 0;
+      anim.wobbleAngle = (Math.random() > 0.5 ? 1 : -1) * 0.22 * intensity;
+      anim.lastHitTime = performance.now();
+
+      const geom = getPadGeometry(pad);
+
+      // Cincin pendar neon tipis saat dipukul
+      shockwaves.push({
+        x: geom.x,
+        y: geom.y,
+        r: geom.r * 0.92,
+        maxR: geom.r * 1.85,
+        color: pad.color,
+        alpha: 0.78,
+        lineWidth: 3.0
+      });
+
+      // Percikan cahaya panggung halus
+      const count = 6;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const speed = 1.4 + Math.random() * 2.2;
+        sparks.push({
+          x: geom.x + Math.cos(angle) * geom.r * 0.75,
+          y: geom.y + Math.sin(angle) * geom.r * 0.75,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 1.8 + Math.random() * 2,
+          color: pad.color,
+          alpha: 0.85
+        });
+      }
+
+      // Animasi Stik Drum Kayu mengetuk pad (kecuali Kick yang memakai pedal kaki)
+      if (pad.type !== 'kick') {
+        const fromLeft = pad.nx < 0.5;
+        const hitOffsetX = (Math.random() - 0.5) * geom.r * 0.28;
+        const hitOffsetY = (Math.random() - 0.5) * geom.r * 0.22;
+        activeStickHits.push({
+          targetX: geom.x + hitOffsetX,
+          targetY: geom.y + hitOffsetY,
+          fromLeft,
+          progress: 0,
+          length: Math.max(85, stageRect.h * 0.34),
+          color: pad.color
+        });
+        if (activeStickHits.length > 8) {
+          activeStickHits.shift();
+        }
+      }
+
+      eqPulseBoost = Math.min(1, eqPulseBoost + 0.48 * intensity);
+      eqPulseColor = pad.color;
+
+      const lastHitEl = document.getElementById('lastHitDisplay');
+      if (lastHitEl) {
+        lastHitEl.textContent = `${pad.name} [${pad.keyLabel}]`;
+        lastHitEl.style.opacity = '1';
+      }
+    }
+
+    /**
+     * 1) Latar Panggung Modern, Sorotan Lampu, & Equalizer Latar Belakang
+     */
+    function drawStageAndEqualizer(timeMs) {
+      const bgGrad = ctx.createRadialGradient(
+        canvasWidth * 0.5,
+        canvasHeight * 0.28,
+        30,
+        canvasWidth * 0.5,
+        canvasHeight * 0.55,
+        Math.max(canvasWidth, canvasHeight) * 0.78
+      );
+      bgGrad.addColorStop(0, '#18203a');
+      bgGrad.addColorStop(0.5, '#0c1122');
+      bgGrad.addColorStop(1, '#050711');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+      // Sorotan lampu panggung atas
+      ctx.save();
+      const leftSpot = ctx.createRadialGradient(
+        canvasWidth * 0.25, 0, 10,
+        canvasWidth * 0.32, canvasHeight * 0.45, canvasWidth * 0.45
+      );
+      leftSpot.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+      leftSpot.addColorStop(1, 'transparent');
+      ctx.fillStyle = leftSpot;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+      const rightSpot = ctx.createRadialGradient(
+        canvasWidth * 0.75, 0, 10,
+        canvasWidth * 0.68, canvasHeight * 0.45, canvasWidth * 0.45
+      );
+      rightSpot.addColorStop(0, 'rgba(244, 114, 182, 0.12)');
+      rightSpot.addColorStop(1, 'transparent');
+      ctx.fillStyle = rightSpot;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+      ctx.restore();
+
+      // Equalizer spektrum neon di latar belakang panggung
+      if (analyser) {
+        if (!analyserData || analyserData.length !== analyser.frequencyBinCount) {
+          analyserData = new Uint8Array(analyser.frequencyBinCount);
+        }
+        analyser.getByteFrequencyData(analyserData);
+      }
+
+      const barGap = 4;
+      const totalBarWidth = (canvasWidth - 40) / eqBarsCount;
+      const barWidth = Math.max(4, totalBarWidth - barGap);
+      const maxBarHeight = canvasHeight * 0.46;
+      const baseY = canvasHeight - 8;
+
+      eqPulseBoost *= 0.91;
+
+      for (let i = 0; i < eqBarsCount; i++) {
+        let freqVal = 0;
+        if (analyserData) {
+          const binIdx = Math.floor((i / eqBarsCount) * (analyserData.length * 0.75));
+          freqVal = analyserData[binIdx] / 255;
+        }
+
+        const ambient = 0.035 + 0.02 * Math.sin(timeMs * 0.003 + i * 0.45);
+        const centerWave = 1 - Math.abs((i - eqBarsCount / 2) / (eqBarsCount / 2));
+        const target = Math.min(1, Math.max(ambient, freqVal * 1.1 + eqPulseBoost * centerWave * 0.35));
+
+        eqSmoothHeights[i] += (target - eqSmoothHeights[i]) * 0.28;
+        const barH = eqSmoothHeights[i] * maxBarHeight;
+        const x = 20 + i * totalBarWidth;
+        const y = baseY - barH;
+
+        const hue = 190 + (i / eqBarsCount) * 135;
+        const grad = ctx.createLinearGradient(x, baseY, x, y);
+        grad.addColorStop(0, `hsla(${hue}, 85%, 52%, 0.06)`);
+        grad.addColorStop(0.7, `hsla(${hue}, 90%, 58%, 0.16)`);
+        grad.addColorStop(1, `hsla(${hue}, 100%, 72%, 0.34)`);
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, barWidth, barH, [3, 3, 0, 0]);
+        ctx.fill();
+      }
+    }
+
+    /**
+     * 2) Karpet Drum Bertekstur di Bawah Set Drum
+     */
+    function drawDrumRug() {
+      const rugX = stageRect.x + stageRect.w * 0.04;
+      const rugY = stageRect.y + stageRect.h * 0.09;
+      const rugW = stageRect.w * 0.92;
+      const rugH = stageRect.h * 0.86;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 8;
+
+      const rugGrad = ctx.createLinearGradient(rugX, rugY, rugX, rugY + rugH);
+      rugGrad.addColorStop(0, '#1e2230');
+      rugGrad.addColorStop(0.5, '#171a26');
+      rugGrad.addColorStop(1, '#11141f');
+
+      ctx.fillStyle = rugGrad;
+      ctx.beginPath();
+      ctx.roundRect(rugX, rugY, rugW, rugH, 16);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      // Tekstur anyaman kain karpet
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(rugX, rugY, rugW, rugH, 16);
+      ctx.clip();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+      ctx.lineWidth = 1;
+      for (let y = rugY + 6; y < rugY + rugH; y += 8) {
+        ctx.beginPath();
+        ctx.moveTo(rugX, y);
+        ctx.lineTo(rugX + rugW, y);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.02)';
+      for (let x = rugX + 10; x < rugX + rugW; x += 14) {
+        ctx.beginPath();
+        ctx.moveTo(x, rugY);
+        ctx.lineTo(x, rugY + rugH);
+        ctx.stroke();
+      }
+
+      // Garis jahitan tepi karpet studio
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.roundRect(rugX + 7, rugY + 7, rugW - 14, rugH - 14, 11);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(rugX, rugY, rugW, rugH, 16);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * Helper menggambar pipa besi krom mengkilap dengan efek silinder
+     */
+    function drawChromeTube(x1, y1, x2, y2, thickness) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.lineWidth = thickness + 2;
+      ctx.beginPath();
+      ctx.moveTo(x1 + 2, y1 + 4);
+      ctx.lineTo(x2 + 2, y2 + 4);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = thickness;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = Math.max(1.2, thickness * 0.34);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /**
+     * 3) Tiang Penyangga Krom, Lengan Boom Simbal, Stand Snare & Hi-Hat
+     */
+    function drawDrumHardware() {
+      const kick = getPadGeometry(PAD_BY_ID.kick);
+      const snare = getPadGeometry(PAD_BY_ID.snare);
+      const tomH = getPadGeometry(PAD_BY_ID.tomHigh);
+      const tomM = getPadGeometry(PAD_BY_ID.tomMid);
+      const floorT = getPadGeometry(PAD_BY_ID.tomFloor);
+      const crash = getPadGeometry(PAD_BY_ID.crash);
+      const ride = getPadGeometry(PAD_BY_ID.ride);
+      const hhC = getPadGeometry(PAD_BY_ID.hhClosed);
+      const hhO = getPadGeometry(PAD_BY_ID.hhOpen);
+
+      const tubeW = Math.max(4, stageRect.h * 0.015);
+
+      // Stand Boom Crash Cymbal
+      const crashBaseX = stageRect.x + stageRect.w * 0.11;
+      const crashBaseY = stageRect.y + stageRect.h * 0.34;
+      drawChromeTube(crashBaseX - 14, crashBaseY + 18, crashBaseX, crashBaseY, tubeW * 0.75);
+      drawChromeTube(crashBaseX + 16, crashBaseY + 14, crashBaseX, crashBaseY, tubeW * 0.75);
+      drawChromeTube(crashBaseX, crashBaseY, crash.x, crash.y, tubeW);
+
+      // Stand Boom Ride Cymbal
+      const rideBaseX = stageRect.x + stageRect.w * 0.89;
+      const rideBaseY = stageRect.y + stageRect.h * 0.38;
+      drawChromeTube(rideBaseX - 16, rideBaseY + 16, rideBaseX, rideBaseY, tubeW * 0.75);
+      drawChromeTube(rideBaseX + 14, rideBaseY + 18, rideBaseX, rideBaseY, tubeW * 0.75);
+      drawChromeTube(rideBaseX, rideBaseY, ride.x, ride.y, tubeW);
+
+      // Stand Tripod Snare Drum
+      drawChromeTube(snare.x - snare.r * 0.85, snare.y + snare.r * 0.75, snare.x, snare.y, tubeW * 0.8);
+      drawChromeTube(snare.x + snare.r * 0.75, snare.y + snare.r * 0.85, snare.x, snare.y, tubeW * 0.8);
+
+      // Kaki Floor Tom
+      [0.2, 2.2, 4.3].forEach((ang) => {
+        drawChromeTube(
+          floorT.x + Math.cos(ang) * floorT.r * 0.9,
+          floorT.y + Math.sin(ang) * floorT.r * 0.9,
+          floorT.x + Math.cos(ang) * floorT.r * 1.28,
+          floorT.y + Math.sin(ang) * floorT.r * 1.28,
+          tubeW * 0.7
+        );
+      });
+
+      // Tiang Stand Hi-Hat
+      drawChromeTube(hhO.x - 12, hhO.y - 16, hhC.x + 8, hhC.y + 22, tubeW * 0.9);
+
+      // Double Tom Mount di atas Kick Drum
+      const mountX = kick.x;
+      const mountY = kick.y - kick.r * 1.1;
+      drawChromeTube(mountX, mountY, tomH.x, tomH.y, tubeW * 1.05);
+      drawChromeTube(mountX, mountY, tomM.x, tomM.y, tubeW * 1.05);
+
+      ctx.save();
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(mountX, mountY, tubeW * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /**
+     * 4) Kick Drum 3D (Silinder Perspektif Atas-Depan) + Pedal Kaki & Beater Bergerak
+     */
+    function drawKickDrum(pad) {
+      const geom = getPadGeometry(pad);
+      const anim = padAnimState[pad.id];
+      const hit = anim.hitEnergy;
+      const kickPush = hit * 5.5;
+
+      const shellW = geom.r * 2.15;
+      const shellH = geom.r * 1.18;
+      const cx = geom.x;
+      const cy = geom.y - geom.r * 0.36 - kickPush * 0.45;
+
+      ctx.save();
+
+      if (hit > 0.02) {
+        ctx.shadowColor = pad.color;
+        ctx.shadowBlur = 18 + hit * 24;
+      }
+
+      // Bayangan lantai di bawah silinder Kick
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + shellH * 0.55, shellW * 0.58, shellH * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Badan Silinder Bass Drum
+      const shellGrad = ctx.createLinearGradient(cx - shellW / 2, cy, cx + shellW / 2, cy);
+      shellGrad.addColorStop(0, '#1e1b2e');
+      shellGrad.addColorStop(0.22, '#4c1d3d');
+      shellGrad.addColorStop(0.45, '#831843');
+      shellGrad.addColorStop(0.54, '#be185d');
+      shellGrad.addColorStop(0.76, '#4c1d3d');
+      shellGrad.addColorStop(1, '#171525');
+
+      ctx.fillStyle = shellGrad;
+      ctx.beginPath();
+      ctx.roundRect(cx - shellW / 2, cy - shellH / 2, shellW, shellH, 16);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Bass Drum Hoops
+      const hoopH = Math.max(6, shellH * 0.13);
+      const hoopGrad = ctx.createLinearGradient(cx - shellW / 2, cy, cx + shellW / 2, cy);
+      hoopGrad.addColorStop(0, '#475569');
+      hoopGrad.addColorStop(0.5, '#f1f5f9');
+      hoopGrad.addColorStop(1, '#334155');
+
+      ctx.fillStyle = hoopGrad;
+      ctx.fillRect(cx - shellW / 2 - 3, cy - shellH / 2, shellW + 6, hoopH);
+      ctx.fillRect(cx - shellW / 2 - 3, cy + shellH / 2 - hoopH, shellW + 6, hoopH);
+
+      // Baut Tension Lugs
+      const lugPositions = [-0.42, -0.22, 0, 0.22, 0.42];
+      lugPositions.forEach((ratio) => {
+        const lx = cx + shellW * ratio;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(lx - 3, cy - shellH * 0.28, 6, shellH * 0.56);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(lx - 1.5, cy - shellH * 0.22, 3, shellH * 0.44);
+      });
+
+      if (hit > 0.02) {
+        ctx.strokeStyle = pad.color;
+        ctx.globalAlpha = Math.min(0.95, hit);
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(cx - shellW / 2 - 2, cy - shellH / 2 - 1, shellW + 4, shellH + 2, 16);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // --- PEDAL KAKI LOGAM & PEMUKUL (BEATER) ---
+      const pedalW = geom.r * 0.58;
+      const pedalH = geom.r * 0.96;
+      const pedalX = cx - pedalW / 2;
+      const pedalY = cy + shellH / 2 + 4;
+
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(pedalX - 4, pedalY, pedalW + 8, pedalH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      const beaterReach = hit * (geom.r * 0.34);
+      const beaterTipY = pedalY + 8 - beaterReach;
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, pedalY + 18);
+      ctx.lineTo(cx, beaterTipY);
+      ctx.stroke();
+
+      ctx.fillStyle = hit > 0.15 ? '#fde047' : '#f8fafc';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(cx - 7, beaterTipY - 7, 14, 10, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      const pressOffset = hit * 3.5;
+      const footGrad = ctx.createLinearGradient(pedalX, pedalY, pedalX + pedalW, pedalY + pedalH);
+      footGrad.addColorStop(0, '#cbd5e1');
+      footGrad.addColorStop(0.5, '#64748b');
+      footGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = footGrad;
+      ctx.beginPath();
+      ctx.roundRect(pedalX + 3, pedalY + 14 + pressOffset, pedalW - 6, pedalH - 22, 5);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.lineWidth = 1.5;
+      for (let g = 0; g < 4; g++) {
+        const gy = pedalY + 24 + pressOffset + g * 10;
+        if (gy < pedalY + pedalH - 12) {
+          ctx.beginPath();
+          ctx.moveTo(pedalX + 8, gy);
+          ctx.lineTo(pedalX + pedalW - 8, gy);
+          ctx.stroke();
+        }
+      }
+
+      drawPadBadge(pad, cx, pedalY + pedalH - 4, geom.r);
+      ctx.restore();
+    }
+
+    /**
+     * 5) Snare & Toms (Kulit Drum Coated Ivory, Ring Besi Krom, Baut Tension Lugs)
+     */
+    function drawMembraneDrum(pad) {
+      const geom = getPadGeometry(pad);
+      const anim = padAnimState[pad.id];
+      const hit = anim.hitEnergy;
+
+      const vibX = Math.sin(anim.shakePhase) * hit * 3.2;
+      const vibY = Math.cos(anim.shakePhase * 1.25) * hit * 2.5;
+      const scale = 1 + hit * 0.055;
+
+      const cx = geom.x + vibX;
+      const cy = geom.y + vibY;
+      const r = geom.r * scale;
+
+      ctx.save();
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+      ctx.beginPath();
+      ctx.arc(cx + 3, cy + 7, r * 1.04, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (hit > 0.02) {
+        ctx.shadowColor = pad.color;
+        ctx.shadowBlur = 14 + hit * 26;
+      }
+
+      // Baut Tension Lugs
+      const lugCount = pad.id === 'snare' || pad.id === 'tomFloor' ? 8 : 6;
+      for (let i = 0; i < lugCount; i++) {
+        const angle = (Math.PI * 2 * i) / lugCount;
+        const lx = cx + Math.cos(angle) * (r * 1.03);
+        const ly = cy + Math.sin(angle) * (r * 1.03);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(lx, ly, Math.max(2.6, r * 0.068), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Permukaan Kulit Drum (Coated White/Ivory Drumhead)
+      const headGrad = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.22, r * 0.08, cx, cy, r);
+      headGrad.addColorStop(0, '#fcfbf7');
+      headGrad.addColorStop(0.55, '#ede8dc');
+      headGrad.addColorStop(0.86, '#cfc7b8');
+      headGrad.addColorStop(1, '#9e9587');
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = headGrad;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Jejak pukulan halus di tengah kulit drum
+      const wearGrad = ctx.createRadialGradient(cx, cy, 1, cx, cy, r * 0.42);
+      wearGrad.addColorStop(0, 'rgba(120, 113, 108, 0.16)');
+      wearGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = wearGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gelombang riak membran saat dipukul
+      if (hit > 0.04) {
+        ctx.strokeStyle = pad.color;
+        ctx.globalAlpha = hit * 0.45;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * (0.35 + (1 - hit) * 0.55), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Ring Besi Krom
+      const rimGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+      rimGrad.addColorStop(0, '#f8fafc');
+      rimGrad.addColorStop(0.3, '#94a3b8');
+      rimGrad.addColorStop(0.5, '#ffffff');
+      rimGrad.addColorStop(0.75, '#475569');
+      rimGrad.addColorStop(1, '#cbd5e1');
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.lineWidth = Math.max(4.5, r * 0.11);
+      ctx.strokeStyle = rimGrad;
+      ctx.stroke();
+
+      if (hit > 0.02) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 1.5, 0, Math.PI * 2);
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = pad.color;
+        ctx.globalAlpha = Math.min(0.95, hit);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      drawPadBadge(pad, cx, cy + r * 0.68, r);
+      ctx.restore();
+    }
+
+    /**
+     * 6) Simbal Metalik Emas-Perunggu (Crash, Ride, Open/Closed Hi-Hat) + Animasi Wobble
+     */
+    function drawCymbal(pad) {
+      const geom = getPadGeometry(pad);
+      const anim = padAnimState[pad.id];
+      const hit = anim.hitEnergy;
+
+      const wobble = Math.sin(anim.shakePhase * 0.9) * hit * 0.15;
+      const scaleY = 1 - Math.abs(wobble) * 0.55;
+      const tiltRot = wobble * 0.45;
+
+      const cx = geom.x;
+      const cy = geom.y;
+      const r = geom.r * (1 + hit * 0.04);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(tiltRot);
+      ctx.scale(1, scaleY);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+      ctx.beginPath();
+      ctx.arc(4, 9, r * 1.02, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (hit > 0.02) {
+        ctx.shadowColor = pad.color;
+        ctx.shadowBlur = 14 + hit * 24;
+      }
+
+      const cymGrad = ctx.createRadialGradient(-r * 0.15, -r * 0.15, r * 0.05, 0, 0, r);
+      cymGrad.addColorStop(0, '#fef3c7');
+      cymGrad.addColorStop(0.24, '#e5b94c');
+      cymGrad.addColorStop(0.68, '#b88323');
+      cymGrad.addColorStop(0.92, '#d4a33c');
+      cymGrad.addColorStop(1, '#784e12');
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = cymGrad;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Pantulan cahaya metalik
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      ctx.fillStyle = 'rgba(255, 251, 235, 0.24)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, -0.75, -0.15);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, Math.PI - 0.75, Math.PI - 0.15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Lathe Grooves
+      ctx.strokeStyle = 'rgba(92, 58, 12, 0.28)';
+      ctx.lineWidth = 0.9;
+      for (let gr = 0.34; gr < 0.95; gr += 0.11) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r * gr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Kubah Tengah (Cymbal Bell)
+      const bellR = r * 0.24;
+      const bellGrad = ctx.createRadialGradient(-bellR * 0.25, -bellR * 0.25, 1, 0, 0, bellR);
+      bellGrad.addColorStop(0, '#fffbeb');
+      bellGrad.addColorStop(0.55, '#d9a432');
+      bellGrad.addColorStop(1, '#7c5113');
+      ctx.beginPath();
+      ctx.arc(0, 0, bellR, 0, Math.PI * 2);
+      ctx.fillStyle = bellGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(120, 78, 18, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Mur Pengunci & Batang Tiang Logam
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(4, r * 0.085), 0, Math.PI * 2);
+      ctx.fill();
+
+      if (pad.type === 'hihat') {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(3.5, r * 0.065), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-1.5, -r * 0.16, 3, r * 0.16);
+      } else {
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(-r * 0.1, -2.2, r * 0.2, 4.4);
+      }
+
+      if (hit > 0.02) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = pad.color;
+        ctx.globalAlpha = Math.min(0.95, hit);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+
+      drawPadBadge(pad, cx, cy + geom.r * 0.72, geom.r);
+    }
+
+    /**
+     * Badge kecil elegan untuk nama singkat & shortcut keyboard
+     */
+    function drawPadBadge(pad, x, y, refR) {
+      const fontSize = Math.max(9, Math.min(11.5, refR * 0.21));
+      ctx.save();
+      ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+      const labelText = `${pad.shortName} · ${pad.keyLabel}`;
+      const textW = ctx.measureText(labelText).width;
+      const bw = textW + 12;
+      const bh = fontSize + 7;
+
+      ctx.fillStyle = 'rgba(9, 13, 26, 0.84)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(labelText, x, y + 0.5);
+      ctx.restore();
+    }
+
+    /**
+     * 7) Animasi Stik Drum Kayu mengetuk permukaan pad saat ditabuh
+     */
+    function drawDrumsticks() {
+      for (let i = activeStickHits.length - 1; i >= 0; i--) {
+        const s = activeStickHits[i];
+        s.progress += 0.13;
+        if (s.progress >= 1) {
+          activeStickHits.splice(i, 1);
+          continue;
+        }
+
+        const bounce = Math.sin(s.progress * Math.PI);
+        const lift = (1 - bounce) * 28;
+        const alpha = s.progress < 0.7 ? 0.96 : (1 - s.progress) / 0.3;
+
+        const baseAngle = s.fromLeft ? Math.PI * 0.78 : Math.PI * 0.22;
+        const angle = baseAngle + (s.fromLeft ? -1 : 1) * (1 - bounce) * 0.24;
+
+        const tipX = s.targetX;
+        const tipY = s.targetY - lift * 0.35;
+        const buttX = tipX + Math.cos(angle) * s.length;
+        const buttY = tipY + Math.sin(angle) * s.length + lift * 0.45;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.lineCap = 'round';
+
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(buttX + 4, buttY + 8);
+        ctx.lineTo(tipX + 3, tipY + 6);
+        ctx.stroke();
+
+        const woodGrad = ctx.createLinearGradient(buttX, buttY, tipX, tipY);
+        woodGrad.addColorStop(0, '#92400e');
+        woodGrad.addColorStop(0.55, '#d97706');
+        woodGrad.addColorStop(1, '#fde68a');
+
+        ctx.strokeStyle = woodGrad;
+        ctx.lineWidth = 5.2;
+        ctx.beginPath();
+        ctx.moveTo(buttX, buttY);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (s.progress < 0.35) {
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = (0.35 - s.progress) * 2.2;
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, 8 + s.progress * 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    /**
+     * Menggambar animasi gelombang cincin neon & partikel kilau
+     */
+    function drawEffects() {
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * 0.2 + 2;
+        sw.alpha *= 0.85;
+        sw.lineWidth *= 0.93;
+
+        if (sw.alpha < 0.03) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = sw.alpha;
+        ctx.lineWidth = Math.max(1, sw.lineWidth);
+        ctx.shadowColor = sw.color;
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vx *= 0.93;
+        sp.vy *= 0.93;
+        sp.alpha *= 0.87;
+
+        if (sp.alpha < 0.04) {
+          sparks.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = sp.alpha;
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    /**
+     * Menambahkan teks melayang ("PERFECT!", "BAGUS!", "LEWAT") di atas pad
+     */
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        alpha: 1,
+        vy: -1.15,
+        scale: 1.25
+      });
+    }
+
+    /**
+     * 8) Menggambar Cincin Target (Approach Circles) untuk Mode Tantangan Ritme
+     */
+    function drawChallengeApproachCircles() {
+      if (!challengeState.isActive || !audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const leadSec = challengeState.leadTimeSec;
+
+      for (let i = 0; i < challengeState.notes.length; i++) {
+        const note = challengeState.notes[i];
+        if (note.judged) continue;
+
+        const remaining = note.hitTime - now;
+
+        // Cek apakah nada sudah terlewat tanpa dipukul
+        if (remaining < -0.19) {
+          note.judged = true;
+          challengeState.combo = 0;
+          challengeState.misses++;
+          const missedPad = PAD_BY_ID[note.padId];
+          if (missedPad) {
+            const g = getPadGeometry(missedPad);
+            addFloatingText(g.x, g.y - g.r * 0.4, 'LEWAT', '#fb7185');
+          }
+          updateChallengeHudUI();
+          continue;
+        }
+
+        // Tampilkan approach circle jika sudah masuk jendela waktu mendekat
+        if (remaining <= leadSec) {
+          const pad = PAD_BY_ID[note.padId];
+          if (!pad) continue;
+          const geom = getPadGeometry(pad);
+          const progress = Math.max(0, Math.min(1.12, 1 - remaining / leadSec));
+          const ringRadius = Math.max(geom.r * 0.88, geom.r * (2.25 - progress * 1.25));
+          const isSweetSpot = Math.abs(remaining) <= 0.085;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(geom.x, geom.y, ringRadius, 0, Math.PI * 2);
+          ctx.strokeStyle = isSweetSpot ? '#fde047' : pad.color;
+          ctx.lineWidth = isSweetSpot ? 5 : 3.4;
+          ctx.globalAlpha = Math.min(0.95, 0.25 + progress * 0.75);
+          ctx.shadowColor = isSweetSpot ? '#fde047' : pad.color;
+          ctx.shadowBlur = isSweetSpot ? 22 : 12;
+          ctx.stroke();
+
+          // Cincin target tetap di tepi pad agar pemain tahu titik pukul presisi
+          ctx.beginPath();
+          ctx.arc(geom.x, geom.y, geom.r * 1.02, 0, Math.PI * 2);
+          ctx.strokeStyle = isSweetSpot ? '#ffffff' : pad.color;
+          ctx.lineWidth = isSweetSpot ? 3 : 1.5;
+          ctx.globalAlpha = isSweetSpot ? 0.9 : 0.4;
+          ctx.setLineDash([6, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+      }
+
+      // Cek apakah semua nada lagu tantangan sudah selesai
+      if (now > challengeState.songEndTime) {
+        finishChallenge();
+      }
+    }
+
+    /**
+     * Menggambar teks penilaian melayang di Canvas
+     */
+    function drawFloatingTexts() {
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy;
+        ft.alpha -= 0.022;
+        ft.scale += (1 - ft.scale) * 0.18;
+
+        if (ft.alpha <= 0.02) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.alpha);
+        ctx.translate(ft.x, ft.y);
+        ctx.scale(ft.scale, ft.scale);
+        ctx.font = '800 18px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+        ctx.strokeText(ft.text, 0, 0);
+        ctx.fillStyle = ft.color;
+        ctx.shadowColor = ft.color;
+        ctx.shadowBlur = 12;
+        ctx.fillText(ft.text, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    /**
+     * Render Loop Utama 60 FPS
+     */
+    function renderLoop(timeMs) {
+      drawStageAndEqualizer(timeMs);
+      drawDrumRug();
+      drawDrumHardware();
+
+      for (let i = 0; i < DRUM_PADS.length; i++) {
+        const anim = padAnimState[DRUM_PADS[i].id];
+        anim.hitEnergy *= 0.87;
+        if (anim.hitEnergy < 0.005) anim.hitEnergy = 0;
+        anim.shakePhase += 0.85;
+      }
+
+      // Urutan gambar berlapis (z-order realistis)
+      drawKickDrum(PAD_BY_ID.kick);
+      drawMembraneDrum(PAD_BY_ID.tomHigh);
+      drawMembraneDrum(PAD_BY_ID.tomMid);
+      drawMembraneDrum(PAD_BY_ID.tomFloor);
+      drawMembraneDrum(PAD_BY_ID.snare);
+
+      drawCymbal(PAD_BY_ID.hhOpen);
+      drawCymbal(PAD_BY_ID.hhClosed);
+      drawCymbal(PAD_BY_ID.crash);
+      drawCymbal(PAD_BY_ID.ride);
+
+      drawEffects();
+      drawDrumsticks();
+      drawChallengeApproachCircles();
+      drawFloatingTexts();
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================================
+    // === LOGIKA GAME ===
+    // =========================================================================
+
+    const seqState = {
+      isPlaying: false,
+      bpm: 116,
+      currentStep: 0,
+      barCount: 0,
+      nextNoteTime: 0,
+      timerId: null,
+      activePresetId: 'popRock',
+      bassStyle: 'off',
+      grid: {}
+    };
+
+    const loopState = {
+      isRecording: false,
+      events: [] // { padId, stepPos (0..16), recordedAtBar }
+    };
+
+    const challengeState = {
+      mode: 'free', // 'free' | 'challenge'
+      selectedSongId: 'latihanDasar',
+      isActive: false,
+      leadTimeSec: 1.15,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      perfects: 0,
+      goods: 0,
+      misses: 0,
+      notes: [],
+      songEndTime: 0
+    };
+
+    let toastTimer = null;
+    function showToast(message, tone = 'info') {
+      const el = document.getElementById('studioToast');
+      if (!el) return;
+      el.textContent = message;
+      const toneClasses = {
+        success: 'border-emerald-400/70 text-emerald-100',
+        error: 'border-rose-400/70 text-rose-100',
+        info: 'border-cyan-400/60 text-cyan-100'
+      };
+      el.className = `pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-slate-950/92 border text-xs sm:text-sm font-semibold shadow-xl transition-all duration-300 opacity-100 translate-y-0 ${toneClasses[tone] || toneClasses.info}`;
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    // Inisialisasi grid kosong untuk setiap track sequencer
+    SEQUENCER_TRACK_IDS.forEach((trackId) => {
+      seqState.grid[trackId] = new Array(TOTAL_STEPS).fill(0);
+    });
+
+    function getSecondsPerStep() {
+      return (60 / seqState.bpm) / 4;
+    }
+
+    /**
+     * Memicu pukulan drum (Audio + Visual sekaligus + Rekam Live Loop / Evaluasi Tantangan)
+     */
+    function triggerDrum(padId, scheduledTime, velocity = 1, isManual = true) {
+      playDrumSound(padId, scheduledTime, velocity);
+
+      if (isManual && challengeState.mode === 'challenge' && challengeState.isActive) {
+        evaluateChallengeHit(padId);
+      }
+
+      if (isManual && loopState.isRecording && seqState.isPlaying && audioCtx) {
+        const secPerStep = getSecondsPerStep();
+        const timeUntilNext = seqState.nextNoteTime - audioCtx.currentTime;
+        let exactStep = seqState.currentStep - timeUntilNext / secPerStep;
+        exactStep = ((exactStep % TOTAL_STEPS) + TOTAL_STEPS) % TOTAL_STEPS;
+
+        loopState.events.push({
+          padId,
+          stepPos: exactStep,
+          recordedAtBar: seqState.barCount
+        });
+        updateLoopUI();
+      }
+
+      if (scheduledTime === undefined || !audioCtx) {
+        triggerPadVisual(padId, velocity);
+      } else {
+        const delayMs = Math.max(0, (scheduledTime - audioCtx.currentTime) * 1000);
+        setTimeout(() => {
+          triggerPadVisual(padId, velocity);
+        }, delayMs);
+      }
+    }
+
+    /**
+     * --- EFEK DJ 3: DRUM ROLL FILL (Otomatis 1 Bar Snare & Tom mengikuti BPM) ---
+     */
+    function triggerDrumRollFill() {
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime + 0.02;
+      const stepSec = getSecondsPerStep();
+      const fillNotes = [
+        { pos: 0.0, pad: 'snare', vel: 0.72 },
+        { pos: 0.5, pad: 'snare', vel: 0.80 },
+        { pos: 1.0, pad: 'snare', vel: 0.88 },
+        { pos: 1.5, pad: 'snare', vel: 0.95 },
+        { pos: 2.0, pad: 'tomHigh', vel: 0.92 },
+        { pos: 2.5, pad: 'tomHigh', vel: 0.82 },
+        { pos: 3.0, pad: 'tomMid', vel: 0.94 },
+        { pos: 3.5, pad: 'tomMid', vel: 0.85 },
+        { pos: 4.0, pad: 'tomFloor', vel: 0.96 },
+        { pos: 4.5, pad: 'tomFloor', vel: 0.88 },
+        { pos: 5.0, pad: 'snare', vel: 0.95 },
+        { pos: 5.5, pad: 'tomFloor', vel: 0.95 },
+        { pos: 6.0, pad: 'crash', vel: 1.0 },
+        { pos: 6.0, pad: 'kick', vel: 1.0 }
+      ];
+
+      fillNotes.forEach((n) => {
+        triggerDrum(n.pad, now + n.pos * stepSec, n.vel, false);
+      });
+    }
+
+    /**
+     * Deteksi pad drum pada koordinat lokal canvas (x, y) sesuai urutan z-order teratas
+     */
+    function findPadAt(x, y) {
+      const hitOrder = [
+        'ride', 'crash', 'hhClosed', 'hhOpen',
+        'snare', 'tomFloor', 'tomMid', 'tomHigh', 'kick'
+      ];
+
+      for (let i = 0; i < hitOrder.length; i++) {
+        const pad = PAD_BY_ID[hitOrder[i]];
+        const geom = getPadGeometry(pad);
+        const dx = x - geom.x;
+        const dy = y - geom.y;
+        const hitRadius = pad.type === 'kick' ? geom.r * 1.25 : geom.r * 1.05;
+        if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+          return pad;
+        }
+      }
+      return null;
+    }
+
+    // ------------------ INTERAKSI CANVAS (MOUSE & MULTI-TOUCH) ------------------
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      ensureAudioContext();
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const pad = findPadAt(x, y);
+      if (pad) {
+        triggerDrum(pad.id, undefined, 1, true);
+      }
+    });
+
+    // ------------------ INTERAKSI KEYBOARD POLYPHONIC ------------------
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      const key = e.key.toLowerCase();
+      const padId = KEY_TO_PAD_ID[key];
+      if (padId) {
+        if (key === ' ') e.preventDefault();
+        ensureAudioContext();
+        triggerDrum(padId, undefined, 1, true);
+      }
+    });
+
+    // ------------------ PENJADWAL PRESISI 16-STEP SEQUENCER ------------------
+
+    function scheduleStep(stepIndex, time) {
+      // 1) Putar pola dari Grid 16-Step Sequencer
+      SEQUENCER_TRACK_IDS.forEach((trackId) => {
+        if (seqState.grid[trackId][stepIndex] === 1) {
+          triggerDrum(trackId, time, 0.92, false);
+        }
+      });
+
+      // 2) Putar Pengiring Bass & Synth Band Otomatis jika aktif
+      if (seqState.bassStyle !== 'off' && BASS_PATTERNS[seqState.bassStyle]) {
+        const bassPack = BASS_PATTERNS[seqState.bassStyle];
+        const barArr = seqState.barCount % 2 === 1 ? bassPack.bar1 : bassPack.bar2;
+        const freq = barArr[stepIndex];
+        if (freq > 0) {
+          playBassNote(seqState.bassStyle, freq, time, getSecondsPerStep());
+        }
+      }
+
+      // 3) Putar rekaman Live Loop (Overdubbing) yang jatuh di jendela langkah ini
+      if (loopState.events.length > 0) {
+        const secPerStep = getSecondsPerStep();
+        loopState.events.forEach((ev) => {
+          if (ev.stepPos >= stepIndex && ev.stepPos < stepIndex + 1 && ev.recordedAtBar < seqState.barCount) {
+            const offsetSec = (ev.stepPos - stepIndex) * secPerStep;
+            triggerDrum(ev.padId, time + offsetSec, 0.95, false);
+          }
+        });
+      }
+
+      // Jadwalkan pembaruan lampu indikator langkah di UI
+      const delayMs = audioCtx ? Math.max(0, (time - audioCtx.currentTime) * 1000) : 0;
+      setTimeout(() => {
+        if (seqState.isPlaying) {
+          highlightSequencerStep(stepIndex);
+        }
+      }, delayMs);
+    }
+
+    function schedulerTick() {
+      if (!audioCtx || !seqState.isPlaying) return;
+      while (seqState.nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD_SEC) {
+        scheduleStep(seqState.currentStep, seqState.nextNoteTime);
+        seqState.nextNoteTime += getSecondsPerStep();
+        seqState.currentStep = (seqState.currentStep + 1) % TOTAL_STEPS;
+        if (seqState.currentStep === 0) {
+          seqState.barCount++;
+        }
+      }
+    }
+
+    function startSequencer() {
+      ensureAudioContext();
+      if (!audioCtx) return;
+      seqState.isPlaying = true;
+      seqState.currentStep = 0;
+      seqState.barCount = 1;
+      seqState.nextNoteTime = audioCtx.currentTime + 0.04;
+      seqState.timerId = setInterval(schedulerTick, LOOKAHEAD_MS);
+      updatePlayPauseUI();
+    }
+
+    function stopSequencer() {
+      seqState.isPlaying = false;
+      loopState.isRecording = false;
+      if (seqState.timerId) {
+        clearInterval(seqState.timerId);
+        seqState.timerId = null;
+      }
+      clearStepHighlight();
+      updatePlayPauseUI();
+      updateLoopUI();
+    }
+
+    // ------------------ PEMBANGUN UI SEQUENCER & PRESET ------------------
+
+    const stepIndicatorEls = [];
+    const stepButtonMatrix = {};
+
+    function buildSequencerUI() {
+      // 1) Bangun lampu indikator langkah 1..16
+      const indicatorRow = document.getElementById('stepIndicatorRow');
+      for (let s = 0; s < TOTAL_STEPS; s++) {
+        const isBeatStart = s % 4 === 0;
+        const ind = document.createElement('div');
+        ind.className = `h-5 rounded-md flex items-center justify-center font-mono-tech text-[10px] font-bold border transition ${
+          isBeatStart
+            ? 'bg-slate-800/90 border-slate-600/80 text-cyan-300'
+            : 'bg-slate-900/70 border-slate-800 text-slate-500'
+        }`;
+        ind.textContent = s + 1;
+        indicatorRow.appendChild(ind);
+        stepIndicatorEls.push(ind);
+      }
+
+      // 2) Bangun baris instrumen
+      const rowsContainer = document.getElementById('sequencerRows');
+      SEQUENCER_TRACK_IDS.forEach((trackId) => {
+        const pad = PAD_BY_ID[trackId];
+        stepButtonMatrix[trackId] = [];
+
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-[128px_repeat(16,minmax(0,1fr))] gap-1.5 items-center px-1';
+
+        const labelBtn = document.createElement('button');
+        labelBtn.type = 'button';
+        labelBtn.className = 'flex items-center gap-2 text-left px-2 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800 transition active:scale-95';
+        labelBtn.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${pad.color}; box-shadow:0 0 8px ${pad.color};"></span>
+          <span class="text-xs font-semibold text-slate-200 truncate">${pad.shortName}</span>
+        `;
+        labelBtn.addEventListener('click', () => {
+          triggerDrum(trackId, undefined, 0.95, true);
+        });
+        row.appendChild(labelBtn);
+
+        for (let s = 0; s < TOTAL_STEPS; s++) {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.dataset.track = trackId;
+          cell.dataset.step = s;
+          cell.setAttribute('aria-label', `${pad.name} langkah ${s + 1}`);
+          cell.className = 'step-cell h-8 rounded-lg border';
+
+          cell.addEventListener('click', () => {
+            ensureAudioContext();
+            const nextVal = seqState.grid[trackId][s] === 1 ? 0 : 1;
+            seqState.grid[trackId][s] = nextVal;
+            seqState.activePresetId = null;
+            renderStepCell(cell, trackId, s, nextVal === 1);
+            updatePresetButtonsUI();
+            if (nextVal === 1 && !seqState.isPlaying) {
+              triggerDrum(trackId, undefined, 0.85, false);
+            }
+          });
+
+          renderStepCell(cell, trackId, s, false);
+          row.appendChild(cell);
+          stepButtonMatrix[trackId].push(cell);
+        }
+
+        rowsContainer.appendChild(row);
+      });
+
+      // 3) Bangun tombol Preset Irama
+      const presetContainer = document.getElementById('presetContainer');
+      BEAT_PRESETS.forEach((preset) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.preset = preset.id;
+        btn.className = 'preset-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95';
+        btn.textContent = preset.name;
+        btn.addEventListener('click', () => {
+          ensureAudioContext();
+          loadPreset(preset.id);
+        });
+        presetContainer.appendChild(btn);
+      });
+    }
+
+    function renderStepCell(cell, trackId, stepIndex, isActive) {
+      const pad = PAD_BY_ID[trackId];
+      const isAltGroup = Math.floor(stepIndex / 4) % 2 === 1;
+      if (isActive) {
+        cell.style.backgroundColor = pad.color;
+        cell.style.borderColor = '#ffffff';
+        cell.style.boxShadow = `0 0 12px ${pad.color}99`;
+      } else {
+        cell.style.backgroundColor = isAltGroup ? 'rgba(30, 41, 59, 0.78)' : 'rgba(15, 23, 42, 0.85)';
+        cell.style.borderColor = 'rgba(71, 85, 105, 0.45)';
+        cell.style.boxShadow = 'none';
+      }
+    }
+
+    function syncAllStepCellsUI() {
+      SEQUENCER_TRACK_IDS.forEach((trackId) => {
+        for (let s = 0; s < TOTAL_STEPS; s++) {
+          renderStepCell(stepButtonMatrix[trackId][s], trackId, s, seqState.grid[trackId][s] === 1);
+        }
+      });
+    }
+
+    function highlightSequencerStep(stepIndex) {
+      clearStepHighlight();
+      const ind = stepIndicatorEls[stepIndex];
+      if (ind) {
+        ind.classList.add('bg-cyan-400', 'text-slate-950', 'border-white', 'shadow-[0_0_12px_#22d3ee]');
+      }
+      SEQUENCER_TRACK_IDS.forEach((trackId) => {
+        const cell = stepButtonMatrix[trackId][stepIndex];
+        if (cell) cell.classList.add('is-current');
+      });
+    }
+
+    function clearStepHighlight() {
+      for (let s = 0; s < TOTAL_STEPS; s++) {
+        const ind = stepIndicatorEls[s];
+        if (ind) {
+          ind.classList.remove('bg-cyan-400', 'text-slate-950', 'border-white', 'shadow-[0_0_12px_#22d3ee]');
+        }
+      }
+      SEQUENCER_TRACK_IDS.forEach((trackId) => {
+        for (let s = 0; s < TOTAL_STEPS; s++) {
+          const cell = stepButtonMatrix[trackId][s];
+          if (cell) cell.classList.remove('is-current');
+        }
+      });
+    }
+
+    function loadPreset(presetId) {
+      const preset = BEAT_PRESETS.find((p) => p.id === presetId);
+      if (!preset) return;
+
+      seqState.activePresetId = preset.id;
+      seqState.bpm = preset.bpm;
+      document.getElementById('bpmSlider').value = preset.bpm;
+      document.getElementById('bpmValue').textContent = preset.bpm;
+
+      SEQUENCER_TRACK_IDS.forEach((trackId) => {
+        seqState.grid[trackId] = [...(preset.pattern[trackId] || new Array(TOTAL_STEPS).fill(0))];
+      });
+
+      syncAllStepCellsUI();
+      updatePresetButtonsUI();
+    }
+
+    function clearSequencerGrid() {
+      seqState.activePresetId = null;
+      SEQUENCER_TRACK_IDS.forEach((trackId) => {
+        seqState.grid[trackId].fill(0);
+      });
+      syncAllStepCellsUI();
+      updatePresetButtonsUI();
+    }
+
+    function updatePresetButtonsUI() {
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        const isActive = btn.dataset.preset === seqState.activePresetId;
+        if (isActive) {
+          btn.className = 'preset-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/75 shadow-[0_0_12px_rgba(232,121,249,0.28)] transition active:scale-95';
+        } else {
+          btn.className = 'preset-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-700/80 transition active:scale-95';
+        }
+      });
+    }
+
+    function updatePlayPauseUI() {
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const text = document.getElementById('playPauseText');
+      const btn = document.getElementById('playPauseBtn');
+
+      if (seqState.isPlaying) {
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        text.textContent = 'Hentikan';
+        btn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-amber-500/25 transition active:scale-95';
+      } else {
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        text.textContent = 'Putar Irama';
+        btn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-cyan-500/25 transition active:scale-95';
+      }
+    }
+
+    function updateMuteUI() {
+      const iconOn = document.getElementById('iconSoundOn');
+      const iconOff = document.getElementById('iconSoundOff');
+      const label = document.getElementById('muteLabel');
+
+      if (audioState.isMuted) {
+        iconOn.classList.add('hidden');
+        iconOff.classList.remove('hidden');
+        label.textContent = 'Suara Mati';
+      } else {
+        iconOn.classList.remove('hidden');
+        iconOff.classList.add('hidden');
+        label.textContent = 'Suara Aktif';
+      }
+    }
+
+    // ------------------ LOGIKA MODE TANTANGAN RITME (TAHAP 3) ------------------
+
+    function getBestScore(songId) {
+      try {
+        return Number(localStorage.getItem(STORAGE_KEY_BEST_PREFIX + songId) || 0);
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function saveBestScore(songId, score) {
+      try {
+        const prev = getBestScore(songId);
+        if (score > prev) {
+          localStorage.setItem(STORAGE_KEY_BEST_PREFIX + songId, String(score));
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function buildChallengeSongUI() {
+      const group = document.getElementById('challengeSongGroup');
+      if (!group) return;
+      group.innerHTML = '';
+      CHALLENGE_SONGS.forEach((song) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.song = song.id;
+        btn.className = 'ch-song-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95';
+        btn.textContent = `${song.name} (${song.bpm})`;
+        btn.addEventListener('click', () => {
+          if (challengeState.isActive) stopChallenge();
+          challengeState.selectedSongId = song.id;
+          updateChallengeHudUI();
+        });
+        group.appendChild(btn);
+      });
+    }
+
+    function updateChallengeHudUI() {
+      const hud = document.getElementById('challengeHud');
+      const modeBtn = document.getElementById('modeToggleBtn');
+      const modeLabel = document.getElementById('modeToggleLabel');
+      const modeIcon = document.getElementById('modeToggleIcon');
+      const stageBadge = document.getElementById('stageModeBadge');
+      const startBtn = document.getElementById('challengeStartBtn');
+
+      const isChallenge = challengeState.mode === 'challenge';
+      hud.classList.toggle('hidden', !isChallenge);
+
+      if (isChallenge) {
+        modeIcon.textContent = '🥁';
+        modeLabel.textContent = 'Studio Bebas';
+        modeBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 border border-cyan-200/50 text-xs font-extrabold shadow-lg transition active:scale-95';
+        stageBadge.textContent = 'Mode Tantangan Ritme · Ikuti Cincin Target!';
+      } else {
+        modeIcon.textContent = '🎮';
+        modeLabel.textContent = 'Mode Tantangan';
+        modeBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600/85 to-fuchsia-600/85 hover:from-indigo-500 hover:to-fuchsia-500 border border-fuchsia-300/40 text-xs font-bold text-white shadow-lg shadow-fuchsia-500/20 transition active:scale-95';
+        stageBadge.textContent = 'Sudut Pandang Pemain · Studio Bebas';
+      }
+
+      document.querySelectorAll('.ch-song-btn').forEach((btn) => {
+        const active = btn.dataset.song === challengeState.selectedSongId;
+        btn.className = active
+          ? 'ch-song-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-fuchsia-500/30 text-fuchsia-100 border border-fuchsia-400 transition active:scale-95'
+          : 'ch-song-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900/80 text-slate-300 hover:text-white border border-slate-700 transition active:scale-95';
+      });
+
+      if (challengeState.isActive) {
+        startBtn.textContent = '⏹ Berhenti';
+        startBtn.className = 'px-3 py-1 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold shadow-md transition active:scale-95';
+      } else {
+        startBtn.textContent = '▶ Mulai Tantangan';
+        startBtn.className = 'px-3 py-1 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 text-xs font-extrabold shadow-md transition active:scale-95';
+      }
+
+      document.getElementById('chScore').textContent = challengeState.score;
+      document.getElementById('chCombo').textContent = `${challengeState.combo}x`;
+      document.getElementById('chBest').textContent = getBestScore(challengeState.selectedSongId);
+    }
+
+    function startChallenge() {
+      ensureAudioContext();
+      if (!audioCtx) return;
+      if (seqState.isPlaying) stopSequencer();
+
+      const song = CHALLENGE_SONGS.find((s) => s.id === challengeState.selectedSongId) || CHALLENGE_SONGS[0];
+      const stepSec = (60 / song.bpm) / 4;
+      const startBase = audioCtx.currentTime + 1.35;
+
+      challengeState.isActive = true;
+      challengeState.score = 0;
+      challengeState.combo = 0;
+      challengeState.maxCombo = 0;
+      challengeState.perfects = 0;
+      challengeState.goods = 0;
+      challengeState.misses = 0;
+      challengeState.notes = [];
+
+      // Hitung mundur 4 ketukan metronom persiapan
+      for (let c = 0; c < 4; c++) {
+        const countTime = startBase - (4 - c) * stepSec * 4;
+        if (countTime > audioCtx.currentTime) {
+          playMetronomeClick(countTime, c === 0);
+        }
+      }
+
+      // Bangun jadwal nada tantangan + iringan bass & metronom
+      const bassPack = BASS_PATTERNS[song.bassStyle];
+      for (let bar = 0; bar < song.bars; bar++) {
+        const barStart = startBase + bar * TOTAL_STEPS * stepSec;
+        const barPattern = bar === song.bars - 1 ? song.endingFill : song.pattern;
+
+        // Jadwalkan target approach circles
+        barPattern.forEach(([stepIdx, padId]) => {
+          challengeState.notes.push({
+            padId,
+            hitTime: barStart + stepIdx * stepSec,
+            judged: false
+          });
+        });
+
+        // Jadwalkan metronom lembut & pengiring bass band
+        for (let s = 0; s < TOTAL_STEPS; s++) {
+          const t = barStart + s * stepSec;
+          if (s % 4 === 0) {
+            playMetronomeClick(t, s === 0);
+          }
+          if (bassPack) {
+            const arr = bar % 2 === 0 ? bassPack.bar1 : bassPack.bar2;
+            if (arr[s] > 0) {
+              playBassNote(song.bassStyle, arr[s], t, stepSec);
+            }
+          }
+        }
+      }
+
+      challengeState.songEndTime = startBase + song.bars * TOTAL_STEPS * stepSec + 0.55;
+      updateChallengeHudUI();
+      showToast(`Tantangan "${song.name}" (${song.bpm} BPM) dimulai!`, 'info');
+    }
+
+    function stopChallenge() {
+      challengeState.isActive = false;
+      challengeState.notes = [];
+      updateChallengeHudUI();
+    }
+
+    function finishChallenge() {
+      const song = CHALLENGE_SONGS.find((s) => s.id === challengeState.selectedSongId) || CHALLENGE_SONGS[0];
+      const isNewRecord = saveBestScore(song.id, challengeState.score);
+      challengeState.isActive = false;
+      updateChallengeHudUI();
+
+      const msg = isNewRecord
+        ? `🏆 REKOR BARU! Skor ${challengeState.score} (Max Combo ${challengeState.maxCombo}x)`
+        : `Selesai! Skor ${challengeState.score} · Perfect: ${challengeState.perfects}, Bagus: ${challengeState.goods}`;
+      showToast(msg, 'success');
+    }
+
+    function evaluateChallengeHit(padId) {
+      if (!audioCtx || !challengeState.isActive) return;
+      const now = audioCtx.currentTime;
+
+      let bestMatch = null;
+      let bestDiff = Infinity;
+
+      for (let i = 0; i < challengeState.notes.length; i++) {
+        const note = challengeState.notes[i];
+        if (note.judged || note.padId !== padId) continue;
+        const diff = Math.abs(note.hitTime - now);
+        if (diff <= 0.19 && diff < bestDiff) {
+          bestDiff = diff;
+          bestMatch = note;
+        }
+      }
+
+      if (!bestMatch) return;
+      bestMatch.judged = true;
+
+      const pad = PAD_BY_ID[padId];
+      const geom = getPadGeometry(pad);
+
+      if (bestDiff <= 0.085) {
+        challengeState.combo++;
+        challengeState.perfects++;
+        challengeState.score += 100 + challengeState.combo * 10;
+        addFloatingText(geom.x, geom.y - geom.r * 0.45, 'PERFECT!', '#fde047');
+      } else {
+        challengeState.combo++;
+        challengeState.goods++;
+        challengeState.score += 50 + challengeState.combo * 5;
+        addFloatingText(geom.x, geom.y - geom.r * 0.45, 'BAGUS!', '#34d399');
+      }
+
+      if (challengeState.combo > challengeState.maxCombo) {
+        challengeState.maxCombo = challengeState.combo;
+      }
+      updateChallengeHudUI();
+    }
+
+    // ------------------ SIMPAN / MUAT BEAT & UI REKAM AUDIO (TAHAP 3) ------------------
+
+    function saveCustomBeat() {
+      try {
+        const payload = {
+          bpm: seqState.bpm,
+          bassStyle: seqState.bassStyle,
+          kit: audioState.currentKit,
+          grid: seqState.grid,
+          loopEvents: loopState.events
+        };
+        localStorage.setItem(STORAGE_KEY_BEAT, JSON.stringify(payload));
+        showToast('Pola beat & setelan berhasil disimpan!', 'success');
+      } catch (err) {
+        console.error('Gagal menyimpan beat:', err);
+        showToast('Gagal menyimpan beat ke browser.', 'error');
+      }
+    }
+
+    function loadCustomBeat() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_BEAT);
+        if (!raw) {
+          showToast('Belum ada pola beat tersimpan.', 'info');
+          return;
+        }
+        const data = JSON.parse(raw);
+        if (data.bpm) {
+          seqState.bpm = Number(data.bpm);
+          document.getElementById('bpmSlider').value = seqState.bpm;
+          document.getElementById('bpmValue').textContent = seqState.bpm;
+        }
+        if (data.bassStyle) {
+          seqState.bassStyle = data.bassStyle;
+          document.getElementById('bassStyleSelect').value = data.bassStyle;
+        }
+        if (data.kit) {
+          audioState.currentKit = data.kit;
+          updateSoundKitUI();
+        }
+        if (data.grid) {
+          SEQUENCER_TRACK_IDS.forEach((trackId) => {
+            if (Array.isArray(data.grid[trackId]) && data.grid[trackId].length === TOTAL_STEPS) {
+              seqState.grid[trackId] = [...data.grid[trackId]];
+            }
+          });
+        }
+        if (Array.isArray(data.loopEvents)) {
+          loopState.events = data.loopEvents.map((e) => ({ ...e, recordedAtBar: 0 }));
+          updateLoopUI();
+        }
+        seqState.activePresetId = null;
+        syncAllStepCellsUI();
+        updatePresetButtonsUI();
+        showToast('Pola beat tersimpan berhasil dimuat!', 'success');
+      } catch (err) {
+        console.error('Gagal memuat beat:', err);
+        showToast('Data beat tersimpan tidak valid.', 'error');
+      }
+    }
+
+    function updateAudioRecordUI() {
+      const btn = document.getElementById('recordAudioBtn');
+      const dot = document.getElementById('audioRecDot');
+      const label = document.getElementById('audioRecLabel');
+      if (isRecordingAudio) {
+        btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600/80 border border-rose-300 text-xs font-extrabold text-white shadow-[0_0_15px_rgba(244,63,94,0.55)] transition active:scale-95';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-white animate-ping';
+        label.textContent = 'Stop & Unduh';
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-rose-500/20 border border-rose-500/50 text-xs font-bold text-rose-200 transition active:scale-95';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+        label.textContent = 'Rekam Audio';
+      }
+    }
+
+    // ------------------ EVENT LISTENER KONTROL PANEL ------------------
+
+    function updateSoundKitUI() {
+      document.querySelectorAll('.kit-btn').forEach((btn) => {
+        const isActive = btn.dataset.kit === audioState.currentKit;
+        if (isActive) {
+          btn.className = 'kit-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/70 shadow-[0_0_10px_rgba(34,211,238,0.25)] transition active:scale-95';
+        } else {
+          btn.className = 'kit-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white border border-transparent transition active:scale-95';
+        }
+      });
+    }
+
+    document.querySelectorAll('.kit-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ensureAudioContext();
+        audioState.currentKit = btn.dataset.kit;
+        updateSoundKitUI();
+        triggerDrum('snare', undefined, 0.85, false);
+      });
+    });
+
+    function updateLoopUI() {
+      const recBtn = document.getElementById('recordLoopBtn');
+      const recDot = document.getElementById('recordDot');
+      const recText = document.getElementById('recordLoopText');
+      const badge = document.getElementById('loopCountBadge');
+
+      if (loopState.isRecording) {
+        recBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600/35 border border-rose-400 text-xs sm:text-sm font-bold text-rose-100 shadow-[0_0_14px_rgba(244,63,94,0.45)] transition active:scale-95';
+        recDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping';
+        recText.textContent = 'Merekam...';
+      } else {
+        recBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-rose-500/25 border border-slate-600/80 text-xs sm:text-sm font-bold text-rose-300 transition active:scale-95';
+        recDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+        recText.textContent = 'Rekam Loop';
+      }
+
+      if (loopState.events.length > 0) {
+        badge.textContent = loopState.events.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('recordLoopBtn').addEventListener('click', () => {
+      ensureAudioContext();
+      if (!loopState.isRecording) {
+        if (!seqState.isPlaying) {
+          startSequencer();
+        }
+        loopState.isRecording = true;
+      } else {
+        loopState.isRecording = false;
+      }
+      updateLoopUI();
+    });
+
+    document.getElementById('clearLoopBtn').addEventListener('click', () => {
+      loopState.events = [];
+      loopState.isRecording = false;
+      updateLoopUI();
+    });
+
+    document.getElementById('btnFxRoll').addEventListener('click', () => {
+      triggerDrumRollFill();
+    });
+
+    document.getElementById('btnFxScratch').addEventListener('click', () => {
+      playVinylScratch();
+    });
+
+    document.getElementById('btnFxAirhorn').addEventListener('click', () => {
+      playAirhorn();
+    });
+
+    document.getElementById('playPauseBtn').addEventListener('click', () => {
+      if (seqState.isPlaying) {
+        stopSequencer();
+      } else {
+        startSequencer();
+      }
+    });
+
+    document.getElementById('bpmSlider').addEventListener('input', (e) => {
+      seqState.bpm = Number(e.target.value);
+      document.getElementById('bpmValue').textContent = seqState.bpm;
+    });
+
+    document.getElementById('clearGridBtn').addEventListener('click', () => {
+      clearSequencerGrid();
+    });
+
+    document.getElementById('masterVolume').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      audioState.volume = val / 100;
+      document.getElementById('volumeValue').textContent = `${val}%`;
+      if (val > 0 && audioState.isMuted) {
+        audioState.isMuted = false;
+        updateMuteUI();
+      }
+      updateMasterVolume();
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      ensureAudioContext();
+      audioState.isMuted = !audioState.isMuted;
+      updateMuteUI();
+      updateMasterVolume();
+    });
+
+    // Listener Kontrol Tahap 3
+    document.getElementById('modeToggleBtn').addEventListener('click', () => {
+      ensureAudioContext();
+      if (challengeState.mode === 'free') {
+        if (seqState.isPlaying) stopSequencer();
+        challengeState.mode = 'challenge';
+      } else {
+        if (challengeState.isActive) stopChallenge();
+        challengeState.mode = 'free';
+      }
+      updateChallengeHudUI();
+    });
+
+    document.getElementById('challengeStartBtn').addEventListener('click', () => {
+      if (challengeState.isActive) {
+        stopChallenge();
+      } else {
+        startChallenge();
+      }
+    });
+
+    document.getElementById('bassStyleSelect').addEventListener('change', (e) => {
+      ensureAudioContext();
+      seqState.bassStyle = e.target.value;
+      if (seqState.bassStyle !== 'off' && !seqState.isPlaying) {
+        // Pratinjau singkat nada bass saat dipilih
+        playBassNote(seqState.bassStyle, 82.41, undefined, 0.25);
+      }
+    });
+
+    document.getElementById('saveBeatBtn').addEventListener('click', saveCustomBeat);
+    document.getElementById('loadBeatBtn').addEventListener('click', loadCustomBeat);
+    document.getElementById('recordAudioBtn').addEventListener('click', toggleAudioRecording);
+
+    // ------------------ INISIALISASI APLIKASI ------------------
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+      buildSequencerUI();
+      buildChallengeSongUI();
+      loadPreset('popRock');
+      updateSoundKitUI();
+      updateLoopUI();
+      updateMuteUI();
+      updateChallengeHudUI();
+      updateAudioRecordUI();
+      resizeCanvas();
+      requestAnimationFrame(renderLoop);
+    };
+  </script>
+</body>
+</html>

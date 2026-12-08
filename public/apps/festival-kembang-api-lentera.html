@@ -1,0 +1,3019 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Festival Kembang Api &amp; Lentera Malam</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050816;
+      font-family: 'Inter', sans-serif;
+    }
+
+    #mainCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    input, select {
+      user-select: text;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .finale-btn {
+      box-shadow: 0 0 20px rgba(251, 146, 60, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+    .finale-btn:hover {
+      box-shadow: 0 0 28px rgba(244, 63, 94, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="bg-slate-950 text-white antialiased">
+  <!-- Kanvas Utama 2D (Langit 72% + Pantulan Danau 28%) -->
+  <canvas id="mainCanvas"></canvas>
+
+  <!-- Panel Atas: Judul, Musik, Auto-Show, Grand Finale, Kamera, Layar Bersih & Audio -->
+  <header id="topHeader" class="pointer-events-none fixed top-0 left-0 right-0 z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-3 transition-opacity duration-300 sm:px-5 sm:py-4">
+    <!-- Identitas Aplikasi -->
+    <div class="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-white/15 bg-slate-950/55 px-3.5 py-2 backdrop-blur-md shadow-lg">
+      <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 text-lg shadow-inner">
+        🎆
+      </span>
+      <div class="leading-tight">
+        <h1 class="text-xs font-extrabold tracking-wide text-white sm:text-sm">
+          Festival Kembang Api
+        </h1>
+        <p class="text-[10px] font-medium text-amber-200/80 sm:text-xs">
+          &amp; Lentera Malam
+        </p>
+      </div>
+    </div>
+
+    <!-- Tombol Aksi Kanan -->
+    <div class="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+      <!-- Tombol Musik Festival (Pentatonis Web Audio) -->
+      <button
+        id="btnMusic"
+        type="button"
+        class="flex items-center gap-1.5 rounded-2xl border border-emerald-300/35 bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-100 backdrop-blur-md transition hover:bg-emerald-500/35 active:scale-95 sm:px-3.5 sm:py-2.5 sm:text-sm"
+      >
+        <span>🎵</span>
+        <span id="musicLabel">Musik Festival</span>
+      </button>
+
+      <!-- Toggle Sinkron Ketukan (Muncul saat Musik Festival aktif) -->
+      <button
+        id="btnBeatSync"
+        type="button"
+        class="hidden flex items-center gap-1.5 rounded-2xl border border-fuchsia-300/35 bg-slate-950/60 px-3 py-2 text-xs font-bold text-fuchsia-200 backdrop-blur-md transition hover:bg-fuchsia-500/30 active:scale-95 sm:px-3.5 sm:py-2.5 sm:text-sm"
+        title="Luncurkan kembang api otomatis mengikuti ketukan musik"
+      >
+        <span>💃</span>
+        <span>Sinkron Ketukan</span>
+      </button>
+
+      <!-- Dropdown Mode Sutradara (Auto-Show 20 Detik) -->
+      <div class="relative">
+        <button
+          id="btnAutoShow"
+          type="button"
+          class="flex items-center gap-1.5 rounded-2xl border border-indigo-300/35 bg-indigo-500/25 px-3 py-2 text-xs font-bold text-indigo-100 backdrop-blur-md transition hover:bg-indigo-500/40 active:scale-95 sm:px-3.5 sm:py-2.5 sm:text-sm"
+        >
+          <span>🎬</span>
+          <span id="autoShowLabel">Auto-Show</span>
+        </button>
+
+        <!-- Menu Pilihan 3 Koreografi -->
+        <div
+          id="autoShowMenu"
+          class="hidden absolute right-0 mt-2 w-64 rounded-2xl border border-white/15 bg-slate-950/90 p-2 shadow-2xl backdrop-blur-xl"
+        >
+          <p class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Koreografi 20 Detik
+          </p>
+          <div id="autoShowList" class="mt-1 flex flex-col gap-1"></div>
+          <button
+            id="btnStopAutoShow"
+            type="button"
+            class="hidden mt-1.5 w-full rounded-xl border border-rose-400/30 bg-rose-500/20 px-3 py-2 text-left text-xs font-semibold text-rose-200 transition hover:bg-rose-500/35"
+          >
+            ⏹️ Hentikan Pertunjukan
+          </button>
+        </div>
+      </div>
+
+      <!-- Tombol Grand Finale -->
+      <button
+        id="btnFinale"
+        type="button"
+        class="finale-btn flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition-transform duration-150 hover:scale-105 active:scale-95 sm:px-4 sm:py-2.5 sm:text-sm"
+      >
+        <span>✨</span>
+        <span>Grand Finale!</span>
+      </button>
+
+      <!-- Tombol Foto PNG -->
+      <button
+        id="btnCamera"
+        type="button"
+        aria-label="Ambil Foto PNG"
+        class="flex h-9 w-9 items-center justify-center rounded-2xl border border-white/15 bg-slate-950/60 text-sm text-white backdrop-blur-md transition hover:bg-slate-800/80 active:scale-95 sm:h-11 sm:w-11 sm:text-base"
+        title="Simpan Foto PNG"
+      >
+        📷
+      </button>
+
+      <!-- Tombol Sembunyikan UI (Mode Layar Bersih) -->
+      <button
+        id="btnToggleUI"
+        type="button"
+        aria-label="Sembunyikan Antarmuka"
+        class="flex h-9 w-9 items-center justify-center rounded-2xl border border-white/15 bg-slate-950/60 text-sm text-white backdrop-blur-md transition hover:bg-slate-800/80 active:scale-95 sm:h-11 sm:w-11 sm:text-base"
+        title="Sembunyikan UI"
+      >
+        👁️
+      </button>
+
+      <!-- Tombol Mute / Unmute Audio -->
+      <button
+        id="btnMute"
+        type="button"
+        aria-label="Aktifkan atau bisukan suara"
+        class="flex h-9 w-9 items-center justify-center rounded-2xl border border-white/15 bg-slate-950/60 text-sm text-white backdrop-blur-md transition hover:bg-slate-800/80 active:scale-95 sm:h-11 sm:w-11 sm:text-base"
+        title="Suara Aktif"
+      >
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Tombol Kembalikan UI (Muncul hanya saat Mode Layar Bersih aktif) -->
+  <button
+    id="btnRestoreUI"
+    type="button"
+    aria-label="Tampilkan Antarmuka"
+    class="hidden fixed top-3 right-3 z-30 flex items-center gap-1.5 rounded-2xl border border-white/20 bg-slate-950/45 px-3 py-2 text-xs font-semibold text-white/85 backdrop-blur-md transition hover:bg-slate-900/80 sm:top-4 sm:right-5"
+    title="Tampilkan UI"
+  >
+    <span>👁️</span>
+    <span>Tampilkan UI</span>
+  </button>
+
+  <!-- Petunjuk Interaksi Awal (Hilang Otomatis Setelah Interaksi Pertama) -->
+  <div
+    id="hintBadge"
+    class="pointer-events-none fixed left-1/2 top-20 z-10 -translate-x-1/2 rounded-full border border-white/15 bg-slate-950/60 px-4 py-1.5 text-center text-[11px] font-medium text-slate-200 backdrop-blur-md transition-opacity duration-500 sm:text-xs"
+  >
+    ✨ Klik atau tarik garis di langit untuk meluncurkan kembang api, atau klik lentera yang terbang!
+  </div>
+
+  <!-- Notifikasi Status Singkat (Pengganti alert) -->
+  <div
+    id="toastBox"
+    class="pointer-events-none fixed left-1/2 top-20 z-30 -translate-x-1/2 rounded-full border border-amber-300/30 bg-amber-500/20 px-4 py-1.5 text-xs font-semibold text-amber-100 opacity-0 backdrop-blur-md transition-opacity duration-300"
+  ></div>
+
+  <!-- Modal Bengkel Racik Kembang Api Berlapis (Multi-Stage) -->
+  <div
+    id="workshopModal"
+    class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+  >
+    <div class="w-full max-w-md rounded-3xl border border-white/15 bg-slate-900/95 p-5 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400/20 text-lg">🛠️</span>
+          <div>
+            <h2 class="text-sm font-bold text-white sm:text-base">Bengkel Racik Kembang Api</h2>
+            <p class="text-[11px] text-slate-400">Gabungkan 2 lapisan ledakan (jeda 0,4 detik)</p>
+          </div>
+        </div>
+        <button
+          id="btnCloseWorkshop"
+          type="button"
+          class="flex h-8 w-8 items-center justify-center rounded-xl bg-white/5 text-slate-300 transition hover:bg-white/15 hover:text-white"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="workshopForm" class="mt-4 flex flex-col gap-3.5 text-xs">
+        <div>
+          <label for="customName" class="mb-1 block font-semibold text-slate-300">Nama Kembang Api</label>
+          <input
+            id="customName"
+            type="text"
+            maxlength="22"
+            placeholder="Misal: Galaksi Hati Emas"
+            required
+            class="w-full rounded-xl border border-white/15 bg-slate-950/80 px-3 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-amber-400/70"
+          />
+        </div>
+
+        <!-- Lapisan 1 (Luar) -->
+        <div class="rounded-2xl border border-sky-400/20 bg-sky-500/10 p-3">
+          <p class="mb-2 font-bold text-sky-200">1. Lapisan Luar (Ledakan Utama)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="outerType" class="mb-1 block text-[11px] text-slate-300">Bentuk</label>
+              <select id="outerType" class="w-full rounded-xl border border-white/15 bg-slate-950/90 px-2.5 py-2 text-xs text-white outline-none focus:border-sky-400"></select>
+            </div>
+            <div>
+              <label for="outerPalette" class="mb-1 block text-[11px] text-slate-300">Palet Warna</label>
+              <select id="outerPalette" class="w-full rounded-xl border border-white/15 bg-slate-950/90 px-2.5 py-2 text-xs text-white outline-none focus:border-sky-400"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lapisan 2 (Dalam - 0.4 detik kemudian) -->
+        <div class="rounded-2xl border border-amber-400/20 bg-amber-500/10 p-3">
+          <p class="mb-2 font-bold text-amber-200">2. Lapisan Dalam (+0,4 detik di pusat)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="innerType" class="mb-1 block text-[11px] text-slate-300">Bentuk</label>
+              <select id="innerType" class="w-full rounded-xl border border-white/15 bg-slate-950/90 px-2.5 py-2 text-xs text-white outline-none focus:border-amber-400"></select>
+            </div>
+            <div>
+              <label for="innerPalette" class="mb-1 block text-[11px] text-slate-300">Palet Warna</label>
+              <select id="innerPalette" class="w-full rounded-xl border border-white/15 bg-slate-950/90 px-2.5 py-2 text-xs text-white outline-none focus:border-amber-400"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-1 flex items-center justify-end gap-2">
+          <button
+            id="btnCancelWorkshop"
+            type="button"
+            class="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg transition hover:brightness-110 active:scale-95"
+          >
+            💾 Simpan ke Dock
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dock Bawah: Pilihan Jenis Kembang Api, Lentera, Racikan Kustom, Palet Warna & Teks Kustom -->
+  <footer id="bottomDock" class="pointer-events-none fixed bottom-0 left-0 right-0 z-20 flex justify-center px-2.5 pb-3 transition-opacity duration-300 sm:px-4 sm:pb-4">
+    <div class="pointer-events-auto flex w-full max-w-4xl flex-col gap-2 rounded-3xl border border-white/15 bg-slate-950/65 p-2.5 shadow-2xl backdrop-blur-xl sm:p-3">
+      <!-- Baris 1: Jenis Kembang Api, Kincir Api, Lentera & Racikan Kustom -->
+      <div id="fireworkTypeDock" class="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+
+      <!-- Baris 2: 5 Palet Warna -->
+      <div class="flex items-center gap-2 border-t border-white/10 pt-2">
+        <span class="hidden shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-400 sm:inline">
+          Warna:
+        </span>
+        <div id="paletteDock" class="no-scrollbar flex items-center gap-1.5 overflow-x-auto"></div>
+      </div>
+
+      <!-- Baris 3: Kembang Api Teks Kustom (Maks 12 Karakter) -->
+      <form id="textFireworkForm" class="flex items-center gap-2 border-t border-white/10 pt-2">
+        <span class="hidden shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-400 sm:inline">
+          Teks Langit:
+        </span>
+        <input
+          id="textFireworkInput"
+          type="text"
+          maxlength="12"
+          placeholder="Tulis nama / kata (maks 12, mis. HEBAT!)"
+          class="min-w-0 flex-1 rounded-xl border border-white/15 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-white placeholder-slate-400 outline-none focus:border-amber-400/70 sm:text-sm"
+        />
+        <button
+          type="submit"
+          class="shrink-0 flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md transition hover:brightness-110 active:scale-95 sm:px-3.5 sm:text-sm"
+        >
+          <span>✨</span>
+          <span>Luncurkan Teks</span>
+        </button>
+      </form>
+    </div>
+  </footer>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // === DATA & KONFIGURASI ===
+    // =========================================================================
+    const CONFIG = {
+      HORIZON_RATIO: 0.72,        // 72% Langit Malam, 28% Pantulan Danau
+      GRAVITY: 0.055,             // Gravitasi standar partikel api
+      MAX_PARTICLES: 1850,        // Batas partikel agar selalu mulus 60fps
+      DRAG_INTERVAL_MS: 85,       // Jeda peluncuran saat drag
+      DRAG_MIN_DISTANCE: 55,      // Jarak minimal drag antar roket
+      FINALE_COUNT: 12,           // Jumlah kembang api Grand Finale
+      FINALE_DURATION_MS: 4000,   // Total durasi Grand Finale (4 detik)
+      LANTERN_COUNT: 6,           // Jumlah lentera awal di langit malam
+      MAX_LANTERNS: 28,           // Batas lentera aktif agar tetap 60fps
+      CUSTOM_STORAGE_KEY: 'festival_kembang_api_custom_v2'
+    };
+
+    /**
+     * Jenis Kembang Api Parametrik + Kincir Api + Mode Lentera Terbang (Data-Driven).
+     */
+    const FIREWORK_TYPES = [
+      {
+        id: 'chrysanthemum',
+        name: 'Chrysanthemum',
+        icon: '🌸',
+        count: 95,
+        speedMin: 2.2,
+        speedMax: 6.4,
+        drag: 0.962,
+        gravityScale: 0.9,
+        decayMin: 0.011,
+        decayMax: 0.019,
+        size: 2.4,
+        pattern: 'sphere'
+      },
+      {
+        id: 'willow',
+        name: 'Willow',
+        icon: '🌿',
+        count: 88,
+        speedMin: 1.5,
+        speedMax: 5.0,
+        drag: 0.955,
+        gravityScale: 1.45,
+        decayMin: 0.0065,
+        decayMax: 0.011,
+        size: 2.1,
+        pattern: 'willow'
+      },
+      {
+        id: 'saturn',
+        name: 'Cincin Saturnus',
+        icon: '🪐',
+        count: 72,
+        coreCount: 36,
+        speedMin: 3.4,
+        speedMax: 4.8,
+        drag: 0.96,
+        gravityScale: 0.55,
+        decayMin: 0.012,
+        decayMax: 0.019,
+        size: 2.3,
+        pattern: 'saturn'
+      },
+      {
+        id: 'heart_star',
+        name: 'Hati & Bintang',
+        icon: '💖',
+        count: 84,
+        speedMin: 3.2,
+        speedMax: 4.4,
+        drag: 0.955,
+        gravityScale: 0.45,
+        decayMin: 0.011,
+        decayMax: 0.017,
+        size: 2.5,
+        pattern: 'shape'
+      },
+      {
+        id: 'crackle',
+        name: 'Crackle Pop',
+        icon: '💥',
+        count: 64,
+        speedMin: 2.0,
+        speedMax: 5.6,
+        drag: 0.955,
+        gravityScale: 0.85,
+        decayMin: 0.016,
+        decayMax: 0.024,
+        size: 2.3,
+        pattern: 'crackle'
+      },
+      {
+        id: 'fountain',
+        name: 'Air Mancur Dermaga',
+        icon: '⛲',
+        durationMs: 3600,
+        emitRate: 5,
+        drag: 0.985,
+        gravityScale: 1.65,
+        decayMin: 0.014,
+        decayMax: 0.024,
+        size: 2.3,
+        pattern: 'fountain'
+      },
+      {
+        id: 'pinwheel',
+        name: 'Kincir Api',
+        icon: '🎡',
+        durationMs: 5200,
+        drag: 0.96,
+        gravityScale: 0.55,
+        decayMin: 0.02,
+        decayMax: 0.032,
+        size: 2.2,
+        pattern: 'pinwheel'
+      },
+      {
+        id: 'lantern',
+        name: 'Lentera Terbang',
+        icon: '🏮',
+        pattern: 'lantern'
+      }
+    ];
+
+    /**
+     * 5 Palet Warna dalam format HSL agar efek cahaya neon tetap tajam dan cerah.
+     */
+    const COLOR_PALETTES = [
+      {
+        id: 'rainbow',
+        name: 'Pelangi Acak',
+        swatch: 'linear-gradient(135deg, #f43f5e, #f59e0b, #10b981, #3b82f6, #a855f7)',
+        colors: null
+      },
+      {
+        id: 'gold_red',
+        name: 'Emas & Merah',
+        swatch: 'linear-gradient(135deg, #fbbf24, #ef4444)',
+        colors: [
+          { h: 44, s: 100, l: 62 },
+          { h: 36, s: 100, l: 58 },
+          { h: 4, s: 96, l: 58 },
+          { h: 18, s: 100, l: 60 }
+        ]
+      },
+      {
+        id: 'neon_blue_purple',
+        name: 'Biru Neon & Ungu',
+        swatch: 'linear-gradient(135deg, #06b6d4, #8b5cf6)',
+        colors: [
+          { h: 192, s: 100, l: 60 },
+          { h: 215, s: 100, l: 64 },
+          { h: 268, s: 95, l: 66 },
+          { h: 295, s: 92, l: 65 }
+        ]
+      },
+      {
+        id: 'green_teal',
+        name: 'Hijau & Toska',
+        swatch: 'linear-gradient(135deg, #10b981, #14b8a6)',
+        colors: [
+          { h: 152, s: 95, l: 55 },
+          { h: 170, s: 95, l: 52 },
+          { h: 132, s: 88, l: 58 },
+          { h: 185, s: 92, l: 60 }
+        ]
+      },
+      {
+        id: 'pastel',
+        name: 'Pastel Cerah',
+        swatch: 'linear-gradient(135deg, #fda4af, #fde68a, #93c5fd)',
+        colors: [
+          { h: 345, s: 95, l: 76 },
+          { h: 48, s: 95, l: 76 },
+          { h: 205, s: 95, l: 76 },
+          { h: 278, s: 90, l: 78 },
+          { h: 158, s: 85, l: 74 }
+        ]
+      }
+    ];
+
+    /**
+     * 3 Koreografi Mode Sutradara Pertunjukan (Auto-Show berdurasi 20 detik).
+     */
+    const AUTO_SHOWS = [
+      {
+        id: 'calm_lanterns',
+        name: 'Festival Lentera Tenang',
+        icon: '🏮',
+        desc: 'Lentera hangat, willow emas & pancuran lembut',
+        durationMs: 20000,
+        events: [
+          { t: 200, action: 'lantern', x: 0.25 },
+          { t: 900, action: 'lantern', x: 0.52 },
+          { t: 1600, action: 'lantern', x: 0.75 },
+          { t: 2600, action: 'firework', type: 'willow', palette: 'gold_red', x: 0.32, y: 0.28 },
+          { t: 3800, action: 'lantern', x: 0.38 },
+          { t: 4600, action: 'lantern', x: 0.64 },
+          { t: 5400, action: 'fountain', palette: 'gold_red', x: 0.5 },
+          { t: 6600, action: 'firework', type: 'willow', palette: 'pastel', x: 0.68, y: 0.26 },
+          { t: 8200, action: 'lantern', x: 0.22 },
+          { t: 9000, action: 'lantern', x: 0.80 },
+          { t: 10200, action: 'firework', type: 'heart_star', palette: 'pastel', x: 0.5, y: 0.25 },
+          { t: 11800, action: 'lantern', x: 0.46 },
+          { t: 12800, action: 'firework', type: 'willow', palette: 'gold_red', x: 0.28, y: 0.30 },
+          { t: 13600, action: 'firework', type: 'willow', palette: 'gold_red', x: 0.72, y: 0.30 },
+          { t: 15000, action: 'fountain', palette: 'pastel', x: 0.36 },
+          { t: 15200, action: 'fountain', palette: 'pastel', x: 0.64 },
+          { t: 16400, action: 'lantern', x: 0.30 },
+          { t: 17000, action: 'lantern', x: 0.55 },
+          { t: 17800, action: 'firework', type: 'chrysanthemum', palette: 'gold_red', x: 0.5, y: 0.22 }
+        ]
+      },
+      {
+        id: 'color_symphony',
+        name: 'Simfoni Warna-Warni',
+        icon: '🌈',
+        desc: 'Koreografi ritmis lintas bentuk & palet neon',
+        durationMs: 20000,
+        events: [
+          { t: 300, action: 'firework', type: 'chrysanthemum', palette: 'neon_blue_purple', x: 0.25, y: 0.32 },
+          { t: 1200, action: 'firework', type: 'chrysanthemum', palette: 'green_teal', x: 0.75, y: 0.32 },
+          { t: 2200, action: 'firework', type: 'saturn', palette: 'rainbow', x: 0.5, y: 0.24 },
+          { t: 3500, action: 'fountain', palette: 'neon_blue_purple', x: 0.35 },
+          { t: 3700, action: 'fountain', palette: 'green_teal', x: 0.65 },
+          { t: 4800, action: 'firework', type: 'heart_star', palette: 'pastel', x: 0.35, y: 0.28 },
+          { t: 5600, action: 'firework', type: 'heart_star', palette: 'gold_red', x: 0.65, y: 0.28 },
+          { t: 7000, action: 'lantern', x: 0.42 },
+          { t: 7400, action: 'lantern', x: 0.58 },
+          { t: 8400, action: 'firework', type: 'crackle', palette: 'rainbow', x: 0.22, y: 0.30 },
+          { t: 9200, action: 'firework', type: 'crackle', palette: 'rainbow', x: 0.50, y: 0.22 },
+          { t: 10000, action: 'firework', type: 'crackle', palette: 'rainbow', x: 0.78, y: 0.30 },
+          { t: 11800, action: 'firework', type: 'saturn', palette: 'neon_blue_purple', x: 0.36, y: 0.26 },
+          { t: 12600, action: 'firework', type: 'saturn', palette: 'green_teal', x: 0.64, y: 0.26 },
+          { t: 14200, action: 'fountain', palette: 'rainbow', x: 0.5 },
+          { t: 15200, action: 'firework', type: 'willow', palette: 'pastel', x: 0.28, y: 0.25 },
+          { t: 15900, action: 'firework', type: 'willow', palette: 'neon_blue_purple', x: 0.72, y: 0.25 },
+          { t: 17000, action: 'firework', type: 'chrysanthemum', palette: 'rainbow', x: 0.5, y: 0.20 },
+          { t: 17600, action: 'firework', type: 'crackle', palette: 'gold_red', x: 0.38, y: 0.28 },
+          { t: 17900, action: 'firework', type: 'crackle', palette: 'neon_blue_purple', x: 0.62, y: 0.28 }
+        ]
+      },
+      {
+        id: 'new_year_party',
+        name: 'Pesta Tahun Baru',
+        icon: '🎉',
+        desc: 'Tempo cepat, air mancur kembar & puncak meriah',
+        durationMs: 20000,
+        events: [
+          { t: 200, action: 'fountain', palette: 'gold_red', x: 0.30 },
+          { t: 250, action: 'fountain', palette: 'gold_red', x: 0.70 },
+          { t: 700, action: 'firework', type: 'crackle', palette: 'gold_red', x: 0.5, y: 0.25 },
+          { t: 1600, action: 'firework', type: 'chrysanthemum', palette: 'rainbow', x: 0.25, y: 0.30 },
+          { t: 2100, action: 'firework', type: 'chrysanthemum', palette: 'rainbow', x: 0.75, y: 0.30 },
+          { t: 3100, action: 'firework', type: 'saturn', palette: 'gold_red', x: 0.5, y: 0.22 },
+          { t: 4300, action: 'firework', type: 'willow', palette: 'gold_red', x: 0.32, y: 0.26 },
+          { t: 4900, action: 'firework', type: 'willow', palette: 'gold_red', x: 0.68, y: 0.26 },
+          { t: 6200, action: 'firework', type: 'heart_star', palette: 'neon_blue_purple', x: 0.22, y: 0.30 },
+          { t: 6800, action: 'firework', type: 'heart_star', palette: 'pastel', x: 0.50, y: 0.24 },
+          { t: 7400, action: 'firework', type: 'heart_star', palette: 'green_teal', x: 0.78, y: 0.30 },
+          { t: 9000, action: 'fountain', palette: 'rainbow', x: 0.40 },
+          { t: 9100, action: 'fountain', palette: 'rainbow', x: 0.60 },
+          { t: 10000, action: 'firework', type: 'crackle', palette: 'neon_blue_purple', x: 0.35, y: 0.25 },
+          { t: 10800, action: 'firework', type: 'crackle', palette: 'gold_red', x: 0.65, y: 0.25 },
+          { t: 12000, action: 'firework', type: 'saturn', palette: 'rainbow', x: 0.25, y: 0.26 },
+          { t: 12600, action: 'firework', type: 'saturn', palette: 'rainbow', x: 0.75, y: 0.26 },
+          { t: 13800, action: 'lantern', x: 0.34 },
+          { t: 14100, action: 'lantern', x: 0.66 },
+          { t: 15000, action: 'fountain', palette: 'gold_red', x: 0.28 },
+          { t: 15050, action: 'fountain', palette: 'gold_red', x: 0.50 },
+          { t: 15100, action: 'fountain', palette: 'gold_red', x: 0.72 },
+          { t: 15600, action: 'firework', type: 'chrysanthemum', palette: 'gold_red', x: 0.22, y: 0.26 },
+          { t: 16100, action: 'firework', type: 'chrysanthemum', palette: 'rainbow', x: 0.50, y: 0.20 },
+          { t: 16600, action: 'firework', type: 'chrysanthemum', palette: 'neon_blue_purple', x: 0.78, y: 0.26 },
+          { t: 17400, action: 'firework', type: 'willow', palette: 'gold_red', x: 0.38, y: 0.22 },
+          { t: 17800, action: 'firework', type: 'willow', palette: 'gold_red', x: 0.62, y: 0.22 },
+          { t: 18400, action: 'firework', type: 'crackle', palette: 'rainbow', x: 0.50, y: 0.18 }
+        ]
+      }
+    ];
+
+    /**
+     * Helper memilih satu warna HSL dari palet yang aktif.
+     */
+    function pickPaletteColor(palette) {
+      if (!palette || !palette.colors) {
+        return { h: Math.floor(Math.random() * 360), s: 100, l: 64 };
+      }
+      const base = palette.colors[Math.floor(Math.random() * palette.colors.length)];
+      return {
+        h: (base.h + (Math.random() * 14 - 7) + 360) % 360,
+        s: base.s,
+        l: Math.min(82, Math.max(48, base.l + (Math.random() * 8 - 4)))
+      };
+    }
+
+    /**
+     * Helper menggambar persegi panjang bersudut bulat (kompatibel di semua browser).
+     */
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    // =========================================================================
+    // === AUDIO ===
+    // =========================================================================
+    const SoundEngine = (() => {
+      let ctx = null;
+      let noiseBuffer = null;
+      let muted = false;
+      let musicTimer = null;
+      let musicPlaying = false;
+      let musicStep = 0;
+
+      // Melodi pentatonis ceria (C5, D5, E5, G5, A5, C6) dalam 16 ketukan berulang
+      const FESTIVAL_MELODY = [
+        523.25, 659.25, 783.99, 659.25,
+        880.00, 783.99, 659.25, 587.33,
+        523.25, 587.33, 659.25, 783.99,
+        1046.50, 880.00, 783.99, 659.25
+      ];
+      const FESTIVAL_BASS = [
+        130.81, 0, 0, 0,
+        164.81, 0, 0, 0,
+        146.83, 0, 0, 0,
+        196.00, 0, 164.81, 0
+      ];
+
+      function ensureContext() {
+        if (muted) return null;
+        try {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+            const sampleRate = ctx.sampleRate;
+            const bufferSize = sampleRate * 1.5;
+            noiseBuffer = ctx.createBuffer(1, bufferSize, sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume();
+          }
+          return ctx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      /**
+       * Suara desis roket meluncur naik (pitch sweep + bandpass noise).
+       */
+      function playLaunch() {
+        const audioCtx = ensureContext();
+        if (!audioCtx || !noiseBuffer) return;
+
+        const now = audioCtx.currentTime;
+        const duration = 0.42;
+
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240 + Math.random() * 60, now);
+        osc.frequency.exponentialRampToValueAtTime(920 + Math.random() * 180, now + duration);
+        oscGain.gain.setValueAtTime(0.001, now);
+        oscGain.gain.linearRampToValueAtTime(0.045, now + 0.05);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(oscGain);
+        oscGain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1100, now);
+        filter.frequency.exponentialRampToValueAtTime(3400, now + duration);
+        filter.Q.value = 1.8;
+
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0.001, now);
+        noiseGain.gain.linearRampToValueAtTime(0.075, now + 0.06);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(audioCtx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+      }
+
+      /**
+       * Suara dentuman ledakan bass yang dalam (filtered noise + sub-bass).
+       */
+      function playExplosion(intensity = 1.0) {
+        const audioCtx = ensureContext();
+        if (!audioCtx || !noiseBuffer) return;
+
+        const now = audioCtx.currentTime;
+        const duration = 0.78;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const lowpass = audioCtx.createBiquadFilter();
+        lowpass.type = 'lowpass';
+        lowpass.frequency.setValueAtTime(620 * intensity, now);
+        lowpass.frequency.exponentialRampToValueAtTime(75, now + duration);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(Math.min(0.42, 0.34 * intensity), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(lowpass);
+        lowpass.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+
+        const bass = audioCtx.createOscillator();
+        const bassGain = audioCtx.createGain();
+        bass.type = 'triangle';
+        bass.frequency.setValueAtTime(118, now);
+        bass.frequency.exponentialRampToValueAtTime(34, now + 0.34);
+
+        bassGain.gain.setValueAtTime(Math.min(0.32, 0.25 * intensity), now);
+        bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+        bass.connect(bassGain);
+        bassGain.connect(audioCtx.destination);
+        bass.start(now);
+        bass.stop(now + 0.38);
+      }
+
+      /**
+       * Suara gemerisik percikan meletup-letup (Crackle Pop).
+       */
+      function playCrackle(bursts = 7) {
+        const audioCtx = ensureContext();
+        if (!audioCtx || !noiseBuffer) return;
+
+        const now = audioCtx.currentTime;
+        for (let i = 0; i < bursts; i++) {
+          const offset = Math.random() * 0.42;
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+
+          const highpass = audioCtx.createBiquadFilter();
+          highpass.type = 'highpass';
+          highpass.frequency.setValueAtTime(2400 + Math.random() * 1800, now + offset);
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.linearRampToValueAtTime(0.09, now + offset + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.045);
+
+          noise.connect(highpass);
+          highpass.connect(gain);
+          gain.connect(audioCtx.destination);
+          noise.start(now + offset);
+          noise.stop(now + offset + 0.05);
+        }
+      }
+
+      /**
+       * Suara desis lembut untuk Air Mancur Dermaga.
+       */
+      function playFountainSpark() {
+        const audioCtx = ensureContext();
+        if (!audioCtx || !noiseBuffer) return;
+
+        const now = audioCtx.currentTime;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const bandpass = audioCtx.createBiquadFilter();
+        bandpass.type = 'bandpass';
+        bandpass.frequency.setValueAtTime(3200 + Math.random() * 1200, now);
+        bandpass.Q.value = 2.2;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+        noise.connect(bandpass);
+        bandpass.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+        noise.stop(now + 0.15);
+      }
+
+      /**
+       * Suara lonceng hangat lembut saat melepaskan Lentera Terbang.
+       */
+      function playLanternRelease() {
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(392, now);
+        osc.frequency.exponentialRampToValueAtTime(523.25, now + 0.35);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.075, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.58);
+      }
+
+      /**
+       * Suara hembusan angin hangat & kilau saat lentera diklik agar naik lebih cepat.
+       */
+      function playLanternBoost() {
+        const audioCtx = ensureContext();
+        if (!audioCtx || !noiseBuffer) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.25);
+        oscGain.gain.setValueAtTime(0.06, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(oscGain);
+        oscGain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.32);
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(900, now);
+        bp.frequency.exponentialRampToValueAtTime(2200, now + 0.22);
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.04, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        noise.start(now);
+        noise.stop(now + 0.25);
+      }
+
+      /**
+       * Suara klik halus rana kamera saat menyimpan foto PNG.
+       */
+      function playCameraShutter() {
+        const audioCtx = ensureContext();
+        if (!audioCtx || !noiseBuffer) return;
+
+        const now = audioCtx.currentTime;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(2200, now);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        noise.connect(hp);
+        hp.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+        noise.stop(now + 0.07);
+      }
+
+      /**
+       * Suara desis berputar untuk Kincir Api Dermaga (Catherine Wheel).
+       */
+      function playPinwheelWhir(speedRatio = 0.5) {
+        const audioCtx = ensureContext();
+        if (!audioCtx || !noiseBuffer) return;
+
+        const now = audioCtx.currentTime;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        const baseFreq = 1600 + speedRatio * 2200;
+        bp.frequency.setValueAtTime(baseFreq, now);
+        bp.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.14);
+        bp.Q.value = 3.6;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.055, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+        noise.connect(bp);
+        bp.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+        noise.stop(now + 0.19);
+      }
+
+      /**
+       * Memainkan satu langkah melodi pentatonis & bass untuk Musik Festival.
+       */
+      function playMusicStep(onBeat) {
+        if (!musicPlaying) return;
+        const step = musicStep % FESTIVAL_MELODY.length;
+        const melodyFreq = FESTIVAL_MELODY[step];
+        const bassFreq = FESTIVAL_BASS[step];
+        const isBass = bassFreq > 0;
+        const isPeak = melodyFreq >= 880;
+
+        if (!muted) {
+          const audioCtx = ensureContext();
+          if (audioCtx) {
+            const now = audioCtx.currentTime;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = step % 2 === 0 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(melodyFreq, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.065, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.26);
+
+            if (isBass) {
+              const bassOsc = audioCtx.createOscillator();
+              const bassGain = audioCtx.createGain();
+              bassOsc.type = 'sine';
+              bassOsc.frequency.setValueAtTime(bassFreq, now);
+              bassOsc.frequency.exponentialRampToValueAtTime(bassFreq * 0.72, now + 0.18);
+
+              bassGain.gain.setValueAtTime(0.11, now);
+              bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+
+              bassOsc.connect(bassGain);
+              bassGain.connect(audioCtx.destination);
+              bassOsc.start(now);
+              bassOsc.stop(now + 0.23);
+            }
+          }
+        }
+
+        if (typeof onBeat === 'function' && (isBass || isPeak)) {
+          onBeat({ step, isBass, isPeak });
+        }
+
+        musicStep = (musicStep + 1) % FESTIVAL_MELODY.length;
+      }
+
+      function startMusic(onBeat) {
+        if (musicPlaying) return;
+        ensureContext();
+        musicPlaying = true;
+        musicStep = 0;
+        playMusicStep(onBeat);
+        musicTimer = setInterval(() => playMusicStep(onBeat), 250);
+      }
+
+      function stopMusic() {
+        musicPlaying = false;
+        if (musicTimer) {
+          clearInterval(musicTimer);
+          musicTimer = null;
+        }
+      }
+
+      function isMusicPlaying() {
+        return musicPlaying;
+      }
+
+      function toggleMute() {
+        muted = !muted;
+        return muted;
+      }
+
+      function isMuted() {
+        return muted;
+      }
+
+      return {
+        ensureContext,
+        playLaunch,
+        playExplosion,
+        playCrackle,
+        playFountainSpark,
+        playLanternRelease,
+        playLanternBoost,
+        playCameraShutter,
+        playPinwheelWhir,
+        startMusic,
+        stopMusic,
+        isMusicPlaying,
+        toggleMute,
+        isMuted
+      };
+    })();
+
+    // =========================================================================
+    // === RENDERER ===
+    // =========================================================================
+    const Renderer = (() => {
+      const mainCanvas = document.getElementById('mainCanvas');
+      const mainCtx = mainCanvas.getContext('2d', { alpha: false });
+
+      // Kanvas offscreen statis untuk langit malam, bulan sabit, pegunungan & dermaga
+      const bgCanvas = document.createElement('canvas');
+      const bgCtx = bgCanvas.getContext('2d');
+
+      // Kanvas offscreen khusus kembang api agar jejak cahaya (trail) mulus & bisa dipantulkan ke danau
+      const fxCanvas = document.createElement('canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+
+      let width = 0;
+      let height = 0;
+      let horizonY = 0;
+      let lakeHeight = 0;
+      let dpr = 1;
+
+      // Daftar bintang berkelip, batas dermaga & perahu kayu berlentera di danau
+      let stars = [];
+      let pierBounds = { x: 0, width: 0, y: 0 };
+      const lakeBoat = {
+        x: 0,
+        dir: 1,
+        speed: 0.24,
+        phase: 0
+      };
+
+      function resize() {
+        const nextWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+        const nextHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+        if (nextWidth <= 0 || nextHeight <= 0) return;
+
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = nextWidth;
+        height = nextHeight;
+        horizonY = Math.max(1, Math.floor(height * CONFIG.HORIZON_RATIO));
+        lakeHeight = Math.max(1, height - horizonY);
+
+        mainCanvas.width = Math.floor(width * dpr);
+        mainCanvas.height = Math.floor(height * dpr);
+        mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        bgCanvas.width = width;
+        bgCanvas.height = horizonY;
+
+        fxCanvas.width = width;
+        fxCanvas.height = horizonY;
+
+        // Hitung posisi dermaga kayu di bagian tengah cakrawala
+        const pierW = Math.min(340, Math.max(170, width * 0.34));
+        pierBounds = {
+          x: (width - pierW) / 2,
+          width: pierW,
+          y: horizonY - 6
+        };
+
+        if (lakeBoat.x <= 0 || lakeBoat.x > width) {
+          lakeBoat.x = width * 0.22;
+        }
+
+        generateStars();
+        drawStaticSkyBackground();
+      }
+
+      function generateStars() {
+        const count = Math.min(120, Math.max(60, Math.floor((width * horizonY) / 7500)));
+        stars = [];
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * (horizonY * 0.78),
+            radius: 0.6 + Math.random() * 1.4,
+            baseAlpha: 0.35 + Math.random() * 0.55,
+            speed: 0.0012 + Math.random() * 0.0025,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      /**
+       * Menggambar langit malam gradasi biru tua-ungu gelap, bulan sabit lembut,
+       * siluet pegunungan berlapis, dan dermaga kayu di cakrawala.
+       */
+      function drawStaticSkyBackground() {
+        const ctx = bgCtx;
+        ctx.clearRect(0, 0, width, horizonY);
+
+        // 1. Gradasi Langit Malam (biru tua -> ungu gelap -> biru cakrawala)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, '#040717');
+        skyGrad.addColorStop(0.45, '#0b102b');
+        skyGrad.addColorStop(0.78, '#1a1438');
+        skyGrad.addColorStop(1, '#221c44');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, horizonY);
+
+        // 2. Kabut Nebula lembut di langit atas
+        const nebula = ctx.createRadialGradient(
+          width * 0.72, horizonY * 0.24, 10,
+          width * 0.72, horizonY * 0.24, width * 0.45
+        );
+        nebula.addColorStop(0, 'rgba(99, 102, 241, 0.14)');
+        nebula.addColorStop(0.55, 'rgba(168, 85, 247, 0.06)');
+        nebula.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = nebula;
+        ctx.fillRect(0, 0, width, horizonY);
+
+        // 3. Bulan Sabit Lembut
+        const moonX = width * 0.82;
+        const moonY = Math.max(58, horizonY * 0.19);
+        const moonR = Math.min(28, Math.max(18, width * 0.028));
+
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.4, moonX, moonY, moonR * 4.2);
+        moonGlow.addColorStop(0, 'rgba(254, 243, 199, 0.28)');
+        moonGlow.addColorStop(0.45, 'rgba(253, 224, 71, 0.08)');
+        moonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR * 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bentuk sabit menggunakan offscreen kecil agar potongan tidak merusak latar
+        const moonBuf = document.createElement('canvas');
+        const mSize = Math.ceil(moonR * 3);
+        moonBuf.width = mSize;
+        moonBuf.height = mSize;
+        const mCtx = moonBuf.getContext('2d');
+        const cx = mSize / 2;
+        const cy = mSize / 2;
+
+        mCtx.fillStyle = '#fef3c7';
+        mCtx.beginPath();
+        mCtx.arc(cx, cy, moonR, 0, Math.PI * 2);
+        mCtx.fill();
+
+        mCtx.globalCompositeOperation = 'destination-out';
+        mCtx.beginPath();
+        mCtx.arc(cx + moonR * 0.42, cy - moonR * 0.18, moonR * 0.9, 0, Math.PI * 2);
+        mCtx.fill();
+
+        ctx.drawImage(moonBuf, moonX - cx, moonY - cy);
+
+        // 4. Siluet Pegunungan Lapis Belakang (Jauh)
+        ctx.fillStyle = '#11102a';
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        const backPeaks = [
+          [0, 0.86], [0.12, 0.72], [0.24, 0.82], [0.38, 0.67],
+          [0.54, 0.81], [0.69, 0.69], [0.85, 0.79], [1, 0.74]
+        ];
+        backPeaks.forEach(([px, py]) => {
+          ctx.lineTo(px * width, py * horizonY);
+        });
+        ctx.lineTo(width, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 5. Siluet Pegunungan Lapis Depan (Dekat)
+        ctx.fillStyle = '#09091c';
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        const frontPeaks = [
+          [0, 0.91], [0.08, 0.84], [0.19, 0.90], [0.31, 0.82],
+          [0.45, 0.92], [0.60, 0.85], [0.76, 0.91], [0.91, 0.82], [1, 0.89]
+        ];
+        frontPeaks.forEach(([px, py]) => {
+          ctx.lineTo(px * width, py * horizonY);
+        });
+        ctx.lineTo(width, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 6. Siluet Dermaga Kayu & Lampu Kecil di Cakrawala
+        drawWoodenPier(ctx);
+      }
+
+      function drawWoodenPier(ctx) {
+        const { x, width: pw, y } = pierBounds;
+        const deckH = 7;
+
+        // Tiang penyangga dermaga
+        ctx.fillStyle = '#050610';
+        const postCount = 6;
+        for (let i = 0; i < postCount; i++) {
+          const px = x + (pw / (postCount - 1)) * i;
+          ctx.fillRect(px - 3, y - 4, 6, 12);
+        }
+
+        // Lantai papan kayu dermaga
+        ctx.fillStyle = '#111326';
+        ctx.fillRect(x - 8, y, pw + 16, deckH);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+        ctx.fillRect(x - 8, y, pw + 16, 1.5);
+
+        // Dua lentera tiang hangat di ujung kiri & kanan dermaga
+        const lanternPositions = [x + 8, x + pw - 8];
+        lanternPositions.forEach((lx) => {
+          ctx.fillStyle = '#090b18';
+          ctx.fillRect(lx - 1.5, y - 22, 3, 22);
+
+          const glow = ctx.createRadialGradient(lx, y - 22, 1, lx, y - 22, 16);
+          glow.addColorStop(0, 'rgba(255, 226, 138, 0.95)');
+          glow.addColorStop(0.4, 'rgba(251, 146, 60, 0.45)');
+          glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lx, y - 22, 16, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(lx, y - 22, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      /**
+       * Menggambar siluet Bianglala raksasa di pesisir kiri yang berputar pelan
+       * lengkap dengan lampu kabin warna-warni (juga bisa digambar terbalik di air danau).
+       */
+      function drawFerrisWheel(ctx, timeMs, isReflection = false) {
+        const radius = Math.min(72, Math.max(38, width * 0.068));
+        const cx = Math.max(radius + 20, width * 0.14);
+        const cy = horizonY - radius * 1.18;
+        const angleOffset = timeMs * 0.00022;
+        const spokes = 12;
+
+        ctx.save();
+        if (isReflection) {
+          ctx.globalAlpha = 0.45;
+        }
+
+        // Kaki penyangga A-frame
+        ctx.strokeStyle = '#070817';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx - radius * 0.55, horizonY + 2);
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + radius * 0.55, horizonY + 2);
+        ctx.stroke();
+
+        // Lingkar luar & dalam bianglala
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Jari-jari & lampu kabin
+        for (let i = 0; i < spokes; i++) {
+          const a = angleOffset + (i / spokes) * Math.PI * 2;
+          const kx = cx + Math.cos(a) * radius;
+          const ky = cy + Math.sin(a) * radius;
+
+          ctx.strokeStyle = 'rgba(30, 41, 59, 0.8)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(kx, ky);
+          ctx.stroke();
+
+          // Kabin kecil
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(kx - 3, ky, 6, 5);
+
+          // Cahaya kabin berkilau
+          const hue = (i * 30 + timeMs * 0.02) % 360;
+          const glow = ctx.createRadialGradient(kx, ky + 2, 0.5, kx, ky + 2, 9);
+          glow.addColorStop(0, `hsla(${hue}, 100%, 75%, 0.95)`);
+          glow.addColorStop(0.5, `hsla(${hue}, 100%, 60%, 0.35)`);
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(kx, ky + 2, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Lampu pusat poros bianglala
+        const hubGlow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 12);
+        hubGlow.addColorStop(0, 'rgba(253, 224, 71, 0.95)');
+        hubGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = hubGlow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /**
+       * Menggambar satu Lentera Terbang dengan cahaya hangat.
+       */
+      function drawSkyLantern(ctx, lantern, timeMs, alphaScale = 1) {
+        const flicker = 0.88 + Math.sin(timeMs * 0.008 + lantern.phase) * 0.12;
+        const r = lantern.size;
+        const alpha = lantern.alpha * alphaScale;
+
+        ctx.save();
+        ctx.translate(lantern.x, lantern.y);
+        ctx.rotate(Math.sin(timeMs * 0.002 + lantern.phase) * 0.07);
+
+        // Aura cahaya hangat oranye-kuning
+        const glow = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 3.8);
+        glow.addColorStop(0, `rgba(255, 232, 160, ${0.55 * alpha * flicker})`);
+        glow.addColorStop(0.45, `rgba(251, 146, 60, ${0.22 * alpha * flicker})`);
+        glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 3.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Badan kertas lentera
+        const bodyGrad = ctx.createLinearGradient(0, -r, 0, r);
+        bodyGrad.addColorStop(0, `rgba(249, 115, 22, ${0.88 * alpha})`);
+        bodyGrad.addColorStop(0.55, `rgba(251, 191, 36, ${0.95 * alpha})`);
+        bodyGrad.addColorStop(1, `rgba(254, 249, 195, ${0.98 * alpha})`);
+        ctx.fillStyle = bodyGrad;
+        drawRoundedRect(ctx, -r * 0.72, -r, r * 1.44, r * 1.9, r * 0.45);
+        ctx.fill();
+
+        // Api kecil di bagian bawah lentera
+        ctx.fillStyle = `rgba(255, 255, 235, ${0.95 * alpha})`;
+        ctx.beginPath();
+        ctx.arc(0, r * 0.65, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /**
+       * Menggambar siluet perahu kayu kecil berlampir lentera yang berlayar pelan di danau.
+       */
+      function drawLakeBoat(ctx, timeMs) {
+        lakeBoat.x += lakeBoat.speed * lakeBoat.dir;
+        if (lakeBoat.x > width + 55) {
+          lakeBoat.dir = -1;
+        } else if (lakeBoat.x < -55) {
+          lakeBoat.dir = 1;
+        }
+
+        const boatY = horizonY + Math.min(54, lakeHeight * 0.34);
+        const bobY = Math.sin(timeMs * 0.0028) * 2.2;
+        const tilt = Math.cos(timeMs * 0.0022) * 0.035;
+        const bx = lakeBoat.x;
+        const by = boatY + bobY;
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(lakeBoat.dir, 1);
+        ctx.rotate(tilt);
+
+        // Pantulan cahaya lentera perahu di permukaan air
+        const reflectGrad = ctx.createRadialGradient(18, 12, 1, 18, 16, 26);
+        reflectGrad.addColorStop(0, 'rgba(253, 224, 71, 0.35)');
+        reflectGrad.addColorStop(0.5, 'rgba(251, 146, 60, 0.14)');
+        reflectGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = reflectGrad;
+        ctx.beginPath();
+        ctx.ellipse(18, 13, 24, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Riak air tipis di bawah lambung perahu
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-26, 6);
+        ctx.lineTo(28, 6);
+        ctx.stroke();
+
+        // Lambung perahu kayu
+        ctx.fillStyle = '#070917';
+        ctx.beginPath();
+        ctx.moveTo(-24, 0);
+        ctx.lineTo(24, 0);
+        ctx.quadraticCurveTo(18, 8, 12, 8);
+        ctx.lineTo(-14, 8);
+        ctx.quadraticCurveTo(-20, 8, -24, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Penumpang / pendayung siluet kecil
+        ctx.fillStyle = '#0b0e21';
+        ctx.beginPath();
+        ctx.arc(-4, -8, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-8, 0);
+        ctx.lineTo(-6, -6);
+        ctx.lineTo(-1, -6);
+        ctx.lineTo(1, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tiang lentera di haluan perahu
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.lineTo(19, -15);
+        ctx.lineTo(23, -14);
+        ctx.stroke();
+
+        // Cahaya lentera perahu
+        const lampGlow = ctx.createRadialGradient(23, -11, 1, 23, -11, 14);
+        lampGlow.addColorStop(0, 'rgba(254, 249, 195, 0.98)');
+        lampGlow.addColorStop(0.45, 'rgba(251, 191, 36, 0.45)');
+        lampGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = lampGlow;
+        ctx.beginPath();
+        ctx.arc(23, -11, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(23, -11, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /**
+       * Menggambar Kincir Api (Catherine Wheel) di tiang dermaga.
+       */
+      function drawPinwheels(ctx, pinwheels) {
+        if (!pinwheels || pinwheels.length === 0) return;
+        for (let i = 0; i < pinwheels.length; i++) {
+          const pw = pinwheels[i];
+
+          // Tiang kayu penyangga kincir
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(pw.x, horizonY);
+          ctx.lineTo(pw.x, pw.y);
+          ctx.stroke();
+
+          // Roda kincir berputar
+          ctx.save();
+          ctx.translate(pw.x, pw.y);
+          ctx.rotate(pw.angle);
+
+          ctx.strokeStyle = `hsla(${pw.hue}, 100%, 72%, 0.9)`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, pw.radius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          for (let s = 0; s < 4; s++) {
+            const a = (s * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * pw.radius, Math.sin(a) * pw.radius);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      /**
+       * Render satu frame penuh (Langit + Bintang + Bianglala + Lentera + FX + Pantulan Danau + Perahu).
+       */
+      function renderFrame(timeMs, rockets, particles, skyLanterns, flashAlpha, flashColor, pinwheels = []) {
+        // Pastikan kanvas otomatis menyesuaikan jika viewport baru muncul dari ukuran 0x0
+        const currentW = window.innerWidth || document.documentElement.clientWidth || 0;
+        const currentH = window.innerHeight || document.documentElement.clientHeight || 0;
+        if (currentW > 0 && currentH > 0 && (currentW !== width || currentH !== height)) {
+          resize();
+        }
+        if (
+          width <= 0 ||
+          height <= 0 ||
+          horizonY <= 0 ||
+          bgCanvas.width <= 0 ||
+          bgCanvas.height <= 0 ||
+          fxCanvas.width <= 0 ||
+          fxCanvas.height <= 0
+        ) {
+          return;
+        }
+
+        // --- A. Lapisan Kembang Api (Offscreen FX dengan efek jejak/trail) ---
+        fxCtx.save();
+        fxCtx.globalCompositeOperation = 'destination-out';
+        fxCtx.fillStyle = 'rgba(0, 0, 0, 0.19)';
+        fxCtx.fillRect(0, 0, width, horizonY);
+        fxCtx.restore();
+
+        // Gambar roket yang sedang meluncur naik
+        fxCtx.save();
+        fxCtx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < rockets.length; i++) {
+          const r = rockets[i];
+          fxCtx.strokeStyle = `hsla(${r.color.h}, ${r.color.s}%, 72%, 0.95)`;
+          fxCtx.lineWidth = 2.4;
+          fxCtx.beginPath();
+          fxCtx.moveTo(r.prevX, r.prevY);
+          fxCtx.lineTo(r.x, r.y);
+          fxCtx.stroke();
+
+          fxCtx.fillStyle = '#ffffff';
+          fxCtx.beginPath();
+          fxCtx.arc(r.x, r.y, 2.3, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+
+        // Gambar seluruh partikel kembang api dengan additive blending (neon terang)
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (p.alpha <= 0.01) continue;
+
+          let drawAlpha = p.alpha;
+          if (p.flicker) {
+            drawAlpha *= Math.random() > 0.35 ? 1 : 0.2;
+          }
+
+          // Jejak garis tipis partikel
+          fxCtx.strokeStyle = `hsla(${p.color.h}, ${p.color.s}%, ${p.color.l}%, ${drawAlpha * 0.85})`;
+          fxCtx.lineWidth = p.size;
+          fxCtx.lineCap = 'round';
+          fxCtx.beginPath();
+          fxCtx.moveTo(p.prevX, p.prevY);
+          fxCtx.lineTo(p.x, p.y);
+          fxCtx.stroke();
+
+          // Titik inti bercahaya putih-neon
+          fxCtx.fillStyle = `hsla(${p.color.h}, 100%, 88%, ${drawAlpha})`;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.size * 0.58, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.restore();
+
+        // --- B. Komposisi Langit Utama (72% bagian atas) ---
+        mainCtx.drawImage(bgCanvas, 0, 0);
+
+        // Kilat lembut atmosfer saat ledakan besar terjadi
+        if (flashAlpha > 0.005) {
+          mainCtx.fillStyle = `hsla(${flashColor.h}, 90%, 60%, ${flashAlpha})`;
+          mainCtx.fillRect(0, 0, width, horizonY);
+        }
+
+        // Bintang berkelip halus
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = s.baseAlpha * (0.55 + 0.45 * Math.sin(timeMs * s.speed + s.phase));
+          mainCtx.fillStyle = `rgba(241, 245, 249, ${twinkle})`;
+          mainCtx.beginPath();
+          mainCtx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          mainCtx.fill();
+        }
+
+        // Bianglala pesisir yang berputar pelan
+        drawFerrisWheel(mainCtx, timeMs, false);
+
+        // Lentera Terbang melayang di langit malam
+        for (let i = 0; i < skyLanterns.length; i++) {
+          drawSkyLantern(mainCtx, skyLanterns[i], timeMs, 1);
+        }
+
+        // Kincir Api di dermaga
+        drawPinwheels(mainCtx, pinwheels);
+
+        // Tempelkan lapisan kembang api (FX) di atas langit
+        mainCtx.save();
+        mainCtx.globalCompositeOperation = 'lighter';
+        mainCtx.drawImage(fxCanvas, 0, 0);
+        mainCtx.restore();
+
+        // --- C. Pantulan Danau Real-Time (28% bagian bawah) ---
+        renderLakeReflection(mainCtx, skyLanterns, timeMs, flashAlpha, flashColor);
+
+        // Perahu kayu berlentera yang berlayar di permukaan danau
+        drawLakeBoat(mainCtx, timeMs);
+      }
+
+      /**
+       * Merender permukaan air danau tenang yang memantulkan langit, bianglala,
+       * lentera, dan ledakan kembang api secara vertikal dengan efek riak gelombang tipis.
+       */
+      function renderLakeReflection(ctx, skyLanterns, timeMs, flashAlpha, flashColor) {
+        if (
+          lakeHeight <= 0 ||
+          bgCanvas.width <= 0 ||
+          bgCanvas.height <= 0 ||
+          fxCanvas.width <= 0 ||
+          fxCanvas.height <= 0
+        ) {
+          return;
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, horizonY, width, lakeHeight);
+        ctx.clip();
+
+        // Warna dasar air danau malam
+        const waterGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+        waterGrad.addColorStop(0, '#090d24');
+        waterGrad.addColorStop(0.5, '#060919');
+        waterGrad.addColorStop(1, '#03050f');
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, horizonY, width, lakeHeight);
+
+        // Pantulan statis latar langit + bianglala (dibalik vertikal)
+        ctx.save();
+        ctx.translate(0, horizonY * 2);
+        ctx.scale(1, -1);
+        ctx.globalAlpha = 0.36;
+        ctx.drawImage(bgCanvas, 0, 0);
+        drawFerrisWheel(ctx, timeMs, true);
+
+        // Pantulan lentera terbang di permukaan danau
+        for (let i = 0; i < skyLanterns.length; i++) {
+          const l = skyLanterns[i];
+          if (l.y > horizonY - lakeHeight * 1.15) {
+            drawSkyLantern(ctx, l, timeMs, 0.55);
+          }
+        }
+        ctx.restore();
+
+        // Pantulan real-time cahaya kembang api dengan irisan riak gelombang horizontal
+        const strips = 24;
+        const stripH = Math.ceil(lakeHeight / strips);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < strips; i++) {
+          const ratio = i / strips;
+          const destY = horizonY + i * stripH;
+          const srcY = Math.max(0, horizonY - (i + 1) * stripH * 1.45);
+          const srcH = Math.min(horizonY - srcY, stripH * 1.45);
+          if (srcH <= 0) continue;
+
+          const waveOffset = Math.sin(timeMs * 0.0045 + i * 0.65) * (1.8 + ratio * 5.2);
+          ctx.globalAlpha = Math.max(0.08, 0.58 * (1 - ratio * 0.72));
+
+          ctx.save();
+          ctx.translate(waveOffset, destY + stripH);
+          ctx.scale(1, -1);
+          ctx.drawImage(
+            fxCanvas,
+            0, srcY, width, srcH,
+            0, 0, width, stripH + 1
+          );
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Kilau pantulan ledakan besar di permukaan air
+        if (flashAlpha > 0.005) {
+          ctx.fillStyle = `hsla(${flashColor.h}, 90%, 58%, ${flashAlpha * 0.55})`;
+          ctx.fillRect(0, horizonY, width, lakeHeight);
+        }
+
+        // Garis tipis riak gelombang lembut di permukaan air
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.08)';
+        ctx.lineWidth = 1;
+        for (let r = 0; r < 10; r++) {
+          const ry = horizonY + 8 + r * (lakeHeight / 10);
+          const shift = Math.sin(timeMs * 0.0018 + r * 1.3) * 24;
+          const lineW = 55 + (r % 3) * 40;
+          const startX = ((r * 173 + shift) % (width + 120)) - 60;
+          ctx.beginPath();
+          ctx.moveTo(startX, ry);
+          ctx.lineTo(startX + lineW, ry);
+          ctx.stroke();
+        }
+
+        // Garis cakrawala pemisah langit & danau
+        const horizonLine = ctx.createLinearGradient(0, horizonY, 0, horizonY + 12);
+        horizonLine.addColorStop(0, 'rgba(2, 6, 23, 0.85)');
+        horizonLine.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = horizonLine;
+        ctx.fillRect(0, horizonY, width, 12);
+
+        ctx.restore();
+      }
+
+      function getDimensions() {
+        return { width, height, horizonY, lakeHeight, pierBounds };
+      }
+
+      function getMainCanvas() {
+        return mainCanvas;
+      }
+
+      return {
+        resize,
+        renderFrame,
+        getDimensions,
+        getMainCanvas
+      };
+    })();
+
+    // =========================================================================
+    // === LOGIKA GAME ===
+    // =========================================================================
+    const FireworkApp = (() => {
+      // State simulasi utama
+      const rockets = [];
+      const particles = [];
+      const fountains = [];
+      const pinwheels = [];
+      const skyLanterns = [];
+      const delayedBursts = [];
+
+      let selectedTypeId = FIREWORK_TYPES[0].id;
+      let selectedPaletteId = COLOR_PALETTES[0].id;
+      let customFireworks = [];
+
+      let flashAlpha = 0;
+      let flashColor = { h: 44, s: 100, l: 60 };
+
+      // State interaksi pointer (klik & drag)
+      let isDragging = false;
+      let lastDragTime = 0;
+      let lastDragX = 0;
+      let lastDragY = 0;
+      let hasInteracted = false;
+
+      // State Grand Finale, Auto-Show & Beat Sync
+      let finaleRunning = false;
+      let autoShowActive = false;
+      let autoShowTimers = [];
+      let beatSyncEnabled = false;
+      let uiHidden = false;
+      let toastTimer = null;
+
+      // Referensi elemen DOM
+      const mainCanvas = Renderer.getMainCanvas();
+      const topHeader = document.getElementById('topHeader');
+      const bottomDock = document.getElementById('bottomDock');
+      const btnRestoreUI = document.getElementById('btnRestoreUI');
+      const btnToggleUI = document.getElementById('btnToggleUI');
+      const btnCamera = document.getElementById('btnCamera');
+      const btnMute = document.getElementById('btnMute');
+      const btnFinale = document.getElementById('btnFinale');
+      const btnMusic = document.getElementById('btnMusic');
+      const musicLabel = document.getElementById('musicLabel');
+      const btnBeatSync = document.getElementById('btnBeatSync');
+      const btnAutoShow = document.getElementById('btnAutoShow');
+      const autoShowLabel = document.getElementById('autoShowLabel');
+      const autoShowMenu = document.getElementById('autoShowMenu');
+      const autoShowList = document.getElementById('autoShowList');
+      const btnStopAutoShow = document.getElementById('btnStopAutoShow');
+      const fireworkTypeDock = document.getElementById('fireworkTypeDock');
+      const paletteDock = document.getElementById('paletteDock');
+      const hintBadge = document.getElementById('hintBadge');
+      const toastBox = document.getElementById('toastBox');
+
+      // Elemen Modal Bengkel & Teks Kustom
+      const workshopModal = document.getElementById('workshopModal');
+      const workshopForm = document.getElementById('workshopForm');
+      const btnCloseWorkshop = document.getElementById('btnCloseWorkshop');
+      const btnCancelWorkshop = document.getElementById('btnCancelWorkshop');
+      const customNameInput = document.getElementById('customName');
+      const outerTypeSelect = document.getElementById('outerType');
+      const outerPaletteSelect = document.getElementById('outerPalette');
+      const innerTypeSelect = document.getElementById('innerType');
+      const innerPaletteSelect = document.getElementById('innerPalette');
+      const textFireworkForm = document.getElementById('textFireworkForm');
+      const textFireworkInput = document.getElementById('textFireworkInput');
+
+      // --- Utilitas UI ---
+      function showToast(message, durationMs = 2200) {
+        toastBox.textContent = message;
+        toastBox.classList.remove('opacity-0');
+        toastBox.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBox.classList.remove('opacity-100');
+          toastBox.classList.add('opacity-0');
+        }, durationMs);
+      }
+
+      function hideHint() {
+        if (hasInteracted) return;
+        hasInteracted = true;
+        hintBadge.classList.add('opacity-0');
+        setTimeout(() => {
+          hintBadge.style.display = 'none';
+        }, 500);
+      }
+
+      function getPaletteById(id) {
+        return COLOR_PALETTES.find((p) => p.id === id) || COLOR_PALETTES[0];
+      }
+
+      function getBaseTypeById(id) {
+        return FIREWORK_TYPES.find((t) => t.id === id) || FIREWORK_TYPES[0];
+      }
+
+      function getCustomById(id) {
+        return customFireworks.find((c) => c.id === id) || null;
+      }
+
+      // --- Penyimpanan Kembang Api Racikan (localStorage) ---
+      function loadCustomFireworks() {
+        try {
+          const raw = localStorage.getItem(CONFIG.CUSTOM_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              customFireworks = parsed;
+            }
+          }
+        } catch (err) {
+          customFireworks = [];
+        }
+      }
+
+      function saveCustomFireworks() {
+        try {
+          localStorage.setItem(CONFIG.CUSTOM_STORAGE_KEY, JSON.stringify(customFireworks));
+        } catch (err) {
+          // Abaikan jika penyimpanan browser dibatasi
+        }
+      }
+
+      // --- Inisialisasi Lentera Terbang ---
+      function initSkyLanterns() {
+        const { width, horizonY } = Renderer.getDimensions();
+        if (width <= 0 || horizonY <= 0) return;
+        skyLanterns.length = 0;
+        for (let i = 0; i < CONFIG.LANTERN_COUNT; i++) {
+          skyLanterns.push({
+            x: Math.random() * width,
+            y: horizonY * (0.25 + Math.random() * 0.65),
+            vx: (Math.random() - 0.5) * 0.25,
+            vy: -(0.18 + Math.random() * 0.24),
+            size: 5 + Math.random() * 4.2,
+            alpha: 0.72 + Math.random() * 0.25,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function spawnSkyLantern(x, y) {
+        const { width, horizonY } = Renderer.getDimensions();
+        if (width <= 0 || horizonY <= 0) return;
+        const safeX = Math.max(24, Math.min(width - 24, x));
+        const safeY = Math.max(40, Math.min(horizonY - 12, y));
+
+        if (skyLanterns.length >= CONFIG.MAX_LANTERNS) {
+          skyLanterns.shift();
+        }
+
+        skyLanterns.push({
+          x: safeX,
+          y: safeY,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: -(0.32 + Math.random() * 0.25),
+          size: 6.5 + Math.random() * 3.5,
+          alpha: 0.95,
+          phase: Math.random() * Math.PI * 2
+        });
+
+        SoundEngine.playLanternRelease();
+      }
+
+      /**
+       * Mengecek apakah klik mengenai lentera yang sedang terbang.
+       * Jika ya, beri dorongan angin naik + percikan cahaya hangat.
+       */
+      function tryBoostLanternAt(x, y) {
+        for (let i = skyLanterns.length - 1; i >= 0; i--) {
+          const l = skyLanterns[i];
+          const dx = x - l.x;
+          const dy = y - l.y;
+          const hitR = Math.max(22, l.size * 2.8);
+          if (dx * dx + dy * dy <= hitR * hitR) {
+            l.vy = Math.max(-2.2, l.vy - 1.15);
+            l.vx += (Math.random() - 0.5) * 0.7;
+            SoundEngine.playLanternBoost();
+
+            // Percikan cahaya hangat di sekitar lentera
+            for (let s = 0; s < 14; s++) {
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 0.8 + Math.random() * 2.2;
+              addParticle({
+                x: l.x,
+                y: l.y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd - 0.5,
+                drag: 0.94,
+                gravity: 0.02,
+                color: { h: 36 + Math.random() * 16, s: 100, l: 72 },
+                size: 1.8,
+                alpha: 1,
+                decay: 0.028 + Math.random() * 0.015,
+                flicker: true
+              });
+            }
+            return true;
+          }
+        }
+        return false;
+      }
+
+      // --- Partikel & Pola Ledakan ---
+      function addParticle(p) {
+        if (particles.length >= CONFIG.MAX_PARTICLES) {
+          particles.shift();
+        }
+        particles.push({
+          x: p.x,
+          y: p.y,
+          prevX: p.x,
+          prevY: p.y,
+          vx: p.vx,
+          vy: p.vy,
+          drag: p.drag ?? 0.96,
+          gravity: p.gravity ?? CONFIG.GRAVITY,
+          color: p.color,
+          size: p.size ?? 2.2,
+          alpha: p.alpha ?? 1,
+          decay: p.decay ?? 0.015,
+          flicker: Boolean(p.flicker),
+          crackle: Boolean(p.crackle)
+        });
+      }
+
+      function triggerFlash(color, intensity = 0.14) {
+        flashAlpha = Math.max(flashAlpha, intensity);
+        flashColor = color;
+      }
+
+      /**
+       * Meledakkan kembang api berdasarkan konfigurasi tipe & palet.
+       */
+      function explodeFirework(x, y, typeConfig, palette, scale = 1.0) {
+        const primaryColor = pickPaletteColor(palette);
+        triggerFlash(primaryColor, 0.15 * scale);
+        SoundEngine.playExplosion(scale);
+
+        const pattern = typeConfig.pattern;
+
+        if (pattern === 'sphere') {
+          // 1. Chrysanthemum: bola simetris dengan jejak panjang
+          const count = Math.floor(typeConfig.count * scale);
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.08;
+            const speed = (typeConfig.speedMin + Math.random() * (typeConfig.speedMax - typeConfig.speedMin)) * scale;
+            const col = palette.id === 'rainbow' ? pickPaletteColor(palette) : pickPaletteColor(palette);
+            addParticle({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              drag: typeConfig.drag,
+              gravity: CONFIG.GRAVITY * typeConfig.gravityScale,
+              color: col,
+              size: typeConfig.size,
+              decay: typeConfig.decayMin + Math.random() * (typeConfig.decayMax - typeConfig.decayMin)
+            });
+          }
+        } else if (pattern === 'willow') {
+          // 2. Willow: percikan emas menjuntai jatuh lambat
+          const count = Math.floor(typeConfig.count * scale);
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = (typeConfig.speedMin + Math.random() * (typeConfig.speedMax - typeConfig.speedMin)) * scale;
+            const col = palette.id === 'rainbow'
+              ? { h: 42 + Math.random() * 14, s: 100, l: 68 }
+              : pickPaletteColor(palette);
+            addParticle({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 0.6,
+              drag: typeConfig.drag,
+              gravity: CONFIG.GRAVITY * typeConfig.gravityScale,
+              color: col,
+              size: typeConfig.size,
+              decay: typeConfig.decayMin + Math.random() * (typeConfig.decayMax - typeConfig.decayMin),
+              flicker: true
+            });
+          }
+        } else if (pattern === 'saturn') {
+          // 3. Cincin Saturnus: cincin elips miring + inti di tengah
+          const tilt = (Math.random() - 0.5) * 0.7;
+          const cosT = Math.cos(tilt);
+          const sinT = Math.sin(tilt);
+          const ringColor = pickPaletteColor(palette);
+          const coreColor = pickPaletteColor(palette);
+
+          const ringCount = Math.floor(typeConfig.count * scale);
+          for (let i = 0; i < ringCount; i++) {
+            const a = (Math.PI * 2 * i) / ringCount;
+            const rx = Math.cos(a) * 5.2 * scale;
+            const ry = Math.sin(a) * 1.9 * scale;
+            addParticle({
+              x,
+              y,
+              vx: rx * cosT - ry * sinT,
+              vy: rx * sinT + ry * cosT,
+              drag: typeConfig.drag,
+              gravity: CONFIG.GRAVITY * typeConfig.gravityScale,
+              color: palette.id === 'rainbow' ? pickPaletteColor(palette) : ringColor,
+              size: typeConfig.size,
+              decay: typeConfig.decayMin + Math.random() * (typeConfig.decayMax - typeConfig.decayMin)
+            });
+          }
+
+          const coreCount = Math.floor((typeConfig.coreCount || 36) * scale);
+          for (let i = 0; i < coreCount; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const spd = (0.8 + Math.random() * 2.1) * scale;
+            addParticle({
+              x,
+              y,
+              vx: Math.cos(a) * spd,
+              vy: Math.sin(a) * spd,
+              drag: 0.95,
+              gravity: CONFIG.GRAVITY * 0.5,
+              color: coreColor,
+              size: 2.2,
+              decay: 0.015 + Math.random() * 0.008
+            });
+          }
+        } else if (pattern === 'shape') {
+          // 4. Hati & Bintang untuk anak-anak
+          const isHeart = Math.random() > 0.45;
+          const count = Math.floor(typeConfig.count * scale);
+          const shapeColor = pickPaletteColor(palette);
+
+          for (let i = 0; i < count; i++) {
+            const t = (Math.PI * 2 * i) / count;
+            let vx = 0;
+            let vy = 0;
+
+            if (isHeart) {
+              // Kurva parametrik hati klasik
+              const hx = 16 * Math.pow(Math.sin(t), 3);
+              const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+              vx = hx * 0.27 * scale;
+              vy = hy * 0.27 * scale;
+            } else {
+              // Bintang 5 sudut
+              const points = 5;
+              const step = (Math.PI * 2) / (points * 2);
+              const idx = Math.floor((t / (Math.PI * 2)) * (points * 2));
+              const localT = ((t / (Math.PI * 2)) * (points * 2)) - idx;
+              const r1 = idx % 2 === 0 ? 4.8 : 2.1;
+              const r2 = (idx + 1) % 2 === 0 ? 4.8 : 2.1;
+              const a1 = idx * step - Math.PI / 2;
+              const a2 = (idx + 1) * step - Math.PI / 2;
+              const x1 = Math.cos(a1) * r1;
+              const y1 = Math.sin(a1) * r1;
+              const x2 = Math.cos(a2) * r2;
+              const y2 = Math.sin(a2) * r2;
+              vx = (x1 + (x2 - x1) * localT) * scale;
+              vy = (y1 + (y2 - y1) * localT) * scale;
+            }
+
+            addParticle({
+              x,
+              y,
+              vx,
+              vy,
+              drag: typeConfig.drag,
+              gravity: CONFIG.GRAVITY * typeConfig.gravityScale,
+              color: palette.id === 'rainbow' ? pickPaletteColor(palette) : shapeColor,
+              size: typeConfig.size,
+              decay: typeConfig.decayMin + Math.random() * (typeConfig.decayMax - typeConfig.decayMin)
+            });
+          }
+        } else if (pattern === 'crackle') {
+          // 5. Crackle Pop: ledakan utama diikuti letupan-letupan kecil berkedip
+          const count = Math.floor(typeConfig.count * scale);
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = (typeConfig.speedMin + Math.random() * (typeConfig.speedMax - typeConfig.speedMin)) * scale;
+            addParticle({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              drag: typeConfig.drag,
+              gravity: CONFIG.GRAVITY * typeConfig.gravityScale,
+              color: pickPaletteColor(palette),
+              size: typeConfig.size,
+              decay: typeConfig.decayMin + Math.random() * (typeConfig.decayMax - typeConfig.decayMin),
+              flicker: true,
+              crackle: Math.random() > 0.45
+            });
+          }
+          setTimeout(() => SoundEngine.playCrackle(8), 260);
+        }
+      }
+
+      /**
+       * Meledakkan Kembang Api Teks Kustom menggunakan offscreen canvas pixel sampling.
+       */
+      function explodeTextFirework(x, y, text, palette) {
+        const cleanText = String(text || '').trim().toUpperCase().slice(0, 12);
+        if (!cleanText) return;
+
+        const off = document.createElement('canvas');
+        const fontSize = cleanText.length > 8 ? 52 : 66;
+        off.width = Math.max(260, cleanText.length * fontSize * 0.85);
+        off.height = fontSize * 1.7;
+        const oCtx = off.getContext('2d');
+
+        oCtx.fillStyle = '#ffffff';
+        oCtx.font = `800 ${fontSize}px Inter, sans-serif`;
+        oCtx.textAlign = 'center';
+        oCtx.textBaseline = 'middle';
+        oCtx.fillText(cleanText, off.width / 2, off.height / 2);
+
+        const imgData = oCtx.getImageData(0, 0, off.width, off.height).data;
+        const step = cleanText.length > 7 ? 4 : 3;
+        const points = [];
+
+        for (let py = 0; py < off.height; py += step) {
+          for (let px = 0; px < off.width; px += step) {
+            const alpha = imgData[(py * off.width + px) * 4 + 3];
+            if (alpha > 128) {
+              points.push({
+                dx: px - off.width / 2,
+                dy: py - off.height / 2
+              });
+            }
+          }
+        }
+
+        const primaryColor = pickPaletteColor(palette);
+        triggerFlash(primaryColor, 0.16);
+        SoundEngine.playExplosion(1.05);
+
+        // Batasi jumlah partikel agar tetap 60fps & jelas terbaca
+        const maxPts = 320;
+        const stride = Math.max(1, Math.ceil(points.length / maxPts));
+        const { width } = Renderer.getDimensions();
+        const scaleFactor = Math.min(0.085, (width * 0.72) / Math.max(1, off.width) * 0.085);
+
+        for (let i = 0; i < points.length; i += stride) {
+          const pt = points[i];
+          const col = palette.id === 'rainbow' ? pickPaletteColor(palette) : primaryColor;
+          addParticle({
+            x,
+            y,
+            vx: pt.dx * scaleFactor,
+            vy: pt.dy * scaleFactor,
+            drag: 0.925,
+            gravity: 0.008,
+            color: col,
+            size: 2.35,
+            alpha: 1,
+            decay: 0.0072 + Math.random() * 0.0035,
+            flicker: Math.random() > 0.65
+          });
+        }
+      }
+
+      /**
+       * Meluncurkan roket bercahaya dari dermaga menuju titik target.
+       */
+      function launchRocket(targetX, targetY, typeOrCustomId = selectedTypeId, paletteId = selectedPaletteId, customText = null) {
+        const { width, horizonY, pierBounds } = Renderer.getDimensions();
+        if (width <= 0 || horizonY <= 0) return;
+
+        const palette = getPaletteById(paletteId);
+        const clampedX = Math.max(30, Math.min(width - 30, targetX));
+        const clampedY = Math.max(46, Math.min(horizonY - 52, targetY));
+
+        // Titik peluncuran acak di sepanjang dermaga
+        const startX = pierBounds.x + Math.random() * pierBounds.width;
+        const startY = horizonY - 4;
+
+        const dx = clampedX - startX;
+        const dy = clampedY - startY;
+        const dist = Math.hypot(dx, dy);
+        const speed = Math.min(15.5, Math.max(9.5, dist / 28));
+        const vx = (dx / Math.max(1, dist)) * speed;
+        const vy = (dy / Math.max(1, dist)) * speed;
+
+        rockets.push({
+          x: startX,
+          y: startY,
+          prevX: startX,
+          prevY: startY,
+          targetX: clampedX,
+          targetY: clampedY,
+          vx,
+          vy,
+          typeOrCustomId,
+          paletteId,
+          customText,
+          color: pickPaletteColor(palette)
+        });
+
+        SoundEngine.playLaunch();
+      }
+
+      /**
+       * Menyalakan Air Mancur Dermaga (Fountain) selama beberapa detik.
+       */
+      function spawnFountain(x, paletteId = selectedPaletteId) {
+        const { horizonY, pierBounds } = Renderer.getDimensions();
+        const clampedX = Math.max(pierBounds.x + 12, Math.min(pierBounds.x + pierBounds.width - 12, x));
+        const cfg = getBaseTypeById('fountain');
+
+        fountains.push({
+          x: clampedX,
+          y: horizonY - 6,
+          palette: getPaletteById(paletteId),
+          endTime: performance.now() + cfg.durationMs,
+          lastSoundTime: 0
+        });
+      }
+
+      /**
+       * Memasang Kincir Api (Catherine Wheel) di tiang dermaga.
+       */
+      function spawnPinwheel(x, paletteId = selectedPaletteId) {
+        const { horizonY, pierBounds } = Renderer.getDimensions();
+        const clampedX = Math.max(pierBounds.x + 18, Math.min(pierBounds.x + pierBounds.width - 18, x));
+        const cfg = getBaseTypeById('pinwheel');
+        const palette = getPaletteById(paletteId);
+        const col = pickPaletteColor(palette);
+
+        pinwheels.push({
+          x: clampedX,
+          y: horizonY - 38,
+          radius: 16,
+          angle: 0,
+          angularVel: 0.08,
+          hue: col.h,
+          palette,
+          startTime: performance.now(),
+          endTime: performance.now() + cfg.durationMs,
+          lastSoundTime: 0
+        });
+      }
+
+      /**
+       * Menangani ledakan roket ketika mencapai target (mendukung Standar, Multi-Stage, dan Teks).
+       */
+      function detonateRocket(r) {
+        if (r.customText) {
+          explodeTextFirework(r.x, r.y, r.customText, getPaletteById(r.paletteId));
+          return;
+        }
+
+        const customCfg = getCustomById(r.typeOrCustomId);
+        if (customCfg) {
+          // Lapisan 1: Lapisan Luar
+          const outerType = getBaseTypeById(customCfg.outerType);
+          const outerPal = getPaletteById(customCfg.outerPalette);
+          explodeFirework(r.x, r.y, outerType, outerPal, 1.05);
+
+          // Lapisan 2: Lapisan Dalam menyusul 0.4 detik kemudian
+          delayedBursts.push({
+            triggerAt: performance.now() + 400,
+            x: r.x,
+            y: r.y,
+            typeConfig: getBaseTypeById(customCfg.innerType),
+            palette: getPaletteById(customCfg.innerPalette),
+            scale: 0.72
+          });
+          return;
+        }
+
+        const typeCfg = getBaseTypeById(r.typeOrCustomId);
+        explodeFirework(r.x, r.y, typeCfg, getPaletteById(r.paletteId), 1.0);
+      }
+
+      // --- Grand Finale (12 Kembang Api dalam 4 Detik) ---
+      function triggerGrandFinale() {
+        if (finaleRunning) return;
+        SoundEngine.ensureContext();
+        hideHint();
+        finaleRunning = true;
+        showToast('🎆 Grand Finale dimulai! Nikmati pesta cahaya!');
+
+        const { width, horizonY } = Renderer.getDimensions();
+        const skyTypes = ['chrysanthemum', 'willow', 'saturn', 'heart_star', 'crackle'];
+        const stepMs = CONFIG.FINALE_DURATION_MS / CONFIG.FINALE_COUNT;
+
+        // Air mancur kembar di dermaga saat pembukaan
+        spawnFountain(width * 0.42, 'gold_red');
+        spawnFountain(width * 0.58, 'rainbow');
+
+        for (let i = 0; i < CONFIG.FINALE_COUNT; i++) {
+          setTimeout(() => {
+            const typeId = skyTypes[i % skyTypes.length];
+            const palette = COLOR_PALETTES[i % COLOR_PALETTES.length];
+            const tx = width * (0.14 + Math.random() * 0.72);
+            const ty = horizonY * (0.16 + Math.random() * 0.44);
+            launchRocket(tx, ty, typeId, palette.id);
+          }, i * stepMs);
+        }
+
+        setTimeout(() => {
+          finaleRunning = false;
+        }, CONFIG.FINALE_DURATION_MS + 400);
+      }
+
+      // --- Mode Sutradara Pertunjukan (Auto-Show 20 Detik) ---
+      function stopAutoShow(silent = false) {
+        autoShowTimers.forEach((t) => clearTimeout(t));
+        autoShowTimers = [];
+        autoShowActive = false;
+        autoShowLabel.textContent = 'Auto-Show';
+        btnStopAutoShow.classList.add('hidden');
+        if (!silent) {
+          showToast('⏹️ Pertunjukan otomatis dihentikan.');
+        }
+      }
+
+      function startAutoShow(showId) {
+        const show = AUTO_SHOWS.find((s) => s.id === showId);
+        if (!show) return;
+
+        SoundEngine.ensureContext();
+        hideHint();
+        stopAutoShow(true);
+        autoShowMenu.classList.add('hidden');
+
+        autoShowActive = true;
+        autoShowLabel.textContent = `${show.icon} Berjalan...`;
+        btnStopAutoShow.classList.remove('hidden');
+        showToast(`🎬 Memutar: ${show.name} (20 detik)`);
+
+        show.events.forEach((ev) => {
+          const timer = setTimeout(() => {
+            const { width, horizonY } = Renderer.getDimensions();
+            if (ev.action === 'firework') {
+              launchRocket(width * ev.x, horizonY * ev.y, ev.type, ev.palette);
+            } else if (ev.action === 'fountain') {
+              spawnFountain(width * ev.x, ev.palette);
+            } else if (ev.action === 'lantern') {
+              spawnSkyLantern(width * ev.x, horizonY - 14);
+            }
+          }, ev.t);
+          autoShowTimers.push(timer);
+        });
+
+        const endTimer = setTimeout(() => {
+          stopAutoShow(true);
+          showToast(`✨ ${show.name} selesai!`);
+        }, show.durationMs);
+        autoShowTimers.push(endTimer);
+      }
+
+      // --- Musik Festival & Sinkron Ketukan (Beat Sync) ---
+      function handleMusicBeat({ isBass, isPeak }) {
+        if (!beatSyncEnabled) return;
+        const { width, horizonY } = Renderer.getDimensions();
+        if (width <= 0 || horizonY <= 0) return;
+
+        if (isPeak) {
+          const tx = width * (0.2 + Math.random() * 0.6);
+          const ty = horizonY * (0.18 + Math.random() * 0.32);
+          const pal = COLOR_PALETTES[Math.floor(Math.random() * COLOR_PALETTES.length)];
+          explodeFirework(tx, ty, getBaseTypeById('heart_star'), pal, 0.72);
+        } else if (isBass) {
+          const tx = width * (0.16 + Math.random() * 0.68);
+          const ty = horizonY * (0.24 + Math.random() * 0.36);
+          const types = ['chrysanthemum', 'saturn', 'crackle'];
+          const tId = types[Math.floor(Math.random() * types.length)];
+          launchRocket(tx, ty, tId, selectedPaletteId);
+        }
+      }
+
+      // --- Loop Update Fisika & Simulasi 60fps ---
+      function updateSimulation(now) {
+        const { width, horizonY } = Renderer.getDimensions();
+        if (width <= 0 || horizonY <= 0) return;
+
+        // 1. Update Roket
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.prevX = r.x;
+          r.prevY = r.y;
+          r.x += r.vx;
+          r.y += r.vy;
+
+          // Percikan ekor kecil di belakang roket
+          if (Math.random() > 0.35) {
+            addParticle({
+              x: r.x,
+              y: r.y,
+              vx: (Math.random() - 0.5) * 0.8,
+              vy: 0.6 + Math.random() * 0.9,
+              drag: 0.94,
+              gravity: 0.03,
+              color: { h: 42, s: 100, l: 74 },
+              size: 1.4,
+              alpha: 0.75,
+              decay: 0.045
+            });
+          }
+
+          const distToTarget = Math.hypot(r.targetX - r.x, r.targetY - r.y);
+          if (distToTarget < 16 || r.y <= r.targetY) {
+            detonateRocket(r);
+            rockets.splice(i, 1);
+          }
+        }
+
+        // 2. Update Ledakan Tertunda (Lapisan 2 Multi-Stage)
+        for (let i = delayedBursts.length - 1; i >= 0; i--) {
+          const db = delayedBursts[i];
+          if (now >= db.triggerAt) {
+            explodeFirework(db.x, db.y, db.typeConfig, db.palette, db.scale);
+            delayedBursts.splice(i, 1);
+          }
+        }
+
+        // 3. Update Air Mancur Dermaga (Fountain)
+        const fountainCfg = getBaseTypeById('fountain');
+        for (let i = fountains.length - 1; i >= 0; i--) {
+          const f = fountains[i];
+          if (now >= f.endTime) {
+            fountains.splice(i, 1);
+            continue;
+          }
+
+          if (now - f.lastSoundTime > 120) {
+            SoundEngine.playFountainSpark();
+            f.lastSoundTime = now;
+          }
+
+          for (let e = 0; e < fountainCfg.emitRate; e++) {
+            const spread = (Math.random() - 0.5) * 2.6;
+            const upSpeed = -(5.5 + Math.random() * 4.6);
+            const col = f.palette.id === 'rainbow'
+              ? { h: 36 + Math.random() * 18, s: 100, l: 65 }
+              : pickPaletteColor(f.palette);
+            addParticle({
+              x: f.x + (Math.random() - 0.5) * 6,
+              y: f.y,
+              vx: spread,
+              vy: upSpeed,
+              drag: fountainCfg.drag,
+              gravity: CONFIG.GRAVITY * fountainCfg.gravityScale,
+              color: col,
+              size: fountainCfg.size,
+              decay: fountainCfg.decayMin + Math.random() * (fountainCfg.decayMax - fountainCfg.decayMin),
+              flicker: true
+            });
+          }
+        }
+
+        // 4. Update Kincir Api Dermaga (Pinwheel / Catherine Wheel)
+        const pinCfg = getBaseTypeById('pinwheel');
+        for (let i = pinwheels.length - 1; i >= 0; i--) {
+          const pw = pinwheels[i];
+          if (now >= pw.endTime) {
+            pinwheels.splice(i, 1);
+            continue;
+          }
+
+          const progress = Math.min(1, (now - pw.startTime) / pinCfg.durationMs);
+          pw.angularVel = 0.09 + progress * 0.48;
+          pw.angle += pw.angularVel;
+
+          if (now - pw.lastSoundTime > 140) {
+            SoundEngine.playPinwheelWhir(progress);
+            pw.lastSoundTime = now;
+          }
+
+          // Semburkan percikan tangensial dari 2 ujung kincir
+          for (let nozzle = 0; nozzle < 2; nozzle++) {
+            const a = pw.angle + nozzle * Math.PI;
+            const nx = pw.x + Math.cos(a) * pw.radius;
+            const ny = pw.y + Math.sin(a) * pw.radius;
+            const tangentAngle = a + Math.PI / 2;
+            const spd = 2.8 + progress * 3.8 + Math.random() * 1.4;
+            const col = pickPaletteColor(pw.palette);
+
+            addParticle({
+              x: nx,
+              y: ny,
+              vx: Math.cos(tangentAngle) * spd,
+              vy: Math.sin(tangentAngle) * spd,
+              drag: pinCfg.drag,
+              gravity: CONFIG.GRAVITY * pinCfg.gravityScale,
+              color: col,
+              size: pinCfg.size,
+              decay: pinCfg.decayMin + Math.random() * (pinCfg.decayMax - pinCfg.decayMin),
+              flicker: true
+            });
+          }
+        }
+
+        // 5. Update Partikel Kembang Api
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.prevX = p.x;
+          p.prevY = p.y;
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= p.decay;
+
+          // Sub-letupan Crackle Pop saat partikel hampir padam
+          if (p.crackle && p.alpha < 0.25 && p.alpha > 0.16) {
+            p.crackle = false;
+            for (let c = 0; c < 4; c++) {
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 0.9 + Math.random() * 1.8;
+              addParticle({
+                x: p.x,
+                y: p.y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                drag: 0.92,
+                gravity: 0.04,
+                color: { h: 48, s: 100, l: 82 },
+                size: 1.6,
+                alpha: 0.95,
+                decay: 0.045 + Math.random() * 0.025,
+                flicker: true
+              });
+            }
+          }
+
+          if (p.alpha <= 0 || p.y > horizonY + 8) {
+            particles.splice(i, 1);
+          }
+        }
+
+        // 6. Update Lentera Terbang
+        for (let i = skyLanterns.length - 1; i >= 0; i--) {
+          const l = skyLanterns[i];
+          const breeze = Math.sin(now * 0.001 + l.phase) * 0.18;
+          l.x += l.vx + breeze;
+          l.y += l.vy;
+          // Perlahan kembali ke kecepatan naik lembut setelah didorong angin
+          if (l.vy < -0.38) {
+            l.vy += 0.015;
+          }
+          l.vx *= 0.985;
+
+          if (l.y < -35) {
+            // Daur ulang lentera baru dari dekat cakrawala jika jumlah sedikit
+            if (skyLanterns.length <= CONFIG.LANTERN_COUNT) {
+              l.x = Math.random() * width;
+              l.y = horizonY - 10;
+              l.vy = -(0.2 + Math.random() * 0.25);
+            } else {
+              skyLanterns.splice(i, 1);
+            }
+          } else if (l.x < -30) {
+            l.x = width + 25;
+          } else if (l.x > width + 30) {
+            l.x = -25;
+          }
+        }
+
+        // 7. Redupkan kilat atmosfer
+        if (flashAlpha > 0) {
+          flashAlpha *= 0.91;
+          if (flashAlpha < 0.004) flashAlpha = 0;
+        }
+      }
+
+      function animationLoop(now) {
+        updateSimulation(now);
+        Renderer.renderFrame(now, rockets, particles, skyLanterns, flashAlpha, flashColor, pinwheels);
+        requestAnimationFrame(animationLoop);
+      }
+
+      // --- Render & Binding UI Dock ---
+      function renderTypeDock() {
+        fireworkTypeDock.innerHTML = '';
+
+        // 1. Tombol Jenis Kembang Api Bawaan + Kincir Api + Lentera
+        FIREWORK_TYPES.forEach((item) => {
+          const active = selectedTypeId === item.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `shrink-0 flex items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95 sm:py-2 ${
+            active
+              ? 'border-amber-300/70 bg-amber-400/20 text-amber-100 shadow-md'
+              : 'border-white/10 bg-white/5 text-slate-200 hover:bg-white/10'
+          }`;
+          btn.innerHTML = `<span>${item.icon}</span><span>${item.name}</span>`;
+          btn.addEventListener('click', () => {
+            selectedTypeId = item.id;
+            renderTypeDock();
+          });
+          fireworkTypeDock.appendChild(btn);
+        });
+
+        // 2. Tombol Kembang Api Racikan Kustom (Multi-Stage)
+        customFireworks.forEach((cf) => {
+          const active = selectedTypeId === cf.id;
+          const wrap = document.createElement('div');
+          wrap.className = `shrink-0 flex items-center rounded-2xl border transition ${
+            active
+              ? 'border-fuchsia-300/80 bg-fuchsia-500/25 text-fuchsia-100 shadow-md'
+              : 'border-fuchsia-400/25 bg-fuchsia-500/10 text-fuchsia-200 hover:bg-fuchsia-500/20'
+          }`;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'flex items-center gap-1.5 py-1.5 pl-3 pr-1.5 text-xs font-semibold sm:py-2';
+          btn.innerHTML = `<span>🧪</span><span>${cf.name}</span>`;
+          btn.addEventListener('click', () => {
+            selectedTypeId = cf.id;
+            renderTypeDock();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Hapus racikan';
+          delBtn.className = 'pr-2.5 pl-1 text-[10px] text-fuchsia-300/70 hover:text-rose-300';
+          delBtn.textContent = '✕';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            customFireworks = customFireworks.filter((item) => item.id !== cf.id);
+            saveCustomFireworks();
+            if (selectedTypeId === cf.id) {
+              selectedTypeId = FIREWORK_TYPES[0].id;
+            }
+            renderTypeDock();
+            showToast(`🗑️ Racikan "${cf.name}" dihapus.`);
+          });
+
+          wrap.appendChild(btn);
+          wrap.appendChild(delBtn);
+          fireworkTypeDock.appendChild(wrap);
+        });
+
+        // 3. Tombol Buka Bengkel Racik Kembang Api
+        const workshopBtn = document.createElement('button');
+        workshopBtn.type = 'button';
+        workshopBtn.className = 'shrink-0 flex items-center gap-1.5 rounded-2xl border border-dashed border-amber-300/50 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 active:scale-95 sm:py-2';
+        workshopBtn.innerHTML = '<span>🛠️</span><span>Racik Kembang Api</span>';
+        workshopBtn.addEventListener('click', openWorkshopModal);
+        fireworkTypeDock.appendChild(workshopBtn);
+      }
+
+      function renderPaletteDock() {
+        paletteDock.innerHTML = '';
+        COLOR_PALETTES.forEach((pal) => {
+          const active = selectedPaletteId === pal.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `shrink-0 flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 sm:text-xs ${
+            active
+              ? 'border-white/70 bg-white/15 text-white shadow'
+              : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+          }`;
+          btn.innerHTML = `<span class="h-3.5 w-3.5 rounded-full border border-white/40" style="background:${pal.swatch}"></span><span>${pal.name}</span>`;
+          btn.addEventListener('click', () => {
+            selectedPaletteId = pal.id;
+            renderPaletteDock();
+          });
+          paletteDock.appendChild(btn);
+        });
+      }
+
+      function renderAutoShowMenu() {
+        autoShowList.innerHTML = '';
+        AUTO_SHOWS.forEach((show) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full rounded-xl border border-white/5 bg-white/5 px-3 py-2 text-left transition hover:border-indigo-400/40 hover:bg-indigo-500/20';
+          btn.innerHTML = `
+            <div class="flex items-center gap-1.5 text-xs font-bold text-white">
+              <span>${show.icon}</span><span>${show.name}</span>
+            </div>
+            <p class="mt-0.5 text-[10px] text-slate-400">${show.desc}</p>
+          `;
+          btn.addEventListener('click', () => startAutoShow(show.id));
+          autoShowList.appendChild(btn);
+        });
+      }
+
+      function populateWorkshopSelects() {
+        const burstTypes = FIREWORK_TYPES.filter(
+          (t) => !['fountain', 'pinwheel', 'lantern'].includes(t.id)
+        );
+        const typeOptions = burstTypes
+          .map((t) => `<option value="${t.id}">${t.icon} ${t.name}</option>`)
+          .join('');
+        const palOptions = COLOR_PALETTES
+          .map((p) => `<option value="${p.id}">${p.name}</option>`)
+          .join('');
+
+        outerTypeSelect.innerHTML = typeOptions;
+        innerTypeSelect.innerHTML = typeOptions;
+        outerPaletteSelect.innerHTML = palOptions;
+        innerPaletteSelect.innerHTML = palOptions;
+
+        outerTypeSelect.value = 'saturn';
+        outerPaletteSelect.value = 'neon_blue_purple';
+        innerTypeSelect.value = 'heart_star';
+        innerPaletteSelect.value = 'gold_red';
+      }
+
+      function openWorkshopModal() {
+        customNameInput.value = '';
+        workshopModal.classList.remove('hidden');
+        setTimeout(() => customNameInput.focus(), 50);
+      }
+
+      function closeWorkshopModal() {
+        workshopModal.classList.add('hidden');
+      }
+
+      // --- Interaksi Canvas (Klik & Drag Mouse/Touch) ---
+      function getPointerPos(evt) {
+        const rect = mainCanvas.getBoundingClientRect();
+        return {
+          x: evt.clientX - rect.left,
+          y: evt.clientY - rect.top
+        };
+      }
+
+      function handleCanvasAction(x, y, isDragEvent = false) {
+        const { horizonY } = Renderer.getDimensions();
+        hideHint();
+        SoundEngine.ensureContext();
+
+        // 1. Jika klik langsung pada lentera yang terbang, beri dorongan angin
+        if (!isDragEvent && tryBoostLanternAt(x, y)) {
+          return;
+        }
+
+        // 2. Mode Lentera Terbang
+        if (selectedTypeId === 'lantern') {
+          if (!isDragEvent) {
+            const launchY = Math.min(horizonY - 12, Math.max(y, horizonY * 0.45));
+            spawnSkyLantern(x, launchY);
+          }
+          return;
+        }
+
+        // 3. Mode Air Mancur Dermaga
+        if (selectedTypeId === 'fountain') {
+          if (!isDragEvent) {
+            spawnFountain(x, selectedPaletteId);
+          }
+          return;
+        }
+
+        // 4. Mode Kincir Api Dermaga
+        if (selectedTypeId === 'pinwheel') {
+          if (!isDragEvent) {
+            spawnPinwheel(x, selectedPaletteId);
+          }
+          return;
+        }
+
+        // 5. Mode Kembang Api Roket (Standar / Multi-Stage)
+        const targetY = Math.min(y, horizonY - 56);
+        launchRocket(x, targetY, selectedTypeId, selectedPaletteId);
+      }
+
+      function bindEvents() {
+        window.addEventListener('resize', () => {
+          Renderer.resize();
+        });
+
+        // Pointer events untuk mouse & touch secara konsisten
+        mainCanvas.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          autoShowMenu.classList.add('hidden');
+          const { x, y } = getPointerPos(e);
+          isDragging = true;
+          lastDragX = x;
+          lastDragY = y;
+          lastDragTime = performance.now();
+          handleCanvasAction(x, y, false);
+        });
+
+        mainCanvas.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          const now = performance.now();
+          const { x, y } = getPointerPos(e);
+          const dist = Math.hypot(x - lastDragX, y - lastDragY);
+          if (now - lastDragTime >= CONFIG.DRAG_INTERVAL_MS && dist >= CONFIG.DRAG_MIN_DISTANCE) {
+            lastDragTime = now;
+            lastDragX = x;
+            lastDragY = y;
+            handleCanvasAction(x, y, true);
+          }
+        });
+
+        const stopDrag = () => {
+          isDragging = false;
+        };
+        window.addEventListener('pointerup', stopDrag);
+        window.addEventListener('pointercancel', stopDrag);
+
+        // Tombol Grand Finale
+        btnFinale.addEventListener('click', triggerGrandFinale);
+
+        // Tombol Mute / Unmute
+        btnMute.addEventListener('click', () => {
+          const isMuted = SoundEngine.toggleMute();
+          btnMute.textContent = isMuted ? '🔇' : '🔊';
+          btnMute.title = isMuted ? 'Suara Dibisukan' : 'Suara Aktif';
+          showToast(isMuted ? '🔇 Audio dibisukan' : '🔊 Audio diaktifkan');
+        });
+
+        // Tombol Musik Festival & Sinkron Ketukan
+        btnMusic.addEventListener('click', () => {
+          if (SoundEngine.isMusicPlaying()) {
+            SoundEngine.stopMusic();
+            musicLabel.textContent = 'Musik Festival';
+            btnBeatSync.classList.add('hidden');
+            showToast('🎵 Musik Festival berhenti.');
+          } else {
+            SoundEngine.startMusic(handleMusicBeat);
+            musicLabel.textContent = 'Hentikan Musik';
+            btnBeatSync.classList.remove('hidden');
+            showToast('🎵 Musik Festival diputar!');
+          }
+        });
+
+        btnBeatSync.addEventListener('click', () => {
+          beatSyncEnabled = !beatSyncEnabled;
+          btnBeatSync.classList.toggle('bg-fuchsia-500/35', beatSyncEnabled);
+          btnBeatSync.classList.toggle('border-fuchsia-300', beatSyncEnabled);
+          showToast(beatSyncEnabled ? '💃 Sinkron Ketukan AKTIF!' : '💃 Sinkron Ketukan nonaktif.');
+        });
+
+        // Dropdown Auto-Show
+        btnAutoShow.addEventListener('click', (e) => {
+          e.stopPropagation();
+          autoShowMenu.classList.toggle('hidden');
+        });
+        btnStopAutoShow.addEventListener('click', () => {
+          stopAutoShow(false);
+          autoShowMenu.classList.add('hidden');
+        });
+        document.addEventListener('click', (e) => {
+          if (!autoShowMenu.contains(e.target) && e.target !== btnAutoShow) {
+            autoShowMenu.classList.add('hidden');
+          }
+        });
+
+        // Tombol Kamera (Simpan Foto PNG)
+        btnCamera.addEventListener('click', () => {
+          try {
+            SoundEngine.playCameraShutter();
+            const link = document.createElement('a');
+            link.download = `festival-kembang-api-${Date.now()}.png`;
+            link.href = mainCanvas.toDataURL('image/png');
+            link.click();
+            showToast('📷 Foto momen tersimpan sebagai PNG!');
+          } catch (err) {
+            showToast('📷 Gagal menyimpan gambar di browser ini.');
+          }
+        });
+
+        // Mode Layar Bersih (Sembunyikan / Tampilkan UI)
+        const setUIHidden = (hide) => {
+          uiHidden = hide;
+          topHeader.classList.toggle('opacity-0', hide);
+          topHeader.classList.toggle('pointer-events-none', hide);
+          bottomDock.classList.toggle('opacity-0', hide);
+          bottomDock.classList.toggle('pointer-events-none', hide);
+          topHeader.style.visibility = hide ? 'hidden' : 'visible';
+          bottomDock.style.visibility = hide ? 'hidden' : 'visible';
+          btnRestoreUI.classList.toggle('hidden', !hide);
+        };
+        btnToggleUI.addEventListener('click', () => setUIHidden(true));
+        btnRestoreUI.addEventListener('click', () => setUIHidden(false));
+
+        // Bengkel Racik Kembang Api (Modal)
+        btnCloseWorkshop.addEventListener('click', closeWorkshopModal);
+        btnCancelWorkshop.addEventListener('click', closeWorkshopModal);
+        workshopModal.addEventListener('click', (e) => {
+          if (e.target === workshopModal) closeWorkshopModal();
+        });
+
+        workshopForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = customNameInput.value.trim();
+          if (!name) return;
+
+          const newCustom = {
+            id: `custom_${Date.now()}`,
+            name,
+            outerType: outerTypeSelect.value,
+            outerPalette: outerPaletteSelect.value,
+            innerType: innerTypeSelect.value,
+            innerPalette: innerPaletteSelect.value
+          };
+
+          customFireworks.push(newCustom);
+          saveCustomFireworks();
+          selectedTypeId = newCustom.id;
+          renderTypeDock();
+          closeWorkshopModal();
+          showToast(`🧪 "${name}" disimpan! Klik langit untuk meluncurkannya.`);
+        });
+
+        // Form Kembang Api Teks Kustom
+        textFireworkForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const txt = textFireworkInput.value.trim();
+          if (!txt) {
+            showToast('✍️ Ketik kata singkat dulu (maks 12 huruf)!');
+            return;
+          }
+          SoundEngine.ensureContext();
+          hideHint();
+          const { width, horizonY } = Renderer.getDimensions();
+          launchRocket(width * 0.5, horizonY * 0.32, 'chrysanthemum', selectedPaletteId, txt);
+          showToast(`✨ Meluncurkan teks "${txt.toUpperCase()}"!`);
+          textFireworkInput.value = '';
+        });
+      }
+
+      // --- Mulai Aplikasi ---
+      function init() {
+        loadCustomFireworks();
+        Renderer.resize();
+        initSkyLanterns();
+        populateWorkshopSelects();
+        renderTypeDock();
+        renderPaletteDock();
+        renderAutoShowMenu();
+        bindEvents();
+
+        // Kembang api sambutan ringan setelah layar siap
+        setTimeout(() => {
+          const { width, horizonY } = Renderer.getDimensions();
+          if (width > 0 && horizonY > 0) {
+            launchRocket(width * 0.35, horizonY * 0.3, 'chrysanthemum', 'gold_red');
+            setTimeout(() => {
+              launchRocket(width * 0.65, horizonY * 0.28, 'saturn', 'neon_blue_purple');
+            }, 420);
+          }
+        }, 450);
+
+        requestAnimationFrame(animationLoop);
+      }
+
+      return { init };
+    })();
+
+    // Jalankan simulasi setelah dokumen & layout siap
+    window.addEventListener('load', () => {
+      FireworkApp.init();
+    });
+  </script>
+</body>
+</html>

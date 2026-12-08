@@ -1,7 +1,12 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { sanitizeHtmlContent } from './sanitize-canvas.mjs';
+
+const execFileAsync = promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -40,27 +45,20 @@ function summarizeHtmlForAi(rawHtml) {
   return { title, snippet };
 }
 
-async function generateMetadataWithGemini({ htmlContent, geminiUrl, hintTitle }) {
-  const apiKey = await getGeminiApiKey();
-  if (!apiKey) {
-    throw new Error(
-      'GEMINI_API_KEY belum diatur. Tambahkan GEMINI_API_KEY=... di file .env pada root proyek lalu restart dev server.'
-    );
-  }
-
+function buildCurationPrompt({ htmlContent, geminiUrl, hintTitle }) {
   const { title: htmlTitle, snippet } = summarizeHtmlForAi(htmlContent || '');
   const promptParts = [
     'Kamu adalah kurator untuk Arca, galeri interaktif web mini-game, simulasi, eksperimen visual, dan alat praktis berbasis HTML5/Canvas.',
     'Analisis konten karya berikut dan hasilkan metadata kurasi dalam Bahasa Indonesia yang natural, tajam, dan menarik.',
-    'Aturan ketat:',
-    '- title: Nama karya yang ringkas dan menarik (maks 48 karakter).',
-    '- tagline: Satu kalimat singkat deskriptif yang memancing rasa ingin tahu untuk kartu galeri (maks 110 karakter).',
-    '- description: Penjelasan lengkap cara bermain, interaksi, atau kegunaan alat ini (2-3 kalimat, jelas untuk pengguna baru).',
-    '- mood: Pilih SATU nilai persis dari daftar: "Istirahat 3 Menit", "Asah Logika", "Eksperimen Visual", "Alat Praktis".',
-    '- inputType: Pilih SATU nilai persis dari: "both", "touch", "keyboard".',
-    '- duration: Estimasi waktu main/pakai yang ringkas seperti "2 Menit", "3 Menit", "5 Menit", atau "Bebas".',
-    '- accent: Pilih SATU warna tema yang paling cocok dengan nuansa visual karya dari: "amber", "emerald", "sky", "violet", "rose", "indigo".',
-    '- pattern: Pilih SATU pola latar kartu dari: "orbits", "grid", "waves", "dots", "rings", "blocks".',
+    'Balas HANYA dengan objek JSON valid (tanpa teks tambahan di luar JSON) dengan field berikut:',
+    '- "title": Nama karya yang ringkas dan menarik (maks 48 karakter).',
+    '- "tagline": Satu kalimat singkat deskriptif yang memancing rasa ingin tahu untuk kartu galeri (maks 110 karakter).',
+    '- "description": Penjelasan lengkap cara bermain, interaksi, atau kegunaan alat ini (2-3 kalimat, jelas untuk pengguna baru).',
+    '- "mood": Pilih SATU nilai persis dari daftar: "Istirahat 3 Menit", "Asah Logika", "Eksperimen Visual", "Alat Praktis".',
+    '- "inputType": Pilih SATU nilai persis dari: "both", "touch", "keyboard".',
+    '- "duration": Estimasi waktu main/pakai yang ringkas seperti "2 Menit", "3 Menit", "5 Menit", atau "Bebas".',
+    '- "accent": Pilih SATU warna tema yang paling cocok dengan nuansa visual karya dari: "amber", "emerald", "sky", "violet", "rose", "indigo".',
+    '- "pattern": Pilih SATU pola latar kartu dari: "orbits", "grid", "waves", "dots", "rings", "blocks".',
   ];
 
   if (hintTitle || htmlTitle) {
@@ -71,6 +69,98 @@ async function generateMetadataWithGemini({ htmlContent, geminiUrl, hintTitle })
   }
   if (snippet) {
     promptParts.push(`Kode sumber HTML karya:\n\`\`\`html\n${snippet}\n\`\`\``);
+  }
+  return promptParts.join('\n');
+}
+
+function normalizeGeneratedMetadata(rawText) {
+  const cleaned = String(rawText || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) {
+    throw new Error('Respons AI tidak mengandung objek JSON yang valid.');
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonMatch[0]);
+  } catch {
+    throw new Error('Respons AI tidak berformat JSON yang valid.');
+  }
+  return {
+    title: String(parsed.title || '').trim().slice(0, 80),
+    tagline: String(parsed.tagline || '').trim().slice(0, 140),
+    description: String(parsed.description || '').trim(),
+    mood: VALID_MOODS.has(parsed.mood) ? parsed.mood : 'Eksperimen Visual',
+    inputType: VALID_INPUTS.has(parsed.inputType) ? parsed.inputType : 'both',
+    duration: String(parsed.duration || '3 Menit').trim().slice(0, 30) || '3 Menit',
+    accent: VALID_ACCENTS.has(parsed.accent) ? parsed.accent : 'amber',
+    pattern: VALID_PATTERNS.has(parsed.pattern) ? parsed.pattern : 'orbits',
+  };
+}
+
+async function detectAvailableLocalCli() {
+  const preferred = process.env.STUDIO_AI_CLI ? [process.env.STUDIO_AI_CLI.trim()] : [];
+  const candidates = [...new Set([...preferred, 'gemini', 'codex', 'claude', 'agy'])].filter(Boolean);
+  for (const bin of candidates) {
+    try {
+      await execFileAsync('which', [bin], { timeout: 2000 });
+      return bin;
+    } catch {}
+  }
+  return '';
+}
+
+async function generateMetadataWithLocalCli(cliBin, promptText) {
+  const tmpFile = path.join(os.tmpdir(), `arca-meta-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
+  try {
+    if (cliBin === 'gemini') {
+      const { stdout } = await execFileAsync('gemini', ['-p', promptText, '--output-format', 'text'], {
+        timeout: 90000,
+        maxBuffer: 4 * 1024 * 1024,
+      });
+      return normalizeGeneratedMetadata(stdout);
+    }
+    if (cliBin === 'codex') {
+      await execFileAsync('codex', ['exec', '--skip-git-repo-check', '-o', tmpFile, promptText], {
+        timeout: 90000,
+        maxBuffer: 4 * 1024 * 1024,
+      });
+      const out = await fs.readFile(tmpFile, 'utf8');
+      return normalizeGeneratedMetadata(out);
+    }
+    if (cliBin === 'claude') {
+      const { stdout } = await execFileAsync('claude', ['-p', promptText, '--output-format', 'text'], {
+        timeout: 90000,
+        maxBuffer: 4 * 1024 * 1024,
+      });
+      return normalizeGeneratedMetadata(stdout);
+    }
+    const { stdout } = await execFileAsync(cliBin, ['-p', promptText], {
+      timeout: 90000,
+      maxBuffer: 4 * 1024 * 1024,
+    });
+    return normalizeGeneratedMetadata(stdout);
+  } finally {
+    await fs.unlink(tmpFile).catch(() => {});
+  }
+}
+
+async function generateMetadataWithAi({ htmlContent, geminiUrl, hintTitle }) {
+  const promptText = buildCurationPrompt({ htmlContent, geminiUrl, hintTitle });
+  const apiKey = await getGeminiApiKey();
+
+  if (!apiKey) {
+    const cliBin = await detectAvailableLocalCli();
+    if (!cliBin) {
+      throw new Error(
+        'GEMINI_API_KEY belum diatur dan CLI lokal (gemini/codex/claude/agy) tidak ditemukan. Gunakan tombol "Salin Prompt Kurasi" lalu tempel hasilnya di Gemini/ChatGPT web.'
+      );
+    }
+    const metadata = await generateMetadataWithLocalCli(cliBin, promptText);
+    return { metadata, provider: `cli:${cliBin}` };
   }
 
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -121,23 +211,7 @@ async function generateMetadataWithGemini({ htmlContent, geminiUrl, hintTitle })
   }
 
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  let parsed;
-  try {
-    parsed = JSON.parse(rawText);
-  } catch {
-    throw new Error('Respons AI tidak berformat JSON yang valid.');
-  }
-
-  return {
-    title: String(parsed.title || '').trim().slice(0, 80),
-    tagline: String(parsed.tagline || '').trim().slice(0, 140),
-    description: String(parsed.description || '').trim(),
-    mood: VALID_MOODS.has(parsed.mood) ? parsed.mood : 'Eksperimen Visual',
-    inputType: VALID_INPUTS.has(parsed.inputType) ? parsed.inputType : 'both',
-    duration: String(parsed.duration || '3 Menit').trim().slice(0, 30) || '3 Menit',
-    accent: VALID_ACCENTS.has(parsed.accent) ? parsed.accent : 'amber',
-    pattern: VALID_PATTERNS.has(parsed.pattern) ? parsed.pattern : 'orbits',
-  };
+  return { metadata: normalizeGeneratedMetadata(rawText), provider: 'api:gemini' };
 }
 
 const VALID_MOODS = new Set([
@@ -217,11 +291,16 @@ export function arcaStudioIntegration() {
         server.middlewares.use('/api/studio/projects', async (req, res) => {
           try {
             if (req.method === 'GET') {
-              const [projects, apiKey] = await Promise.all([readProjects(), getGeminiApiKey()]);
+              const [projects, apiKey, localCli] = await Promise.all([
+                readProjects(),
+                getGeminiApiKey(),
+                detectAvailableLocalCli(),
+              ]);
               return sendJson(res, 200, {
                 ok: true,
                 dev: true,
-                aiEnabled: Boolean(apiKey),
+                aiEnabled: Boolean(apiKey || localCli),
+                aiBackend: apiKey ? 'api' : localCli ? `cli:${localCli}` : 'manual',
                 projects,
               });
             }
@@ -243,12 +322,12 @@ export function arcaStudioIntegration() {
                   error: 'Sediakan kode HTML, URL Gemini Canvas, atau judul awal terlebih dahulu.',
                 });
               }
-              const metadata = await generateMetadataWithGemini({
+              const { metadata, provider } = await generateMetadataWithAi({
                 htmlContent: rawHtml,
                 geminiUrl,
                 hintTitle,
               });
-              return sendJson(res, 200, { ok: true, metadata });
+              return sendJson(res, 200, { ok: true, metadata, provider });
             }
 
             if (action === 'preview-sanitize') {

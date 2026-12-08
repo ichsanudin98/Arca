@@ -1,0 +1,4018 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bengkel Robot Penjelajah: Modular Rover Builder</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Matter.js Physics Engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <!-- Google Fonts: Fredoka & Nunito untuk nuansa mainan teknik modern -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Nunito', sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+        }
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        /* Gaya tombol taktil seperti balok mainan LEGO Technic */
+        .toy-btn {
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.55);
+        }
+        .toy-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.55);
+        }
+        .part-card {
+            transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+            box-shadow: 0 3px 0 rgba(15, 23, 42, 0.45);
+        }
+        .part-card:active {
+            transform: translateY(2px);
+        }
+        .part-card.selected {
+            border-color: #facc15;
+            background: rgba(250, 204, 21, 0.18);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 0 rgba(202, 138, 4, 0.55);
+        }
+        /* Scrollbar tipis untuk palet di layar kecil */
+        .thin-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .thin-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 999px;
+        }
+        .thin-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.5);
+            border-radius: 999px;
+        }
+    </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="relative w-full h-full overflow-hidden bg-slate-900">
+
+    <!-- Canvas Utama Fullscreen -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- =================================================================== -->
+    <!-- UI OVERLAY: BAR ATAS (HEADER, LINTASAN, AKSI CEPAT)                 -->
+    <!-- =================================================================== -->
+    <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+        <!-- Logo & Status Mode -->
+        <div class="pointer-events-auto flex items-center gap-2 bg-slate-800/90 backdrop-blur border-2 border-slate-600 rounded-2xl px-3 py-1.5 shadow-lg">
+            <div class="w-8 h-8 rounded-xl bg-amber-400 border-2 border-amber-200 flex items-center justify-center text-lg shadow-inner">
+                🤖
+            </div>
+            <div class="leading-tight">
+                <h1 class="font-display text-sm sm:text-base font-bold text-amber-300 tracking-wide">Bengkel Robot Penjelajah</h1>
+                <p id="modeSubtitle" class="text-[11px] font-bold text-slate-300">Mode Bengkel Perakitan</p>
+            </div>
+        </div>
+
+        <!-- Pemilih Lintasan (Tampil di Mode Bengkel) -->
+        <div id="trackSelectorBar" class="pointer-events-auto flex items-center gap-1.5 bg-slate-800/90 backdrop-blur border-2 border-slate-600 rounded-2xl p-1 shadow-lg overflow-x-auto max-w-full thin-scroll">
+            <!-- Tombol lintasan diisi dinamis oleh JS -->
+        </div>
+
+        <!-- Tombol Audio & Aksi Cepat -->
+        <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+            <button id="btnEditTrack" class="hidden toy-btn bg-fuchsia-500 hover:bg-fuchsia-400 border-2 border-fuchsia-200 text-white rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5" title="Edit Arena Stunt Kustom">
+                <span>🏗️</span>
+                <span>Edit Lintasan</span>
+            </button>
+            <button id="btnChallenges" class="toy-btn bg-slate-700 hover:bg-slate-600 border-2 border-amber-400/80 text-amber-200 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5" title="Papan Tantangan Insinyur">
+                <span>🏆</span>
+                <span class="hidden md:inline">Tantangan</span>
+                <span id="challengeBadge" class="bg-amber-400 text-slate-950 rounded-lg px-1.5 py-0.5 text-[10px] font-black">0/3</span>
+            </button>
+            <button id="btnCargoToggle" class="toy-btn bg-slate-700 hover:bg-slate-600 border-2 border-slate-500 text-slate-200 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5" title="Aktifkan Misi Angkut Inti Energi (Bonus 2x Kristal)">
+                <span>⚡</span>
+                <span class="hidden sm:inline" id="cargoToggleText">Mode Kargo: OFF</span>
+            </button>
+            <button id="btnMute" class="toy-btn bg-slate-700 hover:bg-slate-600 border-2 border-slate-500 text-white rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Suara Aktif/Mati">
+                <span id="muteIcon">🔊</span>
+                <span class="hidden sm:inline" id="muteText">Suara</span>
+            </button>
+            <button id="btnTestDrive" class="toy-btn bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-300 text-slate-950 rounded-xl px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+                <span>🚀</span>
+                <span>Uji Jalan! (Enter)</span>
+            </button>
+            <button id="btnBackWorkshop" class="hidden toy-btn bg-amber-400 hover:bg-amber-300 border-2 border-amber-200 text-slate-950 rounded-xl px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+                <span>🔧</span>
+                <span>Kembali ke Bengkel</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- UI OVERLAY: PAPAN TANTANGAN INSINYUR (KARTU ATAS)                   -->
+    <!-- =================================================================== -->
+    <div id="challengesCard" class="hidden fixed top-16 sm:top-20 right-2 sm:right-3 z-30 w-72 sm:w-80 bg-slate-900/95 backdrop-blur border-2 border-amber-400 rounded-2xl p-3 shadow-2xl">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="font-display text-sm sm:text-base font-bold text-amber-300 flex items-center gap-1.5">
+                <span>🏅</span> Tantangan Insinyur
+            </h3>
+            <button id="btnCloseChallenges" class="text-slate-400 hover:text-white text-xs font-bold px-2 py-0.5 rounded-lg bg-slate-800">✕</button>
+        </div>
+        <div id="challengesList" class="space-y-2 text-xs">
+            <!-- Diisi dinamis oleh JS -->
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- UI OVERLAY: PANEL TELEMETRI UJI JALAN (POJOK KIRI ATAS)             -->
+    <!-- =================================================================== -->
+    <div id="driveTelemetry" class="hidden fixed top-16 sm:top-20 left-2 sm:left-3 z-20 pointer-events-none flex flex-col gap-2 max-w-[235px] sm:max-w-[265px]">
+        <div class="bg-slate-900/85 backdrop-blur border-2 border-slate-600 rounded-2xl p-2.5 shadow-xl space-y-2">
+            <div id="telTrackName" class="text-xs font-extrabold text-amber-300 truncate">Bukit Tanah & Batu</div>
+
+            <!-- Status Misi Angkut Kargo -->
+            <div id="telCargoStatus" class="hidden rounded-xl px-2 py-1 text-[11px] font-extrabold text-center border bg-amber-500/20 border-amber-400 text-amber-200">
+                ⚡ Inti Energi: Aman (Bonus 2x!)
+            </div>
+
+            <!-- Kecepatan, Gravitasi, Kristal -->
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+                <div class="bg-slate-800/90 rounded-xl p-1.5 border border-slate-700">
+                    <div class="text-[10px] text-slate-400 font-bold">KECEPATAN</div>
+                    <div id="telSpeed" class="text-xs sm:text-sm font-black text-sky-300">0 <span class="text-[10px]">km/j</span></div>
+                </div>
+                <div class="bg-slate-800/90 rounded-xl p-1.5 border border-slate-700">
+                    <div class="text-[10px] text-slate-400 font-bold">GRAVITASI</div>
+                    <div id="telGravity" class="text-xs sm:text-sm font-black text-violet-300">1.00x</div>
+                </div>
+                <div class="bg-slate-800/90 rounded-xl p-1.5 border border-slate-700">
+                    <div class="text-[10px] text-slate-400 font-bold">KRISTAL</div>
+                    <div id="telCrystals" class="text-xs sm:text-sm font-black text-amber-300">0</div>
+                </div>
+            </div>
+
+            <!-- Stopwatch & Rekor Balap Bayangan (Ghost Time Trial) -->
+            <div class="grid grid-cols-2 gap-1.5 text-center">
+                <div class="bg-slate-800/90 rounded-xl p-1.5 border border-slate-700">
+                    <div class="text-[10px] text-slate-400 font-bold">⏱️ WAKTU</div>
+                    <div id="telTimer" class="text-xs sm:text-sm font-black text-emerald-300">0.0 dtk</div>
+                </div>
+                <div class="bg-slate-800/90 rounded-xl p-1.5 border border-slate-700">
+                    <div class="text-[10px] text-slate-400 font-bold">👻 REKOR</div>
+                    <div id="telBestTime" class="text-xs sm:text-sm font-black text-cyan-300">--.-</div>
+                </div>
+            </div>
+
+            <!-- Bilah Bahan Bakar Roket / Baling-baling -->
+            <div>
+                <div class="flex justify-between text-[10px] font-extrabold text-slate-300 mb-0.5">
+                    <span>🔥 ENERGI DORONG</span>
+                    <span id="telFuelText">100%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="telFuelBar" class="h-full bg-gradient-to-r from-orange-500 via-amber-400 to-sky-400 transition-all duration-75" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- Bilah Progres Menuju Finis -->
+            <div>
+                <div class="flex justify-between text-[10px] font-extrabold text-slate-300 mb-0.5">
+                    <span>🏁 JARAK FINIS</span>
+                    <span id="telProgressText">0%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="telProgressBar" class="h-full bg-emerald-400 transition-all duration-100" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- UI OVERLAY: BENGKEL (PALET KOMPONEN & TOMBOL BAWAH)                 -->
+    <!-- =================================================================== -->
+    <div id="workshopPanel" class="fixed bottom-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-col items-center gap-2">
+        <!-- Baris Kustomisasi Warna Rangka & Ekspresi Kokpit -->
+        <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-slate-800/90 backdrop-blur border-2 border-slate-600 rounded-2xl px-3 py-1.5 shadow-lg">
+            <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-extrabold text-slate-300">🎨 Cat:</span>
+                <div id="paintSwatches" class="flex items-center gap-1.5"></div>
+            </div>
+            <div class="w-px h-4 bg-slate-600 hidden sm:block"></div>
+            <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-extrabold text-slate-300">😊 Wajah:</span>
+                <div id="expressionSelector" class="flex items-center gap-1"></div>
+            </div>
+            <div class="w-px h-4 bg-slate-600 hidden sm:block"></div>
+            <span id="partCountBadge" class="text-[11px] font-extrabold text-amber-300 bg-slate-900/70 px-2 py-0.5 rounded-lg border border-slate-600">Komponen: 1</span>
+        </div>
+
+        <!-- Baris Aksi Bengkel -->
+        <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 bg-slate-800/90 backdrop-blur border-2 border-slate-600 rounded-2xl px-2.5 py-1.5 shadow-lg">
+            <button id="btnPreset" class="toy-btn bg-sky-500 hover:bg-sky-400 border-2 border-sky-300 text-slate-950 rounded-xl px-2.5 sm:px-3 py-1 text-xs font-extrabold flex items-center gap-1">
+                <span>⭐</span> Preset Dasar
+            </button>
+            <button id="btnClearGrid" class="toy-btn bg-rose-500 hover:bg-rose-400 border-2 border-rose-300 text-white rounded-xl px-2.5 sm:px-3 py-1 text-xs font-extrabold flex items-center gap-1">
+                <span>🧹</span> Bersihkan
+            </button>
+            <button id="btnEraser" class="toy-btn bg-slate-700 hover:bg-slate-600 border-2 border-slate-500 text-white rounded-xl px-2.5 sm:px-3 py-1 text-xs font-extrabold flex items-center gap-1">
+                <span>❌</span> Mode Hapus
+            </button>
+            <div class="w-px h-5 bg-slate-600 hidden sm:block"></div>
+            <button id="btnSaveBlueprint" class="toy-btn bg-indigo-500 hover:bg-indigo-400 border-2 border-indigo-300 text-white rounded-xl px-2.5 sm:px-3 py-1 text-xs font-extrabold flex items-center gap-1">
+                <span>💾</span> Simpan
+            </button>
+            <button id="btnLoadBlueprint" class="toy-btn bg-violet-500 hover:bg-violet-400 border-2 border-violet-300 text-white rounded-xl px-2.5 sm:px-3 py-1 text-xs font-extrabold flex items-center gap-1">
+                <span>📂</span> Muat
+            </button>
+            <button id="btnExportPNG" class="toy-btn bg-cyan-500 hover:bg-cyan-400 border-2 border-cyan-200 text-slate-950 rounded-xl px-2.5 sm:px-3 py-1 text-xs font-extrabold flex items-center gap-1">
+                <span>🖼️</span> Cetak Biru (PNG)
+            </button>
+        </div>
+
+        <!-- Palet Komponen -->
+        <div id="partsPalette" class="pointer-events-auto w-full max-w-5xl bg-slate-800/95 backdrop-blur border-2 border-slate-600 rounded-2xl p-2 shadow-2xl flex items-center gap-2 overflow-x-auto thin-scroll">
+            <!-- Kartu komponen diisi dinamis oleh JS -->
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- UI OVERLAY: EDITOR ARENA STUNT KUSTOM (TAHAP 4)                     -->
+    <!-- =================================================================== -->
+    <div id="trackEditorPanel" class="hidden fixed bottom-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3 flex flex-col items-center gap-2">
+        <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 bg-slate-800/95 backdrop-blur border-2 border-fuchsia-400/80 rounded-2xl px-3 py-1.5 shadow-xl">
+            <button id="btnEdScrollLeft" class="toy-btn bg-slate-700 hover:bg-slate-600 border-2 border-slate-500 text-white rounded-xl px-3 py-1 text-xs font-extrabold">◀ Geser Kiri</button>
+            <span id="edCameraPosText" class="text-xs font-extrabold text-fuchsia-200 px-2">Posisi: 0m</span>
+            <button id="btnEdScrollRight" class="toy-btn bg-slate-700 hover:bg-slate-600 border-2 border-slate-500 text-white rounded-xl px-3 py-1 text-xs font-extrabold">Geser Kanan ▶</button>
+            <div class="w-px h-5 bg-slate-600 hidden sm:block"></div>
+            <button id="btnEdClear" class="toy-btn bg-rose-500 hover:bg-rose-400 border-2 border-rose-300 text-white rounded-xl px-2.5 py-1 text-xs font-extrabold">🧹 Bersihkan</button>
+            <button id="btnEdDone" class="toy-btn bg-amber-400 hover:bg-amber-300 border-2 border-amber-200 text-slate-950 rounded-xl px-3 py-1 text-xs font-extrabold">✅ Simpan & Kembali</button>
+        </div>
+
+        <div id="trackEditorPalette" class="pointer-events-auto flex items-center gap-2 bg-slate-800/95 backdrop-blur border-2 border-slate-600 rounded-2xl p-2 shadow-2xl overflow-x-auto max-w-full thin-scroll">
+            <!-- Tombol item editor lintasan diisi dinamis oleh JS -->
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- UI OVERLAY: KONTROL SENTUH & AKSI UJI JALAN                         -->
+    <!-- =================================================================== -->
+    <div id="driveControls" class="hidden fixed bottom-3 left-0 right-0 z-20 pointer-events-none px-3 sm:px-6 flex items-end justify-between gap-2">
+        <!-- Kiri: Rem/Mundur & Maju -->
+        <div class="pointer-events-auto flex items-center gap-2.5">
+            <button id="btnTouchLeft" class="toy-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border-2 border-slate-500 text-white flex flex-col items-center justify-center">
+                <span class="text-2xl sm:text-3xl leading-none">◀</span>
+                <span class="text-[10px] font-extrabold text-slate-300 mt-0.5">MUNDUR (A)</span>
+            </button>
+            <button id="btnTouchRight" class="toy-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-500/95 hover:bg-emerald-400 border-2 border-emerald-300 text-slate-950 flex flex-col items-center justify-center">
+                <span class="text-2xl sm:text-3xl leading-none">▶</span>
+                <span class="text-[10px] font-extrabold mt-0.5">MAJU (D)</span>
+            </button>
+        </div>
+
+        <!-- Kanan: Balikkan Robot (Giroskop) & Roket/Baling-baling -->
+        <div class="pointer-events-auto flex items-center gap-2.5">
+            <button id="btnFlipRobot" class="hidden toy-btn h-14 sm:h-16 px-3 sm:px-4 rounded-2xl bg-sky-500 hover:bg-sky-400 border-2 border-sky-200 text-slate-950 flex flex-col items-center justify-center">
+                <span class="text-lg sm:text-xl leading-none">🔄</span>
+                <span class="text-[10px] font-extrabold mt-0.5">BALIKKAN (R)</span>
+            </button>
+            <button id="btnTouchBoost" class="toy-btn w-20 h-16 sm:w-24 sm:h-20 rounded-2xl bg-orange-500 hover:bg-orange-400 border-2 border-amber-300 text-slate-950 flex flex-col items-center justify-center">
+                <span class="text-2xl sm:text-3xl leading-none">🔥</span>
+                <span class="text-[10px] font-extrabold mt-0.5">ROKET (SPASI)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: SIMPAN / MUAT CETAK BIRU (3 SLOT LOCALSTORAGE)               -->
+    <!-- =================================================================== -->
+    <div id="blueprintModal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-800 border-2 border-slate-500 rounded-3xl p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h2 id="bpModalTitle" class="font-display text-xl font-bold text-amber-300">💾 Simpan Cetak Biru</h2>
+                <button id="btnCloseBpModal" class="text-slate-400 hover:text-white font-bold px-2.5 py-1 rounded-xl bg-slate-700">✕</button>
+            </div>
+            <p id="bpModalDesc" class="text-xs text-slate-300 mb-3">Pilih salah satu dari 3 slot garasi untuk menyimpan desain robotmu.</p>
+            <div id="bpSlotsContainer" class="space-y-2.5">
+                <!-- 3 Slot diisi JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: KEMENANGAN GARIS FINIS                                       -->
+    <!-- =================================================================== -->
+    <div id="victoryModal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-slate-800 border-2 border-amber-400 rounded-3xl p-6 text-center shadow-2xl">
+            <div class="text-5xl mb-2">🏁🏆</div>
+            <h2 class="font-display text-2xl font-bold text-amber-300 mb-1">Misi Berhasil!</h2>
+            <p id="victoryTrackLabel" class="text-xs sm:text-sm text-slate-200 font-bold mb-4">Robotmu menaklukkan lintasan!</p>
+            <div class="grid grid-cols-2 gap-2.5 mb-5">
+                <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400 font-bold">TOTAL KRISTAL</div>
+                    <div id="victoryCrystals" class="text-xl font-black text-amber-300">0 💎</div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400 font-bold">WAKTU TEMPUH</div>
+                    <div id="victoryTime" class="text-xl font-black text-sky-300">0.0 dtk</div>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2 justify-center">
+                <button id="btnVictoryRetry" class="toy-btn flex-1 bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-300 text-slate-950 rounded-xl py-2.5 px-4 text-sm font-extrabold">
+                    🔁 Ulangi Lintasan
+                </button>
+                <button id="btnVictoryWorkshop" class="toy-btn flex-1 bg-amber-400 hover:bg-amber-300 border-2 border-amber-200 text-slate-950 rounded-xl py-2.5 px-4 text-sm font-extrabold">
+                    🔧 Ke Bengkel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TOAST NOTIFIKASI RINGAN (TANPA ALERT)                               -->
+    <!-- =================================================================== -->
+    <div id="toastBox" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
+        <div id="toastText" class="bg-slate-900/95 border-2 border-amber-400 text-amber-200 text-xs sm:text-sm font-extrabold px-4 py-2 rounded-2xl shadow-2xl whitespace-nowrap">
+            Notifikasi
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        // === DATA & KONFIGURASI ===
+
+        const GRID_COLS = 7;
+        const GRID_ROWS = 4;
+        const COCKPIT_COL = 3;
+        const COCKPIT_ROW = 1;
+        const WORLD_CELL_SIZE = 44; // Ukuran 1 blok robot di dunia fisika Matter.js (px)
+        const BLUEPRINT_STORAGE_KEY = 'modular_rover_blueprints_v2';
+        const CHALLENGES_STORAGE_KEY = 'modular_rover_challenges_v3';
+        const GHOST_STORAGE_KEY = 'modular_rover_ghosts_v4';
+        const CUSTOM_TRACK_STORAGE_KEY = 'modular_rover_custom_track_v4';
+
+        /**
+         * Pilihan Objek untuk Editor Arena Stunt Kustom (Tahap 4)
+         */
+        const CUSTOM_EDITOR_TOOLS = [
+            { id: 'ramp', name: 'Tanjakan Miring', icon: '📐', desc: 'Tanjakan kokoh untuk melompat jauh' },
+            { id: 'jumppad', name: 'Bantalan Pegas', icon: '⏫', desc: 'Melontarkan robot tinggi ke udara' },
+            { id: 'boulder', name: 'Batu Kristal', icon: '🪨', desc: 'Hancurkan dengan Bor Tambang untuk bonus!' },
+            { id: 'crystal', name: 'Kristal Energi', icon: '💎', desc: 'Kristal berkilau yang bisa dikumpulkan' },
+            { id: 'erase', name: 'Hapus Objek', icon: '❌', desc: 'Klik objek di lintasan untuk menghapusnya' }
+        ];
+
+        /**
+         * 4 Pilihan Warna Cat Rangka Baja (Tahap 3)
+         */
+        const PAINT_THEMES = {
+            yellow: {
+                id: 'yellow',
+                name: 'Kuning Konstruksi',
+                fill: '#eab308',
+                stroke: '#854d0e',
+                accent: '#fef08a',
+                swatch: '#facc15'
+            },
+            white: {
+                id: 'white',
+                name: 'Putih Antariksa',
+                fill: '#f1f5f9',
+                stroke: '#475569',
+                accent: '#38bdf8',
+                swatch: '#f8fafc'
+            },
+            red: {
+                id: 'red',
+                name: 'Merah Balap',
+                fill: '#ef4444',
+                stroke: '#7f1d1d',
+                accent: '#fca5a5',
+                swatch: '#ef4444'
+            },
+            purple: {
+                id: 'purple',
+                name: 'Ungu Nebula',
+                fill: '#9333ea',
+                stroke: '#3b0764',
+                accent: '#d8b4fe',
+                swatch: '#a855f7'
+            }
+        };
+
+        /**
+         * 3 Pilihan Ekspresi Layar Kokpit (Tahap 3)
+         */
+        const COCKPIT_EXPRESSIONS = {
+            friendly: { id: 'friendly', name: 'Mata Ramah', icon: '😊' },
+            visor: { id: 'visor', name: 'Visor Kacamata', icon: '😎' },
+            excited: { id: 'excited', name: 'Mode Semangat', icon: '🤩' }
+        };
+
+        /**
+         * 3 Misi Kreatif Papan Tantangan Insinyur (Tahap 3)
+         */
+        const ENGINEER_CHALLENGES = [
+            {
+                id: 'eco_moon',
+                title: 'Hemat Energi',
+                desc: 'Selesaikan Kawah Bulan tanpa Roket atau Baling-Baling.'
+            },
+            {
+                id: 'speed_hills',
+                title: 'Rekor Kecepatan',
+                desc: 'Capai kecepatan di atas 65 km/j di Bukit Tanah.'
+            },
+            {
+                id: 'minimal_mars',
+                title: 'Desain Minimalis',
+                desc: 'Finis di Ngarai Mars dengan maksimal 4 komponen tambahan.'
+            }
+        ];
+
+        /**
+         * Katalog Komponen Robot Data-Driven (Tahap 1 & Tahap 2)
+         */
+        const PARTS_CATALOG = {
+            cockpit: {
+                id: 'cockpit',
+                name: 'Kokpit Utama',
+                shortName: 'Kokpit',
+                icon: '🤖',
+                category: 'chassis',
+                mass: 2.2,
+                placeable: false,
+                desc: 'Pusat kendali robot penjelajah.'
+            },
+            frame: {
+                id: 'frame',
+                name: 'Blok Rangka Baja',
+                shortName: 'Rangka Baja',
+                icon: '🟨',
+                category: 'chassis',
+                mass: 1.3,
+                placeable: true,
+                desc: 'Memperpanjang dan memperkokoh bodi robot.'
+            },
+            wheel_std: {
+                id: 'wheel_std',
+                name: 'Roda Standar',
+                shortName: 'Roda Standar',
+                icon: '⚙️',
+                category: 'wheel',
+                radius: 23,
+                maxSpeed: 0.42,
+                torque: 0.095,
+                friction: 0.95,
+                mass: 1.1,
+                placeable: true,
+                desc: 'Ukuran sedang, seimbang untuk tanjakan.'
+            },
+            wheel_monster: {
+                id: 'wheel_monster',
+                name: 'Roda Monster',
+                shortName: 'Roda Monster',
+                icon: '🛞',
+                category: 'wheel',
+                radius: 31,
+                maxSpeed: 0.34,
+                torque: 0.135,
+                friction: 1.0,
+                mass: 1.6,
+                placeable: true,
+                desc: 'Besar & kuat memanjat batu terjal.'
+            },
+            wheel_mini: {
+                id: 'wheel_mini',
+                name: 'Roda Mini Cepat',
+                shortName: 'Roda Mini',
+                icon: '⚡',
+                category: 'wheel',
+                radius: 17,
+                maxSpeed: 0.62,
+                torque: 0.085,
+                friction: 0.9,
+                mass: 0.8,
+                placeable: true,
+                desc: 'Kecil & gesit untuk kecepatan tinggi.'
+            },
+            thruster_back: {
+                id: 'thruster_back',
+                name: 'Roket Turbo',
+                shortName: 'Roket Turbo',
+                icon: '🚀',
+                category: 'thruster',
+                dir: 'back',
+                force: 0.0115,
+                mass: 0.9,
+                placeable: true,
+                desc: 'Dorongan turbo ke depan (tekan Spasi).'
+            },
+            thruster_down: {
+                id: 'thruster_down',
+                name: 'Roket Lompat',
+                shortName: 'Roket Lompat',
+                icon: '🔥',
+                category: 'thruster',
+                dir: 'down',
+                force: 0.0135,
+                mass: 0.9,
+                placeable: true,
+                desc: 'Semburan ke bawah untuk melompat (Spasi).'
+            },
+            gyro: {
+                id: 'gyro',
+                name: 'Giroskop Penyeimbang',
+                shortName: 'Giroskop',
+                icon: '🌀',
+                category: 'special',
+                mass: 1.0,
+                placeable: true,
+                desc: 'Miringkan bodi di udara (A/D) & tombol Balikkan (R).'
+            },
+            magnet: {
+                id: 'magnet',
+                name: 'Magnet Kristal',
+                shortName: 'Magnet',
+                icon: '🧲',
+                category: 'special',
+                pullRadius: 230,
+                mass: 0.85,
+                placeable: true,
+                desc: 'Otomatis menarik kristal energi di sekitar robot.'
+            },
+            propeller: {
+                id: 'propeller',
+                name: 'Baling-Baling Angkat',
+                shortName: 'Baling-Baling',
+                icon: '🚁',
+                category: 'special',
+                liftForce: 0.0105,
+                mass: 0.95,
+                placeable: true,
+                desc: 'Gaya angkat lembut untuk melayang melintasi jurang (Spasi).'
+            },
+            mining_drill: {
+                id: 'mining_drill',
+                name: 'Bor Tambang Depan',
+                shortName: 'Bor Tambang',
+                icon: '🔩',
+                category: 'special',
+                mass: 1.15,
+                placeable: true,
+                desc: 'Berputar cepat untuk menghancurkan Batu Kristal Raksasa!'
+            }
+        };
+
+        /**
+         * Daftar Lintasan Eksplorasi Data-Driven (Tahap 1, 2, 3, & 4)
+         */
+        const TRACK_STAGES = [
+            {
+                id: 'hills',
+                name: 'Bukit Tanah & Batu',
+                shortName: 'Bukit Tanah',
+                icon: '⛰️',
+                gravity: 1.0,
+                skyTop: '#38bdf8',
+                skyBottom: '#bae6fd',
+                groundFill: '#78350f',
+                groundTop: '#22c55e',
+                isSpace: false,
+                isMars: false,
+                crystalValue: 1,
+                finishX: 3450,
+                hasBridge: false,
+                jumpPads: [
+                    { x: 1180, power: 13.5 },
+                    { x: 2420, power: 14.5 }
+                ],
+                seesaws: [
+                    { x: 1840, width: 210 }
+                ],
+                rocks: [
+                    { x: 760, r: 16 },
+                    { x: 1490, r: 20 },
+                    { x: 2140, r: 18 },
+                    { x: 2880, r: 22 }
+                ],
+                heightFn: (x) => {
+                    if (x < 380) return 440;
+                    const t = x - 380;
+                    return 440
+                        + Math.sin(t * 0.0045) * 68
+                        + Math.sin(t * 0.0115) * 26
+                        - Math.min(90, t * 0.018);
+                }
+            },
+            {
+                id: 'bridge',
+                name: 'Jembatan Kayu & Jurang',
+                shortName: 'Jembatan Jurang',
+                icon: '🌉',
+                gravity: 1.0,
+                skyTop: '#0284c7',
+                skyBottom: '#e0f2fe',
+                groundFill: '#57534e',
+                groundTop: '#84cc16',
+                isSpace: false,
+                isMars: false,
+                crystalValue: 1,
+                finishX: 3550,
+                hasBridge: true,
+                bridgeStart: 1320,
+                bridgeEnd: 1960,
+                bridgeY: 410,
+                jumpPads: [
+                    { x: 980, power: 12.5 }
+                ],
+                seesaws: [
+                    { x: 2680, width: 220 }
+                ],
+                rocks: [
+                    { x: 740, r: 16 },
+                    { x: 2260, r: 19 },
+                    { x: 3060, r: 20 }
+                ],
+                heightFn: (x) => {
+                    if (x < 360) return 430;
+                    if (x >= 1320 && x <= 1960) return 760; // Jurang di bawah jembatan
+                    const t = x - 360;
+                    return 430 + Math.sin(t * 0.0052) * 52 - (x > 1960 ? (x - 1960) * 0.032 : 0);
+                }
+            },
+            {
+                id: 'moon',
+                name: 'Kawah Bulan (0.35x)',
+                shortName: 'Kawah Bulan',
+                icon: '🌙',
+                gravity: 0.35,
+                skyTop: '#020617',
+                skyBottom: '#1e1b4b',
+                groundFill: '#475569',
+                groundTop: '#cbd5e1',
+                isSpace: true,
+                isMars: false,
+                crystalValue: 1,
+                finishX: 3700,
+                hasBridge: false,
+                jumpPads: [
+                    { x: 1420, power: 10.5 },
+                    { x: 2790, power: 11.2 }
+                ],
+                seesaws: [],
+                rocks: [
+                    { x: 920, r: 18 },
+                    { x: 1960, r: 22 },
+                    { x: 3150, r: 20 }
+                ],
+                crystalBoulders: [
+                    { x: 1650, r: 36, bonusCrystals: 4 },
+                    { x: 2920, r: 38, bonusCrystals: 5 }
+                ],
+                heightFn: (x) => {
+                    if (x < 360) return 450;
+                    const t = x - 360;
+                    return 450 + Math.sin(t * 0.0042) * 76 + Math.cos(t * 0.011) * 32;
+                }
+            },
+            {
+                id: 'mars',
+                name: 'Ngarai Mars (0.65x)',
+                shortName: 'Ngarai Mars',
+                icon: '🔴',
+                gravity: 0.65,
+                skyTop: '#7c2d12',
+                skyBottom: '#fdba74',
+                groundFill: '#9a3412',
+                groundTop: '#ea580c',
+                isSpace: false,
+                isMars: true,
+                crystalValue: 2,
+                finishX: 3850,
+                hasBridge: false,
+                jumpPads: [
+                    { x: 1580, power: 13.5 },
+                    { x: 2980, power: 14.0 }
+                ],
+                seesaws: [
+                    { x: 2150, width: 220 }
+                ],
+                rocks: [
+                    { x: 820, r: 21 },
+                    { x: 1380, r: 23 },
+                    { x: 2860, r: 24 },
+                    { x: 3360, r: 22 }
+                ],
+                crystalBoulders: [
+                    { x: 1180, r: 38, bonusCrystals: 4 },
+                    { x: 2620, r: 40, bonusCrystals: 5 }
+                ],
+                heightFn: (x) => {
+                    if (x < 360) return 450;
+                    const t = x - 360;
+                    return 450 + Math.sin(t * 0.0055) * 84 + Math.sin(t * 0.014) * 34 - Math.min(110, t * 0.022);
+                }
+            },
+            {
+                id: 'custom',
+                name: 'Arena Stunt Kustom',
+                shortName: 'Arena Kustom',
+                icon: '🏗️',
+                gravity: 1.0,
+                skyTop: '#1d4ed8',
+                skyBottom: '#93c5fd',
+                groundFill: '#334155',
+                groundTop: '#38bdf8',
+                isSpace: false,
+                isMars: false,
+                isCustom: true,
+                crystalValue: 1,
+                finishX: 3400,
+                hasBridge: false,
+                jumpPads: [],
+                seesaws: [],
+                rocks: [],
+                crystalBoulders: [],
+                heightFn: (x) => {
+                    if (x < 420) return 450;
+                    return 450 + Math.sin((x - 420) * 0.0025) * 18;
+                }
+            }
+        ];
+
+        // === AUDIO ===
+
+        const AudioSys = (() => {
+            let ctx = null;
+            let muted = false;
+            let motorOsc = null;
+            let motorGain = null;
+            let rocketNode = null;
+            let rocketGain = null;
+
+            function init() {
+                if (!ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    ctx = new AudioCtx();
+                }
+                if (ctx.state === 'suspended') {
+                    ctx.resume().catch(() => {});
+                }
+            }
+
+            function setMuted(val) {
+                muted = !!val;
+                if (muted) stopDriveSounds();
+            }
+
+            function isMuted() {
+                return muted;
+            }
+
+            // Klik-ceklek logam saat memasang komponen
+            function playAttach() {
+                if (muted) return;
+                init();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(980, now + 0.06);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+
+            // Bunyi lepas komponen
+            function playDetach() {
+                if (muted) return;
+                init();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+
+            // Denting cling saat mengambil kristal
+            function playCrystal(isDouble = false) {
+                if (muted) return;
+                init();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const notes = isDouble ? [987.77, 1318.5, 1567.98] : [880, 1318.5];
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    const start = now + i * 0.055;
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.14, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.24);
+                });
+            }
+
+            // Bunyi giroskop membalikkan robot
+            function playGyroFlip() {
+                if (muted) return;
+                init();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.exponentialRampToValueAtTime(680, now + 0.18);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.24);
+            }
+
+            // Fanfare ceria saat mencapai garis finis
+            function playVictory() {
+                if (muted) return;
+                init();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const melody = [523.25, 659.25, 783.99, 1046.5];
+                melody.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    const start = now + idx * 0.11;
+                    const dur = idx === melody.length - 1 ? 0.45 : 0.14;
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.18, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + dur + 0.02);
+                });
+            }
+
+            // Bunyi pegas memantul (Jump Pad)
+            function playSpring() {
+                if (muted) return;
+                init();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.exponentialRampToValueAtTime(640, now + 0.18);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+
+            // Bunyi tali magnet kargo terputus
+            function playCargoSnap() {
+                if (muted) return;
+                init();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(95, now + 0.22);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.26);
+            }
+
+            // Bunyi pencapaian Tantangan Insinyur
+            function playChallengeDone() {
+                if (muted) return;
+                init();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                [659.25, 880, 1174.66].forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    const start = now + idx * 0.08;
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.16, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.26);
+                });
+            }
+
+            // Bunyi Bor Tambang menghancurkan Batu Kristal Raksasa (Tahap 4)
+            function playDrillBreak() {
+                if (muted) return;
+                init();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+
+                // Desingan bor logam
+                const drillOsc = ctx.createOscillator();
+                const drillGain = ctx.createGain();
+                drillOsc.type = 'sawtooth';
+                drillOsc.frequency.setValueAtTime(220, now);
+                drillOsc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+                drillGain.gain.setValueAtTime(0.18, now);
+                drillGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                drillOsc.connect(drillGain);
+                drillGain.connect(ctx.destination);
+                drillOsc.start(now);
+                drillOsc.stop(now + 0.19);
+
+                // Ledakan renyah batu pecah (noise)
+                const bufferSize = Math.floor(ctx.sampleRate * 0.25);
+                const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+                }
+                const noise = ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(950, now + 0.04);
+                const nGain = ctx.createGain();
+                nGain.gain.setValueAtTime(0.24, now + 0.04);
+                nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                noise.connect(filter);
+                filter.connect(nGain);
+                nGain.connect(ctx.destination);
+                noise.start(now + 0.04);
+            }
+
+            // Suara motor listrik & semburan roket secara real-time saat uji jalan
+            function updateDriveSounds(wheelSpeedNorm, isBoosting) {
+                if (muted || !ctx) {
+                    stopDriveSounds();
+                    return;
+                }
+                const now = ctx.currentTime;
+
+                // Dengung motor listrik
+                if (!motorOsc) {
+                    motorOsc = ctx.createOscillator();
+                    motorGain = ctx.createGain();
+                    motorOsc.type = 'sawtooth';
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 340;
+                    motorGain.gain.value = 0.0001;
+                    motorOsc.connect(filter);
+                    filter.connect(motorGain);
+                    motorGain.connect(ctx.destination);
+                    motorOsc.start();
+                }
+                const targetFreq = 65 + Math.min(1, wheelSpeedNorm) * 165;
+                const targetMotorVol = Math.min(0.055, wheelSpeedNorm * 0.055);
+                motorOsc.frequency.setTargetAtTime(targetFreq, now, 0.05);
+                motorGain.gain.setTargetAtTime(targetMotorVol, now, 0.05);
+
+                // Suara semburan roket (white noise terfilter)
+                if (isBoosting) {
+                    if (!rocketNode) {
+                        const bufferSize = ctx.sampleRate * 1.0;
+                        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                        const data = buffer.getChannelData(0);
+                        for (let i = 0; i < bufferSize; i++) {
+                            data[i] = Math.random() * 2 - 1;
+                        }
+                        rocketNode = ctx.createBufferSource();
+                        rocketNode.buffer = buffer;
+                        rocketNode.loop = true;
+
+                        const filter = ctx.createBiquadFilter();
+                        filter.type = 'bandpass';
+                        filter.frequency.value = 460;
+                        filter.Q.value = 0.7;
+
+                        rocketGain = ctx.createGain();
+                        rocketGain.gain.value = 0.001;
+
+                        rocketNode.connect(filter);
+                        filter.connect(rocketGain);
+                        rocketGain.connect(ctx.destination);
+                        rocketNode.start();
+                    }
+                    rocketGain.gain.setTargetAtTime(0.11, now, 0.04);
+                } else if (rocketGain) {
+                    rocketGain.gain.setTargetAtTime(0.0001, now, 0.06);
+                }
+            }
+
+            function stopDriveSounds() {
+                if (motorOsc) {
+                    try { motorOsc.stop(); } catch (e) {}
+                    motorOsc.disconnect();
+                    motorOsc = null;
+                    motorGain = null;
+                }
+                if (rocketNode) {
+                    try { rocketNode.stop(); } catch (e) {}
+                    rocketNode.disconnect();
+                    rocketNode = null;
+                    rocketGain = null;
+                }
+            }
+
+            return {
+                init,
+                setMuted,
+                isMuted,
+                playAttach,
+                playDetach,
+                playCrystal,
+                playGyroFlip,
+                playVictory,
+                playSpring,
+                playCargoSnap,
+                playChallengeDone,
+                playDrillBreak,
+                updateDriveSounds,
+                stopDriveSounds
+            };
+        })();
+
+        // === FISIKA & RENDERER ===
+
+        const PhysicsRenderer = (() => {
+            const { Engine, World, Bodies, Body, Constraint } = Matter;
+
+            let engine = null;
+            let world = null;
+            let activeTrack = TRACK_STAGES[0];
+
+            // Kustomisasi visual & Mode Kargo (Tahap 3)
+            let activePaintId = 'yellow';
+            let activeExpressionId = 'friendly';
+            let cargoModeEnabled = false;
+            let cargoBody = null;
+            let cargoConstraint = null;
+            let cargoIntact = false;
+            let cargoAnchorLocal = { x: 0, y: -24 };
+            let isAirborne = false;
+
+            // Entitas robot di dunia fisika
+            let chassis = null;
+            let chassisBlocks = []; // { type, lx, ly, col, row }
+            let wheels = [];        // { body, type, radius, maxSpeed, torque, mountLocal }
+            let thrusters = [];     // { type, dir, force, lx, ly }
+            let propellers = [];    // { lx, ly, liftForce }
+            let magnets = [];       // { lx, ly, pullRadius }
+            let drills = [];        // { lx, ly } (Tahap 4: Bor Tambang)
+            let hasGyro = false;
+
+            // Entitas lintasan
+            let terrainPoints = [];
+            let bridgePlanks = [];
+            let jumpPads = [];      // { x, y, w, power, bounceAnim, cooldown }
+            let seesaws = [];       // { body, pivotX, pivotY, w, h }
+            let customRamps = [];   // { body, x, y, w, h, angle } (Tahap 4)
+            let crystalBoulders = []; // { body, x, y, r, broken } (Tahap 4)
+            let rocks = [];
+            let crystals = [];
+            let particles = [];
+            let bgStars = [];
+
+            // Ghost Replay & Bor Spin (Tahap 4)
+            let ghostReplayData = null; // { bestTime, samples: [{t, x, y, a}] }
+            let recordedSamples = [];
+            let lastRecordTime = -1;
+            let drillSpinPhase = 0;
+
+            // Status uji jalan
+            let fuel = 100;
+            let totalCrystalScore = 0;
+            let driveElapsed = 0;
+            let finishReached = false;
+            let isBoostingNow = false;
+            let camera = { x: 200, y: 360 };
+
+            // Generate bintang statis untuk lintasan luar angkasa (Kawah Bulan)
+            for (let i = 0; i < 90; i++) {
+                bgStars.push({
+                    x: Math.random(),
+                    y: Math.random() * 0.72,
+                    r: Math.random() * 1.8 + 0.6,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            function safeRoundRect(ctx, x, y, w, h, r) {
+                if (w <= 0 || h <= 0) return;
+                const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+                ctx.beginPath();
+                ctx.moveTo(x + rad, y);
+                ctx.lineTo(x + w - rad, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+                ctx.lineTo(x + w, y + h - rad);
+                ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+                ctx.lineTo(x + rad, y + h);
+                ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+                ctx.lineTo(x, y + rad);
+                ctx.quadraticCurveTo(x, y, x + rad, y);
+                ctx.closePath();
+            }
+
+            function spawnParticle(x, y, vx, vy, size, color, life, gravity = false) {
+                particles.push({ x, y, vx, vy, size, color, life, maxLife: life, gravity });
+            }
+
+            function setCustomization(paintId, exprId) {
+                if (PAINT_THEMES[paintId]) activePaintId = paintId;
+                if (COCKPIT_EXPRESSIONS[exprId]) activeExpressionId = exprId;
+            }
+
+            function setCargoMode(enabled) {
+                cargoModeEnabled = !!enabled;
+            }
+
+            /**
+             * Membangun dunia fisika Matter.js untuk lintasan & rakitan robot.
+             * ATURAN ANTI-BUG:
+             * - Seluruh bagian robot memakai collisionFilter: { group: -1 }
+             * - Seluruh blok rangka/kokpit/spesial digabung ke 1 Compound Body
+             * - Setiap roda dipasang dengan Constraint (stiffness: 0.4, damping: 0.15)
+             */
+            function buildDriveWorld(grid, track, customItems = [], ghostData = null) {
+                activeTrack = track;
+                engine = Engine.create();
+                world = engine.world;
+                engine.gravity.y = track.gravity;
+
+                chassis = null;
+                chassisBlocks = [];
+                wheels = [];
+                thrusters = [];
+                propellers = [];
+                magnets = [];
+                drills = [];
+                hasGyro = false;
+
+                terrainPoints = [];
+                bridgePlanks = [];
+                jumpPads = [];
+                seesaws = [];
+                customRamps = [];
+                crystalBoulders = [];
+                rocks = [];
+                crystals = [];
+                particles = [];
+                cargoBody = null;
+                cargoConstraint = null;
+                cargoIntact = false;
+                isAirborne = false;
+
+                ghostReplayData = ghostData;
+                recordedSamples = [];
+                lastRecordTime = -1;
+                drillSpinPhase = 0;
+
+                fuel = 100;
+                totalCrystalScore = 0;
+                driveElapsed = 0;
+                finishReached = false;
+                isBoostingNow = false;
+
+                // 1. Bangun Kontur Tanah Lintasan
+                const step = 48;
+                const minX = -220;
+                const maxX = track.finishX + 700;
+                for (let x = minX; x <= maxX; x += step) {
+                    terrainPoints.push({ x, y: track.heightFn(x) });
+                }
+
+                for (let i = 0; i < terrainPoints.length - 1; i++) {
+                    const p1 = terrainPoints[i];
+                    const p2 = terrainPoints[i + 1];
+                    const dx = p2.x - p1.x;
+                    const dy = p2.y - p1.y;
+                    const len = Math.hypot(dx, dy);
+                    const angle = Math.atan2(dy, dx);
+                    const seg = Bodies.rectangle(
+                        (p1.x + p2.x) / 2,
+                        (p1.y + p2.y) / 2 + 22,
+                        len + 4,
+                        44,
+                        {
+                            isStatic: true,
+                            angle,
+                            friction: 0.95,
+                            restitution: 0.05
+                        }
+                    );
+                    World.add(world, seg);
+                }
+
+                // Dinding batas kiri agar robot tidak mundur keluar peta
+                const leftWall = Bodies.rectangle(-160, 200, 60, 1200, { isStatic: true });
+                World.add(world, leftWall);
+
+                // 2. Bangun Jembatan Gantung Kayu (jika lintasan memilikinya)
+                if (track.hasBridge) {
+                    const plankCount = 11;
+                    const span = track.bridgeEnd - track.bridgeStart;
+                    const plankW = span / plankCount;
+                    let prevBody = null;
+
+                    for (let i = 0; i < plankCount; i++) {
+                        const px = track.bridgeStart + plankW * (i + 0.5);
+                        const py = track.bridgeY;
+                        const plank = Bodies.rectangle(px, py, plankW - 2, 16, {
+                            density: 0.0045,
+                            friction: 0.95,
+                            restitution: 0.05
+                        });
+                        bridgePlanks.push({ body: plank, w: plankW - 2, h: 16 });
+                        World.add(world, plank);
+
+                        if (i === 0) {
+                            World.add(world, Constraint.create({
+                                pointA: { x: track.bridgeStart, y: track.bridgeY },
+                                bodyB: plank,
+                                pointB: { x: -plankW * 0.48, y: 0 },
+                                stiffness: 0.9,
+                                length: 0
+                            }));
+                        } else if (prevBody) {
+                            World.add(world, Constraint.create({
+                                bodyA: prevBody,
+                                pointA: { x: plankW * 0.48, y: 0 },
+                                bodyB: plank,
+                                pointB: { x: -plankW * 0.48, y: 0 },
+                                stiffness: 0.85,
+                                length: 2
+                            }));
+                        }
+
+                        if (i === plankCount - 1) {
+                            World.add(world, Constraint.create({
+                                bodyA: plank,
+                                pointA: { x: plankW * 0.48, y: 0 },
+                                pointB: { x: track.bridgeEnd, y: track.bridgeY },
+                                stiffness: 0.9,
+                                length: 0
+                            }));
+                        }
+                        prevBody = plank;
+                    }
+                }
+
+                // 3. Tambahkan Batu Rintangan
+                (track.rocks || []).forEach(rk => {
+                    const ry = track.heightFn(rk.x) - rk.r - 4;
+                    const rockBody = Bodies.polygon(rk.x, ry, 7, rk.r, {
+                        friction: 0.8,
+                        restitution: 0.15,
+                        density: 0.0025
+                    });
+                    rocks.push({ body: rockBody, r: rk.r });
+                    World.add(world, rockBody);
+                });
+
+                // 3b. Tambahkan Bantalan Pegas Melontar (Jump Pads)
+                (track.jumpPads || []).forEach(jp => {
+                    const jy = track.heightFn(jp.x) - 8;
+                    jumpPads.push({
+                        x: jp.x,
+                        y: jy,
+                        w: 76,
+                        power: jp.power || 13,
+                        bounceAnim: 0,
+                        cooldown: 0
+                    });
+                });
+
+                // 3c. Tambahkan Jembatan Jungkat-Jungkit (Seesaw Planks)
+                (track.seesaws || []).forEach(ss => {
+                    const pivotX = ss.x;
+                    const pivotY = track.heightFn(ss.x) - 34;
+                    const plankW = ss.width || 210;
+                    const plankH = 16;
+                    const plank = Bodies.rectangle(pivotX, pivotY, plankW, plankH, {
+                        density: 0.004,
+                        friction: 0.95,
+                        restitution: 0.05
+                    });
+                    const pivot = Constraint.create({
+                        pointA: { x: pivotX, y: pivotY },
+                        bodyB: plank,
+                        pointB: { x: 0, y: 0 },
+                        stiffness: 1,
+                        length: 0
+                    });
+                    seesaws.push({ body: plank, pivotX, pivotY, w: plankW, h: plankH });
+                    World.add(world, [plank, pivot]);
+                });
+
+                // 4. Sebarkan Kristal Energi di sepanjang lintasan
+                if (!track.isCustom) {
+                    for (let x = 480; x < track.finishX - 120; x += 215) {
+                        let baseY = track.heightFn(x);
+                        if (track.hasBridge && x >= track.bridgeStart && x <= track.bridgeEnd) {
+                            baseY = track.bridgeY;
+                        }
+                        const hover = 42 + ((Math.floor(x / 215) % 3) * 28);
+                        crystals.push({
+                            x,
+                            y: baseY - hover,
+                            collected: false,
+                            value: track.crystalValue || 1,
+                            phase: x * 0.01
+                        });
+                    }
+                }
+
+                // 4b. Tambahkan Batu Kristal Raksasa & Jalur Pintas Kristal Bonus (Tahap 4)
+                const spawnCrystalBoulder = (bx, br, bonusCount) => {
+                    const by = track.heightFn(bx) - br + 4;
+                    const boulderBody = Bodies.polygon(bx, by, 7, br, {
+                        isStatic: true,
+                        friction: 0.85,
+                        restitution: 0.1
+                    });
+                    crystalBoulders.push({ body: boulderBody, x: bx, y: by, r: br, broken: false });
+                    World.add(world, boulderBody);
+
+                    // Sebarkan tumpukan kristal bonus tepat di belakang batu kristal raksasa
+                    for (let i = 0; i < bonusCount; i++) {
+                        const cx = bx + br + 34 + i * 32;
+                        const cy = track.heightFn(cx) - 34 - (i % 2) * 20;
+                        crystals.push({
+                            x: cx,
+                            y: cy,
+                            collected: false,
+                            value: Math.max(2, track.crystalValue || 1),
+                            phase: cx * 0.02
+                        });
+                    }
+                };
+
+                (track.crystalBoulders || []).forEach(b => {
+                    spawnCrystalBoulder(b.x, b.r || 36, b.bonusCrystals || 4);
+                });
+
+                // 4c. Bangun Objek Kustom untuk Arena Stunt Kustom (Tahap 4)
+                if (track.isCustom && Array.isArray(customItems)) {
+                    customItems.forEach(item => {
+                        const gx = item.x;
+                        const gy = track.heightFn(gx);
+                        if (item.type === 'ramp') {
+                            const rampW = 148;
+                            const rampH = 18;
+                            const rampAngle = -0.34;
+                            const rampY = gy - 26;
+                            const rampBody = Bodies.rectangle(gx, rampY, rampW, rampH, {
+                                isStatic: true,
+                                angle: rampAngle,
+                                friction: 0.95,
+                                restitution: 0.05
+                            });
+                            customRamps.push({ body: rampBody, x: gx, y: rampY, w: rampW, h: rampH, angle: rampAngle });
+                            World.add(world, rampBody);
+                        } else if (item.type === 'jumppad') {
+                            jumpPads.push({
+                                x: gx,
+                                y: gy - 8,
+                                w: 76,
+                                power: 14.2,
+                                bounceAnim: 0,
+                                cooldown: 0
+                            });
+                        } else if (item.type === 'boulder') {
+                            spawnCrystalBoulder(gx, 36, 4);
+                        } else if (item.type === 'crystal') {
+                            crystals.push({
+                                x: gx,
+                                y: gy - 48,
+                                collected: false,
+                                value: 1,
+                                phase: gx * 0.015
+                            });
+                        }
+                    });
+                }
+
+                // 5. Bangun Robot dari Grid Perakitan
+                const startX = 180;
+                const startY = track.heightFn(startX) - 125;
+                const compoundParts = [];
+                const rawBlocks = [];
+                const wheelMounts = [];
+
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    for (let c = 0; c < GRID_COLS; c++) {
+                        const partId = grid[r][c];
+                        if (!partId) continue;
+                        const def = PARTS_CATALOG[partId];
+                        if (!def) continue;
+
+                        const wx = startX + (c - COCKPIT_COL) * WORLD_CELL_SIZE;
+                        const wy = startY + (r - COCKPIT_ROW) * WORLD_CELL_SIZE;
+
+                        if (def.category === 'wheel') {
+                            // Tambahkan hub kecil pada rangka agar titik as selalu kokoh
+                            const hubPart = Bodies.rectangle(wx, wy, WORLD_CELL_SIZE * 0.55, WORLD_CELL_SIZE * 0.55, {
+                                collisionFilter: { group: -1 },
+                                density: 0.0012
+                            });
+                            compoundParts.push(hubPart);
+                            wheelMounts.push({ type: partId, def, wx, wy, col: c, row: r });
+                        } else {
+                            const blockPart = Bodies.rectangle(wx, wy, WORLD_CELL_SIZE - 2, WORLD_CELL_SIZE - 2, {
+                                collisionFilter: { group: -1 },
+                                density: 0.0018 * (def.mass || 1),
+                                friction: 0.6,
+                                restitution: 0.1
+                            });
+                            compoundParts.push(blockPart);
+                            rawBlocks.push({ type: partId, def, wx, wy, col: c, row: r });
+                        }
+                    }
+                }
+
+                // Gabungkan seluruh blok rangka robot menjadi satu Compound Body yang kokoh
+                chassis = Body.create({
+                    parts: compoundParts,
+                    collisionFilter: { group: -1 },
+                    frictionAir: 0.012
+                });
+                World.add(world, chassis);
+
+                // Hitung koordinat lokal setiap blok terhadap pusat massa (chassis.position)
+                const cx = chassis.position.x;
+                const cy = chassis.position.y;
+                cargoAnchorLocal = { x: 0, y: -24 };
+
+                rawBlocks.forEach(b => {
+                    const lx = b.wx - cx;
+                    const ly = b.wy - cy;
+                    chassisBlocks.push({ type: b.type, lx, ly, col: b.col, row: b.row });
+
+                    if (b.type === 'cockpit') {
+                        cargoAnchorLocal = { x: lx, y: ly - WORLD_CELL_SIZE * 0.55 };
+                    } else if (b.def.category === 'thruster') {
+                        thrusters.push({ type: b.type, dir: b.def.dir, force: b.def.force, lx, ly });
+                    } else if (b.type === 'gyro') {
+                        hasGyro = true;
+                    } else if (b.type === 'magnet') {
+                        magnets.push({ lx, ly, pullRadius: b.def.pullRadius });
+                    } else if (b.type === 'propeller') {
+                        propellers.push({ lx, ly, liftForce: b.def.liftForce });
+                    } else if (b.type === 'mining_drill') {
+                        drills.push({ lx, ly });
+                    }
+                });
+
+                // Pasang setiap roda ke titik as-nya dengan Constraint (stiffness: 0.4, damping: 0.15)
+                wheelMounts.forEach(w => {
+                    const mountLocal = { x: w.wx - cx, y: w.wy - cy };
+                    const wheelBody = Bodies.circle(w.wx, w.wy + 6, w.def.radius, {
+                        collisionFilter: { group: -1 },
+                        friction: w.def.friction || 0.95,
+                        frictionStatic: 1.0,
+                        restitution: 0.12,
+                        density: 0.0022 * (w.def.mass || 1)
+                    });
+                    const suspension = Constraint.create({
+                        bodyA: chassis,
+                        pointA: mountLocal,
+                        bodyB: wheelBody,
+                        pointB: { x: 0, y: 0 },
+                        stiffness: 0.4,
+                        damping: 0.15,
+                        length: 6
+                    });
+                    World.add(world, [wheelBody, suspension]);
+                    wheels.push({
+                        body: wheelBody,
+                        type: w.type,
+                        radius: w.def.radius,
+                        maxSpeed: w.def.maxSpeed,
+                        torque: w.def.torque,
+                        mountLocal
+                    });
+                });
+
+                // 6. Jika Mode Angkut Kargo aktif, munculkan Bola Inti Energi bertali magnet elastis di atas kokpit
+                if (cargoModeEnabled) {
+                    const coreX = chassis.position.x + cargoAnchorLocal.x;
+                    const coreY = chassis.position.y + cargoAnchorLocal.y - 52;
+                    cargoBody = Bodies.circle(coreX, coreY, 17, {
+                        collisionFilter: { group: -1 }, // Tetap bebas tabrakan dengan bagian robot
+                        density: 0.0012,
+                        friction: 0.5,
+                        restitution: 0.45,
+                        frictionAir: 0.015
+                    });
+                    cargoConstraint = Constraint.create({
+                        bodyA: chassis,
+                        pointA: cargoAnchorLocal,
+                        bodyB: cargoBody,
+                        pointB: { x: 0, y: 0 },
+                        stiffness: 0.055,
+                        damping: 0.08,
+                        length: 52
+                    });
+                    cargoIntact = true;
+                    World.add(world, [cargoBody, cargoConstraint]);
+                }
+
+                // Posisikan kamera langsung di robot
+                camera.x = chassis.position.x + 120;
+                camera.y = chassis.position.y - 30;
+            }
+
+            /**
+             * Membalikkan robot yang terguling jika Giroskop terpasang
+             */
+            function flipRobot() {
+                if (!chassis || !hasGyro) return false;
+                Body.setPosition(chassis, { x: chassis.position.x, y: chassis.position.y - 36 });
+                Body.setAngle(chassis, 0);
+                Body.setAngularVelocity(chassis, 0);
+                Body.setVelocity(chassis, { x: chassis.velocity.x * 0.4, y: -3.2 });
+                AudioSys.playGyroFlip();
+                for (let i = 0; i < 12; i++) {
+                    const a = (Math.PI * 2 * i) / 12;
+                    spawnParticle(chassis.position.x, chassis.position.y, Math.cos(a) * 3.5, Math.sin(a) * 3.5, 5, '#38bdf8', 0.45);
+                }
+                return true;
+            }
+
+            /**
+             * Langkah simulasi fisika setiap frame (60fps)
+             */
+            function stepPhysics(dtSec, input, onFinishCallback, onCargoSnapCallback) {
+                if (!engine || !chassis) return;
+
+                const clampedDt = Math.min(dtSec, 0.033);
+                if (!finishReached) driveElapsed += clampedDt;
+
+                // 1. Kontrol Torsi Roda & Giroskop Udara
+                let maxWheelSpeedNorm = 0;
+                const dirInput = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+
+                wheels.forEach(w => {
+                    if (dirInput !== 0) {
+                        const targetVel = dirInput * w.maxSpeed;
+                        const nextAngVel = w.body.angularVelocity + (targetVel - w.body.angularVelocity) * Math.min(1, w.torque * 2.2);
+                        Body.setAngularVelocity(w.body, nextAngVel);
+                    }
+                    const speedNorm = Math.min(1, Math.abs(w.body.angularVelocity) / Math.max(0.1, w.maxSpeed));
+                    if (speedNorm > maxWheelSpeedNorm) maxWheelSpeedNorm = speedNorm;
+                });
+
+                // Giroskop: miringkan badan robot dengan A/D
+                if (hasGyro && dirInput !== 0) {
+                    const tiltPower = 0.011;
+                    Body.setAngularVelocity(chassis, Math.max(-0.18, Math.min(0.18, chassis.angularVelocity + dirInput * tiltPower)));
+                }
+
+                // 2. Roket Pendorong & Baling-Baling Angkat (Spasi)
+                const hasBoostParts = thrusters.length > 0 || propellers.length > 0;
+                const isBoosting = input.boost && hasBoostParts && fuel > 0.5;
+                isBoostingNow = isBoosting;
+
+                if (isBoosting) {
+                    fuel = Math.max(0, fuel - clampedDt * 34);
+                    const cosA = Math.cos(chassis.angle);
+                    const sinA = Math.sin(chassis.angle);
+
+                    thrusters.forEach(th => {
+                        const wx = chassis.position.x + th.lx * cosA - th.ly * sinA;
+                        const wy = chassis.position.y + th.lx * sinA + th.ly * cosA;
+                        const scale = th.force * (chassis.mass / 5.5);
+
+                        if (th.dir === 'back') {
+                            // Dorong maju searah bodi robot
+                            Body.applyForce(chassis, { x: wx, y: wy }, { x: cosA * scale, y: sinA * scale });
+                            spawnParticle(wx - cosA * 18, wy - sinA * 18, -cosA * 6 + (Math.random() - 0.5) * 2, -sinA * 6 + (Math.random() - 0.5) * 2, 7 + Math.random() * 4, Math.random() > 0.35 ? '#fb923c' : '#38bdf8', 0.28);
+                            if (Math.random() > 0.4) {
+                                spawnParticle(wx - cosA * 22, wy - sinA * 22, -cosA * 3 + (Math.random() - 0.5) * 2, -sinA * 3 - 0.5, 6, 'rgba(203,213,225,0.65)', 0.45);
+                            }
+                        } else {
+                            // Dorong ke atas (melompat)
+                            Body.applyForce(chassis, { x: wx, y: wy }, { x: sinA * scale, y: -cosA * scale });
+                            spawnParticle(wx - sinA * 18, wy + cosA * 18, -sinA * 5 + (Math.random() - 0.5) * 2, cosA * 5 + (Math.random() - 0.5) * 2, 7 + Math.random() * 4, Math.random() > 0.35 ? '#facc15' : '#fb923c', 0.28);
+                        }
+                    });
+
+                    propellers.forEach(pr => {
+                        const wx = chassis.position.x + pr.lx * cosA - pr.ly * sinA;
+                        const wy = chassis.position.y + pr.lx * sinA + pr.ly * cosA;
+                        const lift = pr.liftForce * (chassis.mass / 5.2);
+                        Body.applyForce(chassis, { x: wx, y: wy }, { x: 0, y: -lift });
+                        if (Math.random() > 0.45) {
+                            spawnParticle(wx + (Math.random() - 0.5) * 26, wy + 8, (Math.random() - 0.5) * 2, 3.2, 4, 'rgba(186,230,253,0.75)', 0.24);
+                        }
+                    });
+                } else {
+                    fuel = Math.min(100, fuel + clampedDt * 22);
+                }
+
+                // 3. Jalankan Engine Matter.js
+                Engine.update(engine, 1000 / 60);
+                AudioSys.updateDriveSounds(maxWheelSpeedNorm, isBoosting);
+
+                // Rekam jejak posisi untuk Ghost Time Trial (setiap 0.1 detik)
+                if (!finishReached && (driveElapsed - lastRecordTime >= 0.1) && recordedSamples.length < 700) {
+                    lastRecordTime = driveElapsed;
+                    recordedSamples.push({
+                        t: Number(driveElapsed.toFixed(2)),
+                        x: Math.round(chassis.position.x),
+                        y: Math.round(chassis.position.y),
+                        a: Number(chassis.angle.toFixed(3))
+                    });
+                }
+
+                // Putar Bor Tambang saat robot bergerak maju atau menekan gas kanan
+                const drillActiveSpeed = Math.max(0, chassis.velocity.x) + (input.right ? 4.5 : 0);
+                drillSpinPhase += clampedDt * (3 + drillActiveSpeed * 3.8);
+
+                // Deteksi Bor Tambang menghancurkan Batu Kristal Raksasa (Tahap 4)
+                if (drills.length > 0 && crystalBoulders.length > 0) {
+                    const cosD = Math.cos(chassis.angle);
+                    const sinD = Math.sin(chassis.angle);
+                    for (let b of crystalBoulders) {
+                        if (b.broken) continue;
+                        let hitBoulder = false;
+                        for (let dr of drills) {
+                            // Titik ujung kerucut bor di depan blok
+                            const tipX = chassis.position.x + (dr.lx + WORLD_CELL_SIZE * 0.55) * cosD - dr.ly * sinD;
+                            const tipY = chassis.position.y + (dr.lx + WORLD_CELL_SIZE * 0.55) * sinD + dr.ly * cosD;
+                            if (Math.hypot(tipX - b.x, tipY - b.y) < b.r + 28) {
+                                hitBoulder = true;
+                                break;
+                            }
+                        }
+                        if (hitBoulder) {
+                            b.broken = true;
+                            World.remove(world, b.body);
+                            AudioSys.playDrillBreak();
+                            for (let i = 0; i < 24; i++) {
+                                const a = (Math.PI * 2 * i) / 24;
+                                const spd = 2.5 + Math.random() * 5.5;
+                                spawnParticle(
+                                    b.x + (Math.random() - 0.5) * 20,
+                                    b.y + (Math.random() - 0.5) * 20,
+                                    Math.cos(a) * spd,
+                                    Math.sin(a) * spd - 2,
+                                    5 + Math.random() * 5,
+                                    i % 2 === 0 ? '#38bdf8' : '#c084fc',
+                                    0.65,
+                                    true
+                                );
+                            }
+                        }
+                    }
+                }
+
+                // 3b. Deteksi robot melompat tinggi di udara (untuk ekspresi kaget/senang di kokpit)
+                const groundHere = activeTrack.heightFn(chassis.position.x);
+                isAirborne = (groundHere - chassis.position.y > 125) || (chassis.velocity.y < -3.8);
+
+                // 3c. Interaksi Bantalan Pegas Melontar (Jump Pads)
+                jumpPads.forEach(jp => {
+                    if (jp.cooldown > 0) jp.cooldown -= clampedDt;
+                    if (jp.bounceAnim > 0) jp.bounceAnim = Math.max(0, jp.bounceAnim - clampedDt * 3.5);
+                    if (jp.cooldown > 0) return;
+
+                    let triggered = Math.abs(chassis.position.x - jp.x) < jp.w * 0.6 && Math.abs(chassis.position.y - jp.y) < 58;
+                    if (!triggered) {
+                        for (let w of wheels) {
+                            if (Math.abs(w.body.position.x - jp.x) < jp.w * 0.55 && Math.abs(w.body.position.y - jp.y) < w.radius + 20) {
+                                triggered = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (triggered) {
+                        jp.cooldown = 0.55;
+                        jp.bounceAnim = 1;
+                        Body.setVelocity(chassis, { x: chassis.velocity.x + 1.8, y: -jp.power });
+                        wheels.forEach(w => {
+                            Body.setVelocity(w.body, { x: w.body.velocity.x + 1.5, y: -jp.power * 0.92 });
+                        });
+                        if (cargoIntact && cargoBody) {
+                            Body.setVelocity(cargoBody, { x: cargoBody.velocity.x + 1.5, y: -jp.power * 0.95 });
+                        }
+                        AudioSys.playSpring();
+                        for (let i = 0; i < 14; i++) {
+                            spawnParticle(jp.x + (Math.random() - 0.5) * jp.w, jp.y - 6, (Math.random() - 0.5) * 4, -Math.random() * 6 - 2, 6, i % 2 === 0 ? '#facc15' : '#38bdf8', 0.45);
+                        }
+                    }
+                });
+
+                // 3d. Cek Integritas Tali Magnet Bola Inti Energi (Mode Kargo)
+                if (cargoModeEnabled && cargoIntact && cargoBody) {
+                    const cosC = Math.cos(chassis.angle);
+                    const sinC = Math.sin(chassis.angle);
+                    const ax = chassis.position.x + cargoAnchorLocal.x * cosC - cargoAnchorLocal.y * sinC;
+                    const ay = chassis.position.y + cargoAnchorLocal.x * sinC + cargoAnchorLocal.y * cosC;
+                    const stretch = Math.hypot(cargoBody.position.x - ax, cargoBody.position.y - ay);
+                    const fellInChasm = cargoBody.position.y > activeTrack.heightFn(cargoBody.position.x) + 170;
+
+                    if (stretch > 235 || fellInChasm) {
+                        cargoIntact = false;
+                        if (cargoConstraint) {
+                            World.remove(world, cargoConstraint);
+                            cargoConstraint = null;
+                        }
+                        AudioSys.playCargoSnap();
+                        for (let i = 0; i < 14; i++) {
+                            const a = (Math.PI * 2 * i) / 14;
+                            spawnParticle(cargoBody.position.x, cargoBody.position.y, Math.cos(a) * 4.5, Math.sin(a) * 4.5, 5, '#f87171', 0.45);
+                        }
+                        if (onCargoSnapCallback) onCargoSnapCallback();
+                    }
+                }
+
+                // 4. Magnet Kristal & Pengambilan Kristal Energi
+                const cosA = Math.cos(chassis.angle);
+                const sinA = Math.sin(chassis.angle);
+                crystals.forEach(cr => {
+                    if (cr.collected) return;
+
+                    // Tarik kristal jika robot punya komponen Magnet
+                    if (magnets.length > 0) {
+                        for (let m of magnets) {
+                            const mx = chassis.position.x + m.lx * cosA - m.ly * sinA;
+                            const my = chassis.position.y + m.lx * sinA + m.ly * cosA;
+                            const dx = mx - cr.x;
+                            const dy = my - cr.y;
+                            const dist = Math.hypot(dx, dy);
+                            if (dist < m.pullRadius && dist > 1) {
+                                const pull = (1 - dist / m.pullRadius) * 8.5 + 2.5;
+                                cr.x += (dx / dist) * pull;
+                                cr.y += (dy / dist) * pull;
+                            }
+                        }
+                    }
+
+                    // Deteksi sentuh kristal dengan bodi atau roda
+                    let hit = Math.hypot(chassis.position.x - cr.x, chassis.position.y - cr.y) < 54;
+                    if (!hit) {
+                        for (let w of wheels) {
+                            if (Math.hypot(w.body.position.x - cr.x, w.body.position.y - cr.y) < w.radius + 20) {
+                                hit = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (hit) {
+                        cr.collected = true;
+                        totalCrystalScore += cr.value;
+                        AudioSys.playCrystal(cr.value > 1);
+                        for (let i = 0; i < 10; i++) {
+                            const a = (Math.PI * 2 * i) / 10;
+                            spawnParticle(cr.x, cr.y, Math.cos(a) * 3.5, Math.sin(a) * 3.5, 5, cr.value > 1 ? '#facc15' : '#38bdf8', 0.42);
+                        }
+                    }
+                });
+
+                // 5. Update Partikel
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.gravity) p.vy += 0.24;
+                    p.life -= clampedDt;
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+
+                // 6. Kamera Mengikuti Robot Secara Halus
+                const targetCamX = chassis.position.x + 120 + chassis.velocity.x * 12;
+                const targetCamY = chassis.position.y - 35;
+                camera.x += (targetCamX - camera.x) * 0.08;
+                camera.y += (targetCamY - camera.y) * 0.07;
+
+                // 7. Cek Garis Finis
+                if (!finishReached && chassis.position.x >= activeTrack.finishX) {
+                    finishReached = true;
+                    AudioSys.stopDriveSounds();
+                    AudioSys.playVictory();
+
+                    const cargoBonus = cargoModeEnabled && cargoIntact;
+                    if (cargoBonus) {
+                        totalCrystalScore = Math.max(2, totalCrystalScore * 2);
+                    }
+
+                    const confettiCount = cargoBonus ? 64 : 36;
+                    for (let i = 0; i < confettiCount; i++) {
+                        const colors = cargoBonus
+                            ? ['#facc15', '#fde047', '#f59e0b', '#fef08a', '#ffffff']
+                            : ['#facc15', '#38bdf8', '#4ade80', '#f472b6', '#fb923c'];
+                        spawnParticle(
+                            activeTrack.finishX,
+                            chassis.position.y - 60,
+                            (Math.random() - 0.5) * 12,
+                            -Math.random() * 10 - 2.5,
+                            cargoBonus ? 8 : 7,
+                            colors[i % colors.length],
+                            cargoBonus ? 1.6 : 1.2,
+                            true
+                        );
+                    }
+                    if (onFinishCallback) {
+                        // Simpan titik terakhir saat melintasi garis finis
+                        recordedSamples.push({
+                            t: Number(driveElapsed.toFixed(2)),
+                            x: Math.round(chassis.position.x),
+                            y: Math.round(chassis.position.y),
+                            a: Number(chassis.angle.toFixed(3))
+                        });
+                        onFinishCallback({
+                            crystals: totalCrystalScore,
+                            time: driveElapsed,
+                            trackName: activeTrack.name,
+                            trackId: activeTrack.id,
+                            cargoBonus,
+                            samples: recordedSamples
+                        });
+                    }
+                }
+            }
+
+            /**
+             * Menggambar roda (digunakan baik di bengkel maupun di lintasan)
+             */
+            function drawWheelGraphic(ctx, x, y, radius, angle, type) {
+                if (radius <= 2) return;
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(angle);
+
+                // Ban luar
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.fillStyle = type === 'wheel_monster' ? '#1e293b' : '#334155';
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = '#0f172a';
+                ctx.stroke();
+
+                // Gerigi tapak ban
+                const treads = type === 'wheel_monster' ? 10 : (type === 'wheel_mini' ? 6 : 8);
+                ctx.fillStyle = '#0f172a';
+                for (let i = 0; i < treads; i++) {
+                    const a = (Math.PI * 2 * i) / treads;
+                    ctx.save();
+                    ctx.rotate(a);
+                    ctx.fillRect(radius - 4, -2.5, 5, 5);
+                    ctx.restore();
+                }
+
+                // Velg dalam
+                const rimR = Math.max(3, radius * 0.56);
+                ctx.beginPath();
+                ctx.arc(0, 0, rimR, 0, Math.PI * 2);
+                ctx.fillStyle = type === 'wheel_monster' ? '#f97316' : (type === 'wheel_mini' ? '#38bdf8' : '#facc15');
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#1e293b';
+                ctx.stroke();
+
+                // Jari-jari velg agar putaran terlihat jelas
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-rimR + 2, 0);
+                ctx.lineTo(rimR - 2, 0);
+                ctx.moveTo(0, -rimR + 2);
+                ctx.lineTo(0, rimR - 2);
+                ctx.stroke();
+
+                // Baut tengah
+                ctx.beginPath();
+                ctx.arc(0, 0, Math.max(2, radius * 0.18), 0, Math.PI * 2);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            /**
+             * Menggambar setiap komponen robot (dipakai di Bengkel, Uji Jalan, & Ekspor Cetak Biru)
+             */
+            function drawPartGraphic(ctx, type, x, y, size, timeSec, eyeTargetX = 0, eyeTargetY = 0, isWorkshop = false) {
+                if (size <= 4) return;
+                const half = size / 2;
+
+                ctx.save();
+                ctx.translate(x, y);
+
+                if (type === 'cockpit') {
+                    // Bodi kokpit futuristik
+                    safeRoundRect(ctx, -half + 2, -half + 2, size - 4, size - 4, 10);
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#0369a1';
+                    ctx.stroke();
+
+                    // Layar wajah biru gelap
+                    safeRoundRect(ctx, -half + 6, -half + 7, size - 12, size - 16, 7);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fill();
+
+                    // Ekspresi layar kokpit (3 pilihan + otomatis kaget/senang saat melompat tinggi!)
+                    const blink = (timeSec % 4.2) > 4.02;
+                    const eyeOffsetX = Math.max(-2.5, Math.min(2.5, eyeTargetX));
+                    const eyeOffsetY = Math.max(-2, Math.min(2, eyeTargetY));
+                    const eyeY = -2;
+                    const eyeSpacing = size * 0.19;
+                    const jumpFace = !isWorkshop && isAirborne;
+
+                    if (jumpFace) {
+                        // Ekspresi kaget/senang saat melayang tinggi di udara!
+                        ctx.strokeStyle = '#fde047';
+                        ctx.fillStyle = '#fde047';
+                        ctx.lineWidth = 2.4;
+                        [-eyeSpacing, eyeSpacing].forEach(ex => {
+                            ctx.beginPath();
+                            ctx.arc(ex, eyeY - 1, Math.max(2.5, size * 0.13), 0, Math.PI * 2);
+                            ctx.stroke();
+                            ctx.beginPath();
+                            ctx.arc(ex, eyeY - 1, Math.max(1.2, size * 0.05), 0, Math.PI * 2);
+                            ctx.fill();
+                        });
+                        // Mulut huruf O senang
+                        ctx.beginPath();
+                        ctx.arc(0, eyeY + size * 0.17, Math.max(2, size * 0.075), 0, Math.PI * 2);
+                        ctx.fillStyle = '#38bdf8';
+                        ctx.fill();
+                    } else if (activeExpressionId === 'visor') {
+                        // Visor Kacamata futuristik berkilau
+                        const vW = size - 18;
+                        const vH = Math.max(6, size * 0.24);
+                        safeRoundRect(ctx, -vW / 2, eyeY - vH / 2, vW, vH, 4);
+                        ctx.fillStyle = '#06b6d4';
+                        ctx.fill();
+                        ctx.strokeStyle = '#cffafe';
+                        ctx.lineWidth = 1.6;
+                        ctx.stroke();
+                        const glintX = Math.sin(timeSec * 2.5) * (vW * 0.25);
+                        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+                        ctx.fillRect(glintX - 3, eyeY - vH / 2 + 2, 6, vH - 4);
+                    } else if (activeExpressionId === 'excited') {
+                        // Mode Semangat: mata lengkung ceria (^ ^) + senyum lebar
+                        ctx.strokeStyle = '#4ade80';
+                        ctx.lineWidth = 2.6;
+                        ctx.lineCap = 'round';
+                        [-eyeSpacing, eyeSpacing].forEach(ex => {
+                            ctx.beginPath();
+                            ctx.arc(ex, eyeY + 2, Math.max(2.5, size * 0.11), Math.PI * 1.1, Math.PI * 1.9);
+                            ctx.stroke();
+                        });
+                        ctx.beginPath();
+                        ctx.arc(0, eyeY + 3, Math.max(3, size * 0.14), 0.15 * Math.PI, 0.85 * Math.PI);
+                        ctx.strokeStyle = '#fde047';
+                        ctx.stroke();
+                    } else {
+                        // Mata Ramah (default berkedip + mengikuti kursor/arah gerak)
+                        if (blink) {
+                            ctx.strokeStyle = '#38bdf8';
+                            ctx.lineWidth = 2.5;
+                            ctx.beginPath();
+                            ctx.moveTo(-eyeSpacing - 4, eyeY);
+                            ctx.lineTo(-eyeSpacing + 4, eyeY);
+                            ctx.moveTo(eyeSpacing - 4, eyeY);
+                            ctx.lineTo(eyeSpacing + 4, eyeY);
+                            ctx.stroke();
+                        } else {
+                            [-eyeSpacing, eyeSpacing].forEach(ex => {
+                                ctx.beginPath();
+                                ctx.arc(ex, eyeY, Math.max(2, size * 0.12), 0, Math.PI * 2);
+                                ctx.fillStyle = '#38bdf8';
+                                ctx.fill();
+                                ctx.beginPath();
+                                ctx.arc(ex + eyeOffsetX, eyeY + eyeOffsetY, Math.max(1.2, size * 0.055), 0, Math.PI * 2);
+                                ctx.fillStyle = '#ffffff';
+                                ctx.fill();
+                            });
+                        }
+                    }
+
+                    // Antena kecil di atas kokpit
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -half + 2);
+                    ctx.lineTo(0, -half - 7);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(0, -half - 8, 3.2, 0, Math.PI * 2);
+                    ctx.fillStyle = '#facc15';
+                    ctx.fill();
+
+                } else if (type === 'frame') {
+                    // Blok rangka baja sesuai warna cat pilihan (Tahap 3)
+                    const paint = PAINT_THEMES[activePaintId] || PAINT_THEMES.yellow;
+                    safeRoundRect(ctx, -half + 2, -half + 2, size - 4, size - 4, 7);
+                    ctx.fillStyle = paint.fill;
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = paint.stroke;
+                    ctx.stroke();
+
+                    // Garis silang penguat
+                    ctx.strokeStyle = paint.accent;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-half + 8, -half + 8);
+                    ctx.lineTo(half - 8, half - 8);
+                    ctx.moveTo(half - 8, -half + 8);
+                    ctx.lineTo(-half + 8, half - 8);
+                    ctx.stroke();
+
+                    // 4 lubang baut di sudut
+                    ctx.fillStyle = '#1e293b';
+                    const bOff = half - 7;
+                    [[-bOff, -bOff], [bOff, -bOff], [-bOff, bOff], [bOff, bOff]].forEach(([bx, by]) => {
+                        ctx.beginPath();
+                        ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                } else if (type === 'wheel_std' || type === 'wheel_monster' || type === 'wheel_mini') {
+                    const rScale = type === 'wheel_monster' ? 0.56 : (type === 'wheel_mini' ? 0.34 : 0.45);
+                    drawWheelGraphic(ctx, 0, 0, Math.max(4, size * rScale), isWorkshop ? 0 : timeSec * 2, type);
+
+                } else if (type === 'thruster_back' || type === 'thruster_down') {
+                    ctx.save();
+                    if (type === 'thruster_down') ctx.rotate(-Math.PI / 2);
+                    // Tabung roket
+                    safeRoundRect(ctx, -half + 6, -half + 8, size - 10, size - 16, 6);
+                    ctx.fillStyle = '#f97316';
+                    ctx.fill();
+                    ctx.lineWidth = 2.2;
+                    ctx.strokeStyle = '#7c2d12';
+                    ctx.stroke();
+                    // Moncong nosel belakang
+                    ctx.fillStyle = '#475569';
+                    ctx.beginPath();
+                    ctx.moveTo(-half + 6, -half + 10);
+                    ctx.lineTo(-half - 2, -half + 6);
+                    ctx.lineTo(-half - 2, half - 6);
+                    ctx.lineTo(-half + 6, half - 10);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.stroke();
+                    // Garis kuning
+                    ctx.fillStyle = '#fde047';
+                    ctx.fillRect(-4, -half + 10, 6, size - 20);
+                    ctx.restore();
+
+                } else if (type === 'gyro') {
+                    // Giroskop Penyeimbang (Inti biru neon berputar)
+                    safeRoundRect(ctx, -half + 3, -half + 3, size - 6, size - 6, 8);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.stroke();
+
+                    ctx.save();
+                    ctx.rotate(timeSec * 5.5);
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, Math.max(3, half - 8), Math.max(2, half * 0.38), 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, Math.max(2, half * 0.38), Math.max(3, half - 8), 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#bae6fd';
+                    ctx.fill();
+
+                } else if (type === 'magnet') {
+                    // Magnet Kristal (Antena ungu dengan cincin gelombang)
+                    safeRoundRect(ctx, -half + 5, -half + 10, size - 10, size - 14, 7);
+                    ctx.fillStyle = '#7e22ce';
+                    ctx.fill();
+                    ctx.lineWidth = 2.2;
+                    ctx.strokeStyle = '#e9d5ff';
+                    ctx.stroke();
+
+                    // Antena melingkar
+                    ctx.strokeStyle = '#d8b4fe';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(0, -half + 8, Math.max(4, size * 0.2), Math.PI, 0);
+                    ctx.stroke();
+
+                    // Gelombang halus di udara
+                    const waveR = ((timeSec * 24) % 24) + 6;
+                    ctx.strokeStyle = `rgba(216, 180, 254, ${Math.max(0, 1 - waveR / 30)})`;
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.arc(0, -half + 6, waveR, Math.PI * 1.15, Math.PI * 1.85);
+                    ctx.stroke();
+
+                } else if (type === 'propeller') {
+                    // Baling-Baling Angkat (Rotor horizontal berputar)
+                    safeRoundRect(ctx, -half + 7, -half + 12, size - 14, size - 16, 6);
+                    ctx.fillStyle = '#0ea5e9';
+                    ctx.fill();
+                    ctx.lineWidth = 2.2;
+                    ctx.strokeStyle = '#0c4a6e';
+                    ctx.stroke();
+
+                    // Tiang rotor
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -half + 12);
+                    ctx.lineTo(0, -half - 4);
+                    ctx.stroke();
+
+                    // Bilah baling-baling berputar cepat saat boost
+                    const spin = isBoostingNow && !isWorkshop ? Math.sin(timeSec * 42) : Math.sin(timeSec * 7);
+                    const bladeW = Math.max(4, (size * 0.72) * Math.abs(spin));
+                    ctx.strokeStyle = '#facc15';
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(-bladeW, -half - 4);
+                    ctx.lineTo(bladeW, -half - 4);
+                    ctx.stroke();
+
+                } else if (type === 'mining_drill') {
+                    // Bor Tambang Depan: dudukan baja + kerucut logam bergerigi berputar
+                    safeRoundRect(ctx, -half + 3, -half + 7, size * 0.38, size - 14, 5);
+                    ctx.fillStyle = '#475569';
+                    ctx.fill();
+                    ctx.lineWidth = 2.2;
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.stroke();
+
+                    // Kerucut bor menghadap kanan (depan)
+                    const coneStartX = -half + 3 + size * 0.36;
+                    const coneEndX = half + 4;
+                    ctx.beginPath();
+                    ctx.moveTo(coneStartX, -half + 6);
+                    ctx.lineTo(coneEndX, 0);
+                    ctx.lineTo(coneStartX, half - 6);
+                    ctx.closePath();
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.fill();
+                    ctx.lineWidth = 2.2;
+                    ctx.strokeStyle = '#334155';
+                    ctx.stroke();
+
+                    // Ulir spiral bergerigi yang bergeser sesuai putaran bor
+                    const phase = isWorkshop ? (timeSec * 4) % 1 : (drillSpinPhase % 1);
+                    ctx.strokeStyle = '#f97316';
+                    ctx.lineWidth = 2.4;
+                    for (let i = 0; i < 3; i++) {
+                        const t = (i / 3 + phase * 0.33) % 1;
+                        const gx = coneStartX + t * (coneEndX - coneStartX - 4);
+                        const halfH = Math.max(2, (half - 7) * (1 - t));
+                        ctx.beginPath();
+                        ctx.moveTo(gx, -halfH);
+                        ctx.lineTo(gx + 3, halfH);
+                        ctx.stroke();
+                    }
+                }
+
+                ctx.restore();
+            }
+
+            /**
+             * Interpolasi posisi Hologram Balap Bayangan (Ghost Replay)
+             */
+            function getGhostPose(tSec) {
+                if (!ghostReplayData || !Array.isArray(ghostReplayData.samples) || ghostReplayData.samples.length === 0) {
+                    return null;
+                }
+                const arr = ghostReplayData.samples;
+                if (tSec <= arr[0].t) return arr[0];
+                if (tSec >= arr[arr.length - 1].t) return arr[arr.length - 1];
+
+                for (let i = 0; i < arr.length - 1; i++) {
+                    const s0 = arr[i];
+                    const s1 = arr[i + 1];
+                    if (tSec >= s0.t && tSec <= s1.t) {
+                        const span = Math.max(0.0001, s1.t - s0.t);
+                        const f = (tSec - s0.t) / span;
+                        return {
+                            x: s0.x + (s1.x - s0.x) * f,
+                            y: s0.y + (s1.y - s0.y) * f,
+                            a: s0.a + (s1.a - s0.a) * f
+                        };
+                    }
+                }
+                return arr[arr.length - 1];
+            }
+
+            /**
+             * Render seluruh dunia Uji Jalan (60fps)
+             */
+            function renderDriveScene(ctx, viewW, viewH, timeSec) {
+                if (viewW <= 0 || viewH <= 0 || !chassis) return;
+
+                // 1. Latar Langit sesuai planet/lintasan
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+                skyGrad.addColorStop(0, activeTrack.skyTop);
+                skyGrad.addColorStop(1, activeTrack.skyBottom);
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, viewW, viewH);
+
+                // Bintang untuk Kawah Bulan atau Awan/Matahari untuk Bumi/Mars
+                if (activeTrack.isSpace) {
+                    bgStars.forEach(st => {
+                        const alpha = 0.45 + 0.55 * Math.sin(timeSec * 2.5 + st.phase);
+                        ctx.fillStyle = `rgba(248, 250, 252, ${alpha})`;
+                        ctx.beginPath();
+                        ctx.arc(st.x * viewW, st.y * viewH, st.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    // Bumi kecil di kejauhan
+                    ctx.beginPath();
+                    ctx.arc(viewW * 0.82, viewH * 0.22, 34, 0, Math.PI * 2);
+                    ctx.fillStyle = '#0284c7';
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(viewW * 0.81, viewH * 0.21, 14, 0, Math.PI * 2);
+                    ctx.fillStyle = '#22c55e';
+                    ctx.fill();
+                } else {
+                    // Matahari / planet jauh
+                    ctx.beginPath();
+                    ctx.arc(viewW * 0.84, viewH * 0.2, 36, 0, Math.PI * 2);
+                    ctx.fillStyle = activeTrack.isMars ? 'rgba(254, 215, 170, 0.8)' : 'rgba(254, 240, 138, 0.9)';
+                    ctx.fill();
+
+                    // Awan paralaks ringan
+                    ctx.fillStyle = activeTrack.isMars ? 'rgba(253, 186, 116, 0.22)' : 'rgba(255, 255, 255, 0.45)';
+                    for (let i = 0; i < 6; i++) {
+                        const cx = ((i * 340 - camera.x * 0.15) % (viewW + 260) + (viewW + 260)) % (viewW + 260) - 120;
+                        const cy = 80 + (i % 3) * 48;
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+                        ctx.arc(cx + 24, cy - 8, 30, 0, Math.PI * 2);
+                        ctx.arc(cx + 50, cy, 24, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // 2. Transformasi Kamera Dunia
+                ctx.save();
+                ctx.translate(Math.round(viewW * 0.36 - camera.x), Math.round(viewH * 0.56 - camera.y));
+
+                // 3. Gambar Kontur Tanah
+                if (terrainPoints.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(terrainPoints[0].x, terrainPoints[0].y);
+                    for (let i = 1; i < terrainPoints.length; i++) {
+                        ctx.lineTo(terrainPoints[i].x, terrainPoints[i].y);
+                    }
+                    ctx.lineTo(terrainPoints[terrainPoints.length - 1].x, 1400);
+                    ctx.lineTo(terrainPoints[0].x, 1400);
+                    ctx.closePath();
+                    ctx.fillStyle = activeTrack.groundFill;
+                    ctx.fill();
+
+                    // Garis rumput / lapisan atas tanah
+                    ctx.beginPath();
+                    ctx.moveTo(terrainPoints[0].x, terrainPoints[0].y);
+                    for (let i = 1; i < terrainPoints.length; i++) {
+                        ctx.lineTo(terrainPoints[i].x, terrainPoints[i].y);
+                    }
+                    ctx.lineWidth = 10;
+                    ctx.strokeStyle = activeTrack.groundTop;
+                    ctx.stroke();
+                }
+
+                // 4. Jembatan Kayu Bergoyang
+                bridgePlanks.forEach(p => {
+                    ctx.save();
+                    ctx.translate(p.body.position.x, p.body.position.y);
+                    ctx.rotate(p.body.angle);
+                    safeRoundRect(ctx, -p.w / 2, -p.h / 2, p.w, p.h, 4);
+                    ctx.fillStyle = '#b45309';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#451a03';
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // 5. Batu Rintangan
+                rocks.forEach(rk => {
+                    const verts = rk.body.vertices;
+                    ctx.beginPath();
+                    ctx.moveTo(verts[0].x, verts[0].y);
+                    for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
+                    ctx.closePath();
+                    ctx.fillStyle = activeTrack.isMars ? '#9a3412' : '#64748b';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.stroke();
+                });
+
+                // 5b. Tanjakan Miring Kustom (Arena Stunt Kustom)
+                customRamps.forEach(rmp => {
+                    ctx.save();
+                    ctx.translate(rmp.x, rmp.y);
+                    ctx.rotate(rmp.angle);
+                    safeRoundRect(ctx, -rmp.w / 2, -rmp.h / 2, rmp.w, rmp.h, 5);
+                    ctx.fillStyle = '#0ea5e9';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#e0f2fe';
+                    ctx.stroke();
+                    // Garis panah arah loncatan
+                    ctx.fillStyle = '#fde047';
+                    ctx.font = 'bold 11px Nunito';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('▶ ▶ ▶', 0, 4);
+                    ctx.restore();
+                });
+
+                // 5c. Batu Kristal Raksasa (Bisa dihancurkan dengan Bor Tambang)
+                crystalBoulders.forEach(b => {
+                    if (b.broken) return;
+                    const verts = b.body.vertices;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(verts[0].x, verts[0].y);
+                    for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
+                    ctx.closePath();
+                    ctx.fillStyle = '#4c1d95';
+                    ctx.fill();
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = '#c084fc';
+                    ctx.stroke();
+
+                    // Kilauan kristal tertanam di dalam batu
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(b.x - 12, b.y - 10);
+                    ctx.lineTo(b.x + 8, b.y + 12);
+                    ctx.moveTo(b.x + 10, b.y - 12);
+                    ctx.lineTo(b.x - 6, b.y + 8);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fde047';
+                    ctx.font = 'bold 11px Nunito';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🔩 BOR!', b.x, b.y - b.r - 8);
+                    ctx.restore();
+                });
+
+                // 6. Bantalan Pegas Melontar (Jump Pads)
+                jumpPads.forEach(jp => {
+                    const lift = jp.bounceAnim * 16;
+                    ctx.save();
+                    ctx.translate(jp.x, jp.y);
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.moveTo(-jp.w * 0.28, 6);
+                    ctx.lineTo(jp.w * 0.28, -2 - lift * 0.4);
+                    ctx.lineTo(-jp.w * 0.28, -8 - lift * 0.8);
+                    ctx.lineTo(jp.w * 0.28, -12 - lift);
+                    ctx.stroke();
+
+                    safeRoundRect(ctx, -jp.w / 2, -18 - lift, jp.w, 11, 5);
+                    ctx.fillStyle = '#facc15';
+                    ctx.fill();
+                    ctx.lineWidth = 2.2;
+                    ctx.strokeStyle = '#854d0e';
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 11px Nunito';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('▲ ▲', 0, -9 - lift);
+                    ctx.restore();
+                });
+
+                // 7. Jembatan Jungkat-Jungkit (Seesaw Planks)
+                seesaws.forEach(ss => {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(ss.pivotX, ss.pivotY);
+                    ctx.lineTo(ss.pivotX - 20, ss.pivotY + 38);
+                    ctx.lineTo(ss.pivotX + 20, ss.pivotY + 38);
+                    ctx.closePath();
+                    ctx.fillStyle = '#475569';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.stroke();
+
+                    ctx.translate(ss.body.position.x, ss.body.position.y);
+                    ctx.rotate(ss.body.angle);
+                    safeRoundRect(ctx, -ss.w / 2, -ss.h / 2, ss.w, ss.h, 5);
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#78350f';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                });
+
+                // 8. Garis Finis Berbendera
+                const fy = activeTrack.heightFn(activeTrack.finishX);
+                ctx.save();
+                ctx.translate(activeTrack.finishX, fy);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(-4, -140, 8, 140);
+                // Bendera kotak-kotak
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 5; c++) {
+                        ctx.fillStyle = (r + c) % 2 === 0 ? '#0f172a' : '#f8fafc';
+                        ctx.fillRect(4 + c * 11, -138 + r * 11, 11, 11);
+                    }
+                }
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(4, -138, 55, 33);
+                ctx.restore();
+
+                // 9. Kristal Energi Berkilau
+                crystals.forEach(cr => {
+                    if (cr.collected) return;
+                    const bob = Math.sin(timeSec * 4 + cr.phase) * 5;
+                    ctx.save();
+                    ctx.translate(cr.x, cr.y + bob);
+                    ctx.beginPath();
+                    ctx.moveTo(0, -14);
+                    ctx.lineTo(10, 0);
+                    ctx.lineTo(0, 14);
+                    ctx.lineTo(-10, 0);
+                    ctx.closePath();
+                    ctx.fillStyle = cr.value > 1 ? '#facc15' : '#38bdf8';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+                    if (cr.value > 1) {
+                        ctx.fillStyle = '#fef08a';
+                        ctx.font = 'bold 10px Nunito';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('2x', 0, -18);
+                    }
+                    ctx.restore();
+                });
+
+                // 10. Partikel Api, Asap, Percikan, & Konfeti
+                particles.forEach(p => {
+                    const alpha = Math.max(0, p.life / p.maxLife);
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, Math.max(1, p.size * alpha), 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 10b. Hologram Balap Bayangan (Ghost Replay Rekor Terbaik)
+                const ghostPose = getGhostPose(driveElapsed);
+                if (ghostPose) {
+                    ctx.save();
+                    ctx.translate(ghostPose.x, ghostPose.y);
+                    ctx.rotate(ghostPose.a);
+                    ctx.globalAlpha = 0.42 + Math.sin(timeSec * 8) * 0.06;
+
+                    // Siluet badan hologram biru neon
+                    safeRoundRect(ctx, -44, -26, 88, 42, 12);
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#e0f2fe';
+                    ctx.stroke();
+
+                    // Siluet dua roda hologram
+                    [-26, 26].forEach(wx => {
+                        ctx.beginPath();
+                        ctx.arc(wx, 22, 18, 0, Math.PI * 2);
+                        ctx.fillStyle = '#0284c7';
+                        ctx.fill();
+                        ctx.strokeStyle = '#bae6fd';
+                        ctx.stroke();
+                    });
+
+                    // Label kecil di atas hologram
+                    ctx.rotate(-ghostPose.a);
+                    ctx.globalAlpha = 0.85;
+                    ctx.fillStyle = '#7dd3fc';
+                    ctx.font = 'bold 11px Nunito';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('👻 REKOR', 0, -34);
+                    ctx.restore();
+                }
+
+                // 11. Batang Suspensi Pegas antara Rangka & Roda
+                const cosA = Math.cos(chassis.angle);
+                const sinA = Math.sin(chassis.angle);
+                wheels.forEach(w => {
+                    const ax = chassis.position.x + w.mountLocal.x * cosA - w.mountLocal.y * sinA;
+                    const ay = chassis.position.y + w.mountLocal.x * sinA + w.mountLocal.y * cosA;
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.moveTo(ax, ay);
+                    ctx.lineTo(w.body.position.x, w.body.position.y);
+                    ctx.stroke();
+                });
+
+                // 12. Blok Rangka, Kokpit, Roket, & Komponen Spesial Robot
+                ctx.save();
+                ctx.translate(chassis.position.x, chassis.position.y);
+                ctx.rotate(chassis.angle);
+                const lookX = Math.max(-2.5, Math.min(2.5, chassis.velocity.x * 0.4));
+                const lookY = Math.max(-2, Math.min(2, chassis.velocity.y * 0.3));
+                chassisBlocks.forEach(b => {
+                    drawPartGraphic(ctx, b.type, b.lx, b.ly, WORLD_CELL_SIZE, timeSec, lookX, lookY, false);
+                });
+                ctx.restore();
+
+                // 13. Roda Robot
+                wheels.forEach(w => {
+                    drawWheelGraphic(ctx, w.body.position.x, w.body.position.y, w.radius, w.body.angle, w.type);
+                });
+
+                // 14. Bola Inti Energi & Tali Magnet Elastis (Mode Angkut Kargo)
+                if (cargoModeEnabled && cargoBody) {
+                    if (cargoIntact) {
+                        const ax = chassis.position.x + cargoAnchorLocal.x * cosA - cargoAnchorLocal.y * sinA;
+                        const ay = chassis.position.y + cargoAnchorLocal.x * sinA + cargoAnchorLocal.y * cosA;
+                        ctx.save();
+                        ctx.strokeStyle = '#38bdf8';
+                        ctx.lineWidth = 3.5;
+                        ctx.setLineDash([6, 4]);
+                        ctx.beginPath();
+                        ctx.moveTo(ax, ay);
+                        ctx.lineTo(cargoBody.position.x, cargoBody.position.y);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    ctx.save();
+                    ctx.translate(cargoBody.position.x, cargoBody.position.y);
+                    const pulse = 1 + Math.sin(timeSec * 7) * 0.1;
+                    const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 30 * pulse);
+                    aura.addColorStop(0, cargoIntact ? 'rgba(250, 204, 21, 0.95)' : 'rgba(248, 113, 113, 0.85)');
+                    aura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+                    ctx.fillStyle = aura;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 30 * pulse, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+                    ctx.fillStyle = cargoIntact ? '#facc15' : '#ef4444';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            function getTelemetry() {
+                if (!chassis) {
+                    return { speedKmh: 0, gravity: activeTrack.gravity, crystals: 0, fuel: 100, progress: 0, hasGyro: false, cargoIntact: false, elapsed: 0 };
+                }
+                const speedPx = Math.hypot(chassis.velocity.x, chassis.velocity.y);
+                const speedKmh = Math.round(speedPx * 6.2);
+                const progress = Math.max(0, Math.min(100, Math.round(((chassis.position.x - 180) / (activeTrack.finishX - 180)) * 100)));
+                return {
+                    speedKmh,
+                    gravity: activeTrack.gravity,
+                    crystals: totalCrystalScore,
+                    fuel: Math.round(fuel),
+                    progress,
+                    hasGyro,
+                    cargoIntact,
+                    elapsed: driveElapsed
+                };
+            }
+
+            return {
+                buildDriveWorld,
+                stepPhysics,
+                renderDriveScene,
+                drawPartGraphic,
+                safeRoundRect,
+                flipRobot,
+                setCustomization,
+                setCargoMode,
+                getTelemetry
+            };
+        })();
+
+        // === LOGIKA GAME ===
+
+        const GameApp = (() => {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // State utama aplikasi
+            let mode = 'workshop'; // 'workshop' | 'drive' | 'track_editor'
+            let selectedTrackIndex = 0;
+            let selectedTool = 'frame'; // ID komponen atau 'eraser'
+            let selectedPaint = 'yellow';
+            let selectedExpression = 'friendly';
+            let cargoMode = false;
+            let completedChallenges = {};
+            let ghostRecords = {};
+            let customTrackItems = [];
+            let selectedEditorTool = 'ramp';
+            let editorScrollX = 0;
+            let grid = createEmptyGrid();
+            let hoverCell = null;
+            let pointerPos = { x: 0, y: 0 };
+            let gridRect = { x: 0, y: 0, cell: 56, w: 392, h: 224 };
+            let bpModalMode = 'save'; // 'save' | 'load'
+            let viewW = 0;
+            let viewH = 0;
+            let toastTimer = null;
+
+            // Input uji jalan
+            const driveInput = { left: false, right: false, boost: false };
+
+            // Referensi elemen DOM
+            const ui = {
+                modeSubtitle: document.getElementById('modeSubtitle'),
+                trackSelectorBar: document.getElementById('trackSelectorBar'),
+                btnEditTrack: document.getElementById('btnEditTrack'),
+                trackEditorPanel: document.getElementById('trackEditorPanel'),
+                trackEditorPalette: document.getElementById('trackEditorPalette'),
+                btnEdScrollLeft: document.getElementById('btnEdScrollLeft'),
+                btnEdScrollRight: document.getElementById('btnEdScrollRight'),
+                edCameraPosText: document.getElementById('edCameraPosText'),
+                btnEdClear: document.getElementById('btnEdClear'),
+                btnEdDone: document.getElementById('btnEdDone'),
+                btnChallenges: document.getElementById('btnChallenges'),
+                challengeBadge: document.getElementById('challengeBadge'),
+                challengesCard: document.getElementById('challengesCard'),
+                challengesList: document.getElementById('challengesList'),
+                btnCloseChallenges: document.getElementById('btnCloseChallenges'),
+                btnCargoToggle: document.getElementById('btnCargoToggle'),
+                cargoToggleText: document.getElementById('cargoToggleText'),
+                telCargoStatus: document.getElementById('telCargoStatus'),
+                paintSwatches: document.getElementById('paintSwatches'),
+                expressionSelector: document.getElementById('expressionSelector'),
+                partCountBadge: document.getElementById('partCountBadge'),
+                btnExportPNG: document.getElementById('btnExportPNG'),
+                btnMute: document.getElementById('btnMute'),
+                muteIcon: document.getElementById('muteIcon'),
+                muteText: document.getElementById('muteText'),
+                btnTestDrive: document.getElementById('btnTestDrive'),
+                btnBackWorkshop: document.getElementById('btnBackWorkshop'),
+                workshopPanel: document.getElementById('workshopPanel'),
+                partsPalette: document.getElementById('partsPalette'),
+                btnPreset: document.getElementById('btnPreset'),
+                btnClearGrid: document.getElementById('btnClearGrid'),
+                btnEraser: document.getElementById('btnEraser'),
+                btnSaveBlueprint: document.getElementById('btnSaveBlueprint'),
+                btnLoadBlueprint: document.getElementById('btnLoadBlueprint'),
+                driveTelemetry: document.getElementById('driveTelemetry'),
+                telTrackName: document.getElementById('telTrackName'),
+                telSpeed: document.getElementById('telSpeed'),
+                telGravity: document.getElementById('telGravity'),
+                telCrystals: document.getElementById('telCrystals'),
+                telTimer: document.getElementById('telTimer'),
+                telBestTime: document.getElementById('telBestTime'),
+                telFuelText: document.getElementById('telFuelText'),
+                telFuelBar: document.getElementById('telFuelBar'),
+                telProgressText: document.getElementById('telProgressText'),
+                telProgressBar: document.getElementById('telProgressBar'),
+                driveControls: document.getElementById('driveControls'),
+                btnTouchLeft: document.getElementById('btnTouchLeft'),
+                btnTouchRight: document.getElementById('btnTouchRight'),
+                btnTouchBoost: document.getElementById('btnTouchBoost'),
+                btnFlipRobot: document.getElementById('btnFlipRobot'),
+                blueprintModal: document.getElementById('blueprintModal'),
+                bpModalTitle: document.getElementById('bpModalTitle'),
+                bpModalDesc: document.getElementById('bpModalDesc'),
+                bpSlotsContainer: document.getElementById('bpSlotsContainer'),
+                btnCloseBpModal: document.getElementById('btnCloseBpModal'),
+                victoryModal: document.getElementById('victoryModal'),
+                victoryTrackLabel: document.getElementById('victoryTrackLabel'),
+                victoryCrystals: document.getElementById('victoryCrystals'),
+                victoryTime: document.getElementById('victoryTime'),
+                btnVictoryRetry: document.getElementById('btnVictoryRetry'),
+                btnVictoryWorkshop: document.getElementById('btnVictoryWorkshop'),
+                toastBox: document.getElementById('toastBox'),
+                toastText: document.getElementById('toastText')
+            };
+
+            function createEmptyGrid() {
+                const g = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(null));
+                g[COCKPIT_ROW][COCKPIT_COL] = 'cockpit';
+                return g;
+            }
+
+            function countParts() {
+                let total = 0;
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    for (let c = 0; c < GRID_COLS; c++) {
+                        if (grid[r][c]) total++;
+                    }
+                }
+                return total;
+            }
+
+            function updatePartCountUI() {
+                ui.partCountBadge.textContent = `Komponen: ${countParts()}`;
+            }
+
+            function showToast(msg) {
+                ui.toastText.textContent = msg;
+                ui.toastBox.classList.remove('opacity-0');
+                ui.toastBox.classList.add('opacity-100');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    ui.toastBox.classList.remove('opacity-100');
+                    ui.toastBox.classList.add('opacity-0');
+                }, 2200);
+            }
+
+            function applyStarterPreset() {
+                grid = createEmptyGrid();
+                grid[1][2] = 'frame';
+                grid[1][4] = 'frame';
+                grid[1][1] = 'thruster_back';
+                grid[2][2] = 'wheel_std';
+                grid[2][4] = 'wheel_std';
+                updatePartCountUI();
+            }
+
+            /**
+             * Validasi konektivitas BFS dari Kokpit agar tidak ada komponen melayang
+             */
+            function areAllPartsConnected(testGrid) {
+                const visited = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(false));
+                const queue = [[COCKPIT_ROW, COCKPIT_COL]];
+                visited[COCKPIT_ROW][COCKPIT_COL] = true;
+                let connectedCount = 0;
+                let totalCount = 0;
+
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    for (let c = 0; c < GRID_COLS; c++) {
+                        if (testGrid[r][c]) totalCount++;
+                    }
+                }
+
+                const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                while (queue.length > 0) {
+                    const [r, c] = queue.shift();
+                    connectedCount++;
+                    for (const [dr, dc] of dirs) {
+                        const nr = r + dr;
+                        const nc = c + dc;
+                        if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS && !visited[nr][nc] && testGrid[nr][nc]) {
+                            visited[nr][nc] = true;
+                            queue.push([nr, nc]);
+                        }
+                    }
+                }
+                return connectedCount === totalCount;
+            }
+
+            function placeOrRemoveAt(r, c, forceRemove = false) {
+                if (r < 0 || r >= GRID_ROWS || c < 0 || c >= GRID_COLS) return;
+                if (r === COCKPIT_ROW && c === COCKPIT_COL) {
+                    showToast('Kokpit utama tidak bisa dilepas!');
+                    return;
+                }
+
+                if (forceRemove || selectedTool === 'eraser') {
+                    if (!grid[r][c]) return;
+                    const backup = grid[r][c];
+                    grid[r][c] = null;
+                    if (!areAllPartsConnected(grid)) {
+                        grid[r][c] = backup;
+                        showToast('Lepas komponen ujung terlebih dahulu agar tidak melayang!');
+                        return;
+                    }
+                    AudioSys.playDetach();
+                    updatePartCountUI();
+                    return;
+                }
+
+                // Cek apakah menempel minimal ke 1 bagian lain
+                const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                const hasNeighbor = dirs.some(([dr, dc]) => {
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    return nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS && grid[nr][nc];
+                });
+
+                if (!hasNeighbor) {
+                    showToast('Pasang komponen menempel pada kokpit atau rangka!');
+                    return;
+                }
+
+                grid[r][c] = selectedTool;
+                AudioSys.playAttach();
+                updatePartCountUI();
+            }
+
+            // ===============================================================
+            // PAPAN TANTANGAN INSINYUR (LOCALSTORAGE)
+            // ===============================================================
+
+            function loadChallenges() {
+                try {
+                    const raw = localStorage.getItem(CHALLENGES_STORAGE_KEY);
+                    if (raw) return JSON.parse(raw) || {};
+                } catch (e) {}
+                return {};
+            }
+
+            function saveChallenges() {
+                try {
+                    localStorage.setItem(CHALLENGES_STORAGE_KEY, JSON.stringify(completedChallenges));
+                } catch (e) {}
+            }
+
+            function unlockChallenge(id) {
+                if (completedChallenges[id]) return;
+                completedChallenges[id] = true;
+                saveChallenges();
+                renderChallengesUI();
+                const ch = ENGINEER_CHALLENGES.find(c => c.id === id);
+                AudioSys.playChallengeDone();
+                if (ch) showToast(`🏅 Tantangan Selesai: ${ch.title}!`);
+            }
+
+            // ===============================================================
+            // GHOST TIME TRIAL & ARENA STUNT KUSTOM (LOCALSTORAGE - TAHAP 4)
+            // ===============================================================
+
+            function loadGhostRecords() {
+                try {
+                    const raw = localStorage.getItem(GHOST_STORAGE_KEY);
+                    if (raw) return JSON.parse(raw) || {};
+                } catch (e) {}
+                return {};
+            }
+
+            function saveGhostRecords() {
+                try {
+                    localStorage.setItem(GHOST_STORAGE_KEY, JSON.stringify(ghostRecords));
+                } catch (e) {}
+            }
+
+            function loadCustomTrackItems() {
+                try {
+                    const raw = localStorage.getItem(CUSTOM_TRACK_STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) return parsed;
+                    }
+                } catch (e) {}
+                // Preset awal Arena Stunt Kustom agar langsung seru dicoba
+                return [
+                    { type: 'ramp', x: 820 },
+                    { type: 'crystal', x: 1020 },
+                    { type: 'jumppad', x: 1450 },
+                    { type: 'boulder', x: 2050 },
+                    { type: 'ramp', x: 2650 },
+                    { type: 'crystal', x: 2880 }
+                ];
+            }
+
+            function saveCustomTrackItems() {
+                try {
+                    localStorage.setItem(CUSTOM_TRACK_STORAGE_KEY, JSON.stringify(customTrackItems));
+                } catch (e) {}
+            }
+
+            function buildTrackEditorPalette() {
+                ui.trackEditorPalette.innerHTML = '';
+                CUSTOM_EDITOR_TOOLS.forEach(tool => {
+                    const btn = document.createElement('button');
+                    const active = selectedEditorTool === tool.id;
+                    btn.title = tool.desc;
+                    btn.className = `part-card shrink-0 min-w-[96px] bg-slate-900/85 hover:bg-slate-700/85 border-2 border-slate-600 rounded-2xl px-2.5 py-1.5 flex flex-col items-center text-center ${active ? 'selected' : ''}`;
+                    btn.innerHTML = `
+                        <span class="text-xl leading-none mb-0.5">${tool.icon}</span>
+                        <span class="text-[11px] font-extrabold text-slate-100">${tool.name}</span>
+                    `;
+                    btn.addEventListener('click', () => {
+                        selectedEditorTool = tool.id;
+                        AudioSys.playAttach();
+                        buildTrackEditorPalette();
+                    });
+                    ui.trackEditorPalette.appendChild(btn);
+                });
+            }
+
+            function enterTrackEditorMode() {
+                mode = 'track_editor';
+                editorScrollX = Math.max(0, Math.min(2800, editorScrollX));
+                ui.modeSubtitle.textContent = 'Editor Arena Stunt Kustom • Klik lintasan untuk memasang objek';
+                ui.workshopPanel.classList.add('hidden');
+                ui.trackSelectorBar.classList.add('hidden');
+                ui.btnEditTrack.classList.add('hidden');
+                ui.btnCargoToggle.classList.add('hidden');
+                ui.challengesCard.classList.add('hidden');
+                ui.trackEditorPanel.classList.remove('hidden');
+                ui.edCameraPosText.textContent = `Posisi: ${Math.round(editorScrollX / 10)}m`;
+                buildTrackEditorPalette();
+            }
+
+            function exitTrackEditorMode() {
+                saveCustomTrackItems();
+                AudioSys.playAttach();
+                ui.trackEditorPanel.classList.add('hidden');
+                enterWorkshopMode();
+                showToast('🏗️ Arena Stunt Kustom disimpan!');
+            }
+
+            function handleTrackEditorClick(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const px = clientX - rect.left;
+                const py = clientY - rect.top;
+                // Hindari klik pada area bar atas/bawah
+                if (py < 70 || py > viewH - 145) return;
+
+                const worldX = Math.round(px + editorScrollX);
+                if (worldX < 380 || worldX > 3250) {
+                    showToast('Pasang objek di antara garis Start dan garis Finis!');
+                    return;
+                }
+
+                if (selectedEditorTool === 'erase') {
+                    const idx = customTrackItems.findIndex(it => Math.abs(it.x - worldX) < 55);
+                    if (idx !== -1) {
+                        customTrackItems.splice(idx, 1);
+                        saveCustomTrackItems();
+                        AudioSys.playDetach();
+                    } else {
+                        showToast('Klik lebih dekat ke objek untuk menghapusnya.');
+                    }
+                    return;
+                }
+
+                // Hindari tumpang tindih terlalu rapat
+                const overlap = customTrackItems.find(it => Math.abs(it.x - worldX) < 42);
+                if (overlap) {
+                    showToast('Terlalu dekat dengan objek lain! Geser sedikit.');
+                    return;
+                }
+
+                customTrackItems.push({ type: selectedEditorTool, x: worldX });
+                saveCustomTrackItems();
+                AudioSys.playAttach();
+            }
+
+            function renderTrackEditorScene(timeSec) {
+                if (viewW <= 0 || viewH <= 0) return;
+                const track = TRACK_STAGES.find(t => t.isCustom) || TRACK_STAGES[TRACK_STAGES.length - 1];
+
+                // Langit arena kustom
+                const sky = ctx.createLinearGradient(0, 0, 0, viewH);
+                sky.addColorStop(0, track.skyTop);
+                sky.addColorStop(1, track.skyBottom);
+                ctx.fillStyle = sky;
+                ctx.fillRect(0, 0, viewW, viewH);
+
+                // Grid pengukur jarak
+                ctx.save();
+                ctx.translate(-editorScrollX, Math.round(viewH * 0.56 - 410));
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+                ctx.lineWidth = 1;
+                for (let gx = 0; gx <= 3600; gx += 100) {
+                    ctx.beginPath();
+                    ctx.moveTo(gx, -100);
+                    ctx.lineTo(gx, 700);
+                    ctx.stroke();
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+                    ctx.font = 'bold 11px Nunito';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${Math.round(gx / 10)}m`, gx, 260);
+                }
+
+                // Kontur tanah
+                ctx.beginPath();
+                ctx.moveTo(0, track.heightFn(0));
+                for (let x = 0; x <= 3600; x += 40) {
+                    ctx.lineTo(x, track.heightFn(x));
+                }
+                ctx.lineTo(3600, 1000);
+                ctx.lineTo(0, 1000);
+                ctx.closePath();
+                ctx.fillStyle = track.groundFill;
+                ctx.fill();
+                ctx.lineWidth = 10;
+                ctx.strokeStyle = track.groundTop;
+                ctx.stroke();
+
+                // Penanda Start & Finis
+                const sy = track.heightFn(180);
+                ctx.fillStyle = '#4ade80';
+                ctx.fillRect(176, sy - 90, 6, 90);
+                ctx.font = 'bold 12px Nunito';
+                ctx.fillText('START', 180, sy - 98);
+
+                const fy = track.heightFn(track.finishX);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(track.finishX - 3, fy - 110, 6, 110);
+                ctx.fillText('🏁 FINIS', track.finishX, fy - 118);
+
+                // Render semua objek kustom yang sudah dipasang
+                customTrackItems.forEach(item => {
+                    const gy = track.heightFn(item.x);
+                    ctx.save();
+                    if (item.type === 'ramp') {
+                        ctx.translate(item.x, gy - 26);
+                        ctx.rotate(-0.34);
+                        PhysicsRenderer.safeRoundRect(ctx, -74, -9, 148, 18, 5);
+                        ctx.fillStyle = '#0ea5e9';
+                        ctx.fill();
+                        ctx.lineWidth = 2.5;
+                        ctx.strokeStyle = '#e0f2fe';
+                        ctx.stroke();
+                    } else if (item.type === 'jumppad') {
+                        ctx.translate(item.x, gy - 14);
+                        PhysicsRenderer.safeRoundRect(ctx, -38, -8, 76, 14, 5);
+                        ctx.fillStyle = '#facc15';
+                        ctx.fill();
+                        ctx.strokeStyle = '#854d0e';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                        ctx.fillStyle = '#0f172a';
+                        ctx.font = 'bold 11px Nunito';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('▲ ▲', 0, 3);
+                    } else if (item.type === 'boulder') {
+                        ctx.beginPath();
+                        ctx.arc(item.x, gy - 32, 34, 0, Math.PI * 2);
+                        ctx.fillStyle = '#4c1d95';
+                        ctx.fill();
+                        ctx.lineWidth = 3;
+                        ctx.strokeStyle = '#c084fc';
+                        ctx.stroke();
+                        ctx.fillStyle = '#fde047';
+                        ctx.font = 'bold 11px Nunito';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('🔩 BATU', item.x, gy - 28);
+                    } else if (item.type === 'crystal') {
+                        const bob = Math.sin(timeSec * 4 + item.x) * 4;
+                        ctx.translate(item.x, gy - 48 + bob);
+                        ctx.beginPath();
+                        ctx.moveTo(0, -14);
+                        ctx.lineTo(10, 0);
+                        ctx.lineTo(0, 14);
+                        ctx.lineTo(-10, 0);
+                        ctx.closePath();
+                        ctx.fillStyle = '#38bdf8';
+                        ctx.fill();
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                });
+
+                ctx.restore();
+
+                // Petunjuk atas
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+                PhysicsRenderer.safeRoundRect(ctx, viewW / 2 - 210, 74, 420, 30, 12);
+                ctx.fill();
+                ctx.fillStyle = '#f0f9ff';
+                ctx.font = 'bold 12px Nunito';
+                ctx.textAlign = 'center';
+                ctx.fillText('Klik langsung di atas lintasan untuk memasang atau menghapus objek!', viewW / 2, 93);
+            }
+
+            function renderChallengesUI() {
+                const doneCount = ENGINEER_CHALLENGES.filter(c => completedChallenges[c.id]).length;
+                ui.challengeBadge.textContent = `${doneCount}/${ENGINEER_CHALLENGES.length}`;
+                ui.challengesList.innerHTML = '';
+
+                ENGINEER_CHALLENGES.forEach(ch => {
+                    const done = !!completedChallenges[ch.id];
+                    const row = document.createElement('div');
+                    row.className = `flex items-start gap-2 rounded-xl p-2 border ${
+                        done
+                            ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-100'
+                            : 'bg-slate-800/80 border-slate-700 text-slate-300'
+                    }`;
+                    row.innerHTML = `
+                        <span class="text-base leading-none mt-0.5">${done ? '✅' : '⬜'}</span>
+                        <div>
+                            <div class="font-extrabold ${done ? 'text-emerald-300' : 'text-amber-200'}">${ch.title}</div>
+                            <div class="text-[11px] opacity-90">${ch.desc}</div>
+                        </div>
+                    `;
+                    ui.challengesList.appendChild(row);
+                });
+            }
+
+            // ===============================================================
+            // KUSTOMISASI WARNA CAT & EKSPRESI KOKPIT (TAHAP 3)
+            // ===============================================================
+
+            function buildCustomizationUI() {
+                ui.paintSwatches.innerHTML = '';
+                Object.values(PAINT_THEMES).forEach(p => {
+                    const btn = document.createElement('button');
+                    const active = selectedPaint === p.id;
+                    btn.title = p.name;
+                    btn.className = `w-6 h-6 rounded-full border-2 transition-transform ${
+                        active ? 'scale-110 border-white ring-2 ring-amber-300' : 'border-slate-900 opacity-85 hover:opacity-100'
+                    }`;
+                    btn.style.backgroundColor = p.swatch;
+                    btn.addEventListener('click', () => {
+                        selectedPaint = p.id;
+                        PhysicsRenderer.setCustomization(selectedPaint, selectedExpression);
+                        AudioSys.playAttach();
+                        buildCustomizationUI();
+                        showToast(`Cat rangka: ${p.name}`);
+                    });
+                    ui.paintSwatches.appendChild(btn);
+                });
+
+                ui.expressionSelector.innerHTML = '';
+                Object.values(COCKPIT_EXPRESSIONS).forEach(ex => {
+                    const btn = document.createElement('button');
+                    const active = selectedExpression === ex.id;
+                    btn.title = ex.name;
+                    btn.className = `px-2 py-0.5 rounded-lg text-xs font-extrabold border-2 transition-colors ${
+                        active
+                            ? 'bg-amber-400 border-amber-200 text-slate-950'
+                            : 'bg-slate-700 hover:bg-slate-600 border-slate-500 text-slate-200'
+                    }`;
+                    btn.innerHTML = `<span>${ex.icon}</span> <span class="hidden md:inline">${ex.name}</span>`;
+                    btn.addEventListener('click', () => {
+                        selectedExpression = ex.id;
+                        PhysicsRenderer.setCustomization(selectedPaint, selectedExpression);
+                        AudioSys.playAttach();
+                        buildCustomizationUI();
+                        showToast(`Ekspresi kokpit: ${ex.name}`);
+                    });
+                    ui.expressionSelector.appendChild(btn);
+                });
+            }
+
+            // ===============================================================
+            // EKSPOR KARTU CETAK BIRU TEKNIS (PNG)
+            // ===============================================================
+
+            function exportBlueprintPNG() {
+                const out = document.createElement('canvas');
+                out.width = 960;
+                out.height = 600;
+                const bctx = out.getContext('2d');
+
+                // 1. Latar biru cetak biru teknis
+                const grad = bctx.createLinearGradient(0, 0, 960, 600);
+                grad.addColorStop(0, '#0c4a6e');
+                grad.addColorStop(1, '#082f49');
+                bctx.fillStyle = grad;
+                bctx.fillRect(0, 0, 960, 600);
+
+                // Grid garis skematik teknis
+                bctx.strokeStyle = 'rgba(186, 230, 253, 0.13)';
+                bctx.lineWidth = 1;
+                bctx.beginPath();
+                for (let x = 0; x <= 960; x += 24) {
+                    bctx.moveTo(x, 0); bctx.lineTo(x, 600);
+                }
+                for (let y = 0; y <= 600; y += 24) {
+                    bctx.moveTo(0, y); bctx.lineTo(960, y);
+                }
+                bctx.stroke();
+
+                // Bingkai luar teknis ganda
+                bctx.strokeStyle = '#bae6fd';
+                bctx.lineWidth = 3;
+                bctx.strokeRect(20, 20, 920, 560);
+                bctx.lineWidth = 1;
+                bctx.strokeRect(28, 28, 904, 544);
+
+                // Header Judul Skematik
+                bctx.fillStyle = '#e0f2fe';
+                bctx.font = 'bold 28px Fredoka, sans-serif';
+                bctx.fillText('CETAK BIRU ROBOT PENJELAJAH • SKEMATIK TEKNIS', 46, 70);
+                bctx.fillStyle = '#7dd3fc';
+                bctx.font = 'bold 14px Nunito, sans-serif';
+                bctx.fillText(`BENGKEL ROBOT MODULAR  |  TANGGAL: ${new Date().toLocaleDateString('id-ID')}`, 46, 94);
+
+                bctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+                bctx.beginPath();
+                bctx.moveTo(42, 108); bctx.lineTo(918, 108);
+                bctx.stroke();
+
+                // 2. Pratinjau Visual Robot Rakitan
+                const cell = 64;
+                const gridW = GRID_COLS * cell;
+                const gx = Math.floor((960 - gridW) / 2);
+                const gy = 135;
+
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    for (let c = 0; c < GRID_COLS; c++) {
+                        const sx = gx + c * cell;
+                        const sy = gy + r * cell;
+                        bctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+                        bctx.lineWidth = 1.5;
+                        bctx.strokeRect(sx, sy, cell, cell);
+                        const pid = grid[r][c];
+                        if (pid) {
+                            PhysicsRenderer.drawPartGraphic(bctx, pid, sx + cell / 2, sy + cell / 2, cell - 6, 0.5, 0, 0, true);
+                        }
+                    }
+                }
+
+                // 3. Spesifikasi Teknis
+                let wheelCount = 0;
+                let totalParts = 0;
+                let totalWeightKg = 0;
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    for (let c = 0; c < GRID_COLS; c++) {
+                        const pid = grid[r][c];
+                        if (!pid) continue;
+                        const def = PARTS_CATALOG[pid];
+                        if (!def) continue;
+                        totalParts++;
+                        totalWeightKg += (def.mass || 1) * 18;
+                        if (def.category === 'wheel') wheelCount++;
+                    }
+                }
+
+                bctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+                bctx.fillRect(46, 428, 600, 122);
+                bctx.strokeStyle = '#7dd3fc';
+                bctx.lineWidth = 2;
+                bctx.strokeRect(46, 428, 600, 122);
+
+                bctx.fillStyle = '#fde047';
+                bctx.font = 'bold 16px Fredoka, sans-serif';
+                bctx.fillText('SPESIFIKASI KENDARAAN:', 64, 456);
+
+                bctx.fillStyle = '#f0f9ff';
+                bctx.font = 'bold 15px Nunito, sans-serif';
+                bctx.fillText(`• Total Komponen : ${totalParts} modul`, 64, 484);
+                bctx.fillText(`• Jumlah Roda    : ${wheelCount} unit`, 64, 508);
+                bctx.fillText(`• Berat Total    : ${Math.round(totalWeightKg)} kg`, 64, 532);
+
+                const paintName = (PAINT_THEMES[selectedPaint] || PAINT_THEMES.yellow).name;
+                const exprName = (COCKPIT_EXPRESSIONS[selectedExpression] || COCKPIT_EXPRESSIONS.friendly).name;
+                bctx.fillText(`• Cat Rangka     : ${paintName}`, 340, 484);
+                bctx.fillText(`• Layar Kokpit   : ${exprName}`, 340, 508);
+                bctx.fillText(`• Status Rangka  : SIAP JELAJAH`, 340, 532);
+
+                // 4. Stempel Bengkel
+                bctx.save();
+                bctx.translate(790, 492);
+                bctx.rotate(-0.18);
+                bctx.strokeStyle = '#facc15';
+                bctx.lineWidth = 4;
+                bctx.strokeRect(-110, -40, 220, 80);
+                bctx.lineWidth = 1.5;
+                bctx.strokeRect(-104, -34, 208, 68);
+                bctx.fillStyle = '#fde047';
+                bctx.font = 'bold 18px Fredoka, sans-serif';
+                bctx.textAlign = 'center';
+                bctx.fillText('LULUS INSPEKSI', 0, -6);
+                bctx.font = 'bold 12px Nunito, sans-serif';
+                bctx.fillStyle = '#bae6fd';
+                bctx.fillText('BENGKEL ROBOT PENJELAJAH', 0, 18);
+                bctx.restore();
+
+                try {
+                    const link = document.createElement('a');
+                    link.download = `cetak-biru-robot-${Date.now()}.png`;
+                    link.href = out.toDataURL('image/png');
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    AudioSys.playVictory();
+                    showToast('🖼️ Kartu Cetak Biru (PNG) berhasil diunduh!');
+                } catch (err) {
+                    showToast('Gagal mengekspor gambar PNG.');
+                }
+            }
+
+            // ===============================================================
+            // SIMPAN & MUAT CETAK BIRU (3 SLOT LOCALSTORAGE)
+            // ===============================================================
+
+            function loadBlueprints() {
+                try {
+                    const raw = localStorage.getItem(BLUEPRINT_STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length === 3) return parsed;
+                    }
+                } catch (e) {}
+                return [null, null, null];
+            }
+
+            function saveBlueprints(slots) {
+                try {
+                    localStorage.setItem(BLUEPRINT_STORAGE_KEY, JSON.stringify(slots));
+                } catch (e) {}
+            }
+
+            function openBlueprintModal(modalMode) {
+                bpModalMode = modalMode;
+                ui.bpModalTitle.textContent = modalMode === 'save' ? '💾 Simpan Cetak Biru' : '📂 Muat Cetak Biru';
+                ui.bpModalDesc.textContent = modalMode === 'save'
+                    ? 'Pilih slot garasi untuk menyimpan desain robotmu saat ini.'
+                    : 'Pilih slot garasi yang ingin dimuat ke meja perakitan.';
+
+                const slots = loadBlueprints();
+                ui.bpSlotsContainer.innerHTML = '';
+
+                slots.forEach((slot, idx) => {
+                    const card = document.createElement('button');
+                    card.className = 'w-full text-left bg-slate-900/80 hover:bg-slate-700/80 border-2 border-slate-600 hover:border-amber-400 rounded-2xl p-3 flex items-center justify-between transition-colors';
+                    const infoHtml = slot
+                        ? `<div class="font-extrabold text-amber-300 text-sm">Slot ${idx + 1} • ${slot.partsCount} Komponen</div>
+                           <div class="text-[11px] text-slate-400">Disimpan pukul ${slot.savedAt}</div>`
+                        : `<div class="font-extrabold text-slate-400 text-sm">Slot ${idx + 1} • Kosong</div>
+                           <div class="text-[11px] text-slate-500">Belum ada desain tersimpan</div>`;
+
+                    card.innerHTML = `
+                        <div>${infoHtml}</div>
+                        <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${
+                            modalMode === 'save' ? 'bg-indigo-500 text-white' : (slot ? 'bg-emerald-500 text-slate-950' : 'bg-slate-700 text-slate-400')
+                        }">${modalMode === 'save' ? 'Simpan' : 'Muat'}</span>
+                    `;
+
+                    card.addEventListener('click', () => {
+                        if (modalMode === 'save') {
+                            const updated = loadBlueprints();
+                            updated[idx] = {
+                                grid: grid.map(row => [...row]),
+                                partsCount: countParts(),
+                                paint: selectedPaint,
+                                expression: selectedExpression,
+                                savedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                            };
+                            saveBlueprints(updated);
+                            AudioSys.playAttach();
+                            ui.blueprintModal.classList.add('hidden');
+                            showToast(`💾 Robot disimpan ke Slot ${idx + 1}!`);
+                        } else {
+                            if (!slot || !slot.grid) {
+                                showToast(`Slot ${idx + 1} masih kosong.`);
+                                return;
+                            }
+                            grid = slot.grid.map(row => [...row]);
+                            grid[COCKPIT_ROW][COCKPIT_COL] = 'cockpit';
+                            if (slot.paint && PAINT_THEMES[slot.paint]) selectedPaint = slot.paint;
+                            if (slot.expression && COCKPIT_EXPRESSIONS[slot.expression]) selectedExpression = slot.expression;
+                            PhysicsRenderer.setCustomization(selectedPaint, selectedExpression);
+                            buildCustomizationUI();
+                            updatePartCountUI();
+                            AudioSys.playAttach();
+                            ui.blueprintModal.classList.add('hidden');
+                            showToast(`📂 Robot dari Slot ${idx + 1} berhasil dimuat!`);
+                        }
+                    });
+                    ui.bpSlotsContainer.appendChild(card);
+                });
+
+                ui.blueprintModal.classList.remove('hidden');
+            }
+
+            // ===============================================================
+            // PEMBANGUN UI PEMILIH LINTASAN & PALET KOMPONEN
+            // ===============================================================
+
+            function buildTrackSelectorUI() {
+                ui.trackSelectorBar.innerHTML = '';
+                TRACK_STAGES.forEach((tr, idx) => {
+                    const btn = document.createElement('button');
+                    const active = idx === selectedTrackIndex;
+                    btn.className = `px-2.5 py-1 rounded-xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1 transition-colors ${
+                        active
+                            ? 'bg-amber-400 text-slate-950 shadow'
+                            : 'text-slate-300 hover:bg-slate-700'
+                    }`;
+                    btn.innerHTML = `<span>${tr.icon}</span><span>${tr.shortName}</span>`;
+                    btn.addEventListener('click', () => {
+                        selectedTrackIndex = idx;
+                        AudioSys.playAttach();
+                        buildTrackSelectorUI();
+                        showToast(`Lintasan dipilih: ${tr.name}`);
+                    });
+                    ui.trackSelectorBar.appendChild(btn);
+                });
+
+                // Tampilkan tombol "Edit Lintasan" hanya saat Arena Stunt Kustom dipilih di bengkel
+                const isCustomSelected = TRACK_STAGES[selectedTrackIndex] && TRACK_STAGES[selectedTrackIndex].isCustom;
+                ui.btnEditTrack.classList.toggle('hidden', !(mode === 'workshop' && isCustomSelected));
+            }
+
+            function buildPaletteUI() {
+                ui.partsPalette.innerHTML = '';
+                Object.values(PARTS_CATALOG).forEach(part => {
+                    if (!part.placeable) return;
+                    const btn = document.createElement('button');
+                    const isSelected = selectedTool === part.id;
+                    btn.className = `part-card shrink-0 min-w-[92px] sm:min-w-[104px] bg-slate-900/80 hover:bg-slate-700/80 border-2 border-slate-600 rounded-2xl px-2.5 py-1.5 flex flex-col items-center text-center ${isSelected ? 'selected' : ''}`;
+                    btn.title = part.desc;
+                    btn.innerHTML = `
+                        <span class="text-xl sm:text-2xl leading-none mb-0.5">${part.icon}</span>
+                        <span class="text-[11px] font-extrabold text-slate-100 leading-tight">${part.shortName}</span>
+                    `;
+                    btn.addEventListener('click', () => {
+                        selectedTool = part.id;
+                        AudioSys.playAttach();
+                        updateToolSelectionUI();
+                    });
+                    ui.partsPalette.appendChild(btn);
+                });
+                updateToolSelectionUI();
+            }
+
+            function updateToolSelectionUI() {
+                const cards = ui.partsPalette.querySelectorAll('.part-card');
+                const placeableParts = Object.values(PARTS_CATALOG).filter(p => p.placeable);
+                cards.forEach((card, idx) => {
+                    const isSel = placeableParts[idx] && placeableParts[idx].id === selectedTool;
+                    card.classList.toggle('selected', isSel);
+                });
+                const isEraser = selectedTool === 'eraser';
+                ui.btnEraser.classList.toggle('bg-rose-500', isEraser);
+                ui.btnEraser.classList.toggle('border-rose-300', isEraser);
+                ui.btnEraser.classList.toggle('bg-slate-700', !isEraser);
+                ui.btnEraser.classList.toggle('border-slate-500', !isEraser);
+            }
+
+            // ===============================================================
+            // PERPINDAHAN MODE: BENGKEL <-> UJI JALAN
+            // ===============================================================
+
+            function enterDriveMode() {
+                if (!areAllPartsConnected(grid)) {
+                    showToast('Ada komponen yang terpisah! Sambungkan semua bagian ke kokpit.');
+                    return;
+                }
+                const track = TRACK_STAGES[selectedTrackIndex];
+                mode = 'drive';
+                driveInput.left = false;
+                driveInput.right = false;
+                driveInput.boost = false;
+
+                AudioSys.init();
+                PhysicsRenderer.setCustomization(selectedPaint, selectedExpression);
+                PhysicsRenderer.setCargoMode(cargoMode);
+                const ghostData = ghostRecords[track.id] || null;
+                PhysicsRenderer.buildDriveWorld(grid, track, customTrackItems, ghostData);
+
+                // Toggle UI
+                ui.modeSubtitle.textContent = `Uji Jalan • ${track.name}`;
+                ui.trackSelectorBar.classList.add('hidden');
+                ui.btnEditTrack.classList.add('hidden');
+                ui.trackEditorPanel.classList.add('hidden');
+                ui.btnCargoToggle.classList.add('hidden');
+                ui.challengesCard.classList.add('hidden');
+                ui.btnTestDrive.classList.add('hidden');
+                ui.btnBackWorkshop.classList.remove('hidden');
+                ui.workshopPanel.classList.add('hidden');
+                ui.driveTelemetry.classList.remove('hidden');
+                ui.driveControls.classList.remove('hidden');
+                ui.victoryModal.classList.add('hidden');
+                ui.telTrackName.textContent = track.name;
+                ui.telTimer.textContent = '0.0 dtk';
+                ui.telBestTime.textContent = ghostData ? `${ghostData.bestTime.toFixed(1)} dtk` : '--.-';
+
+                if (cargoMode) {
+                    ui.telCargoStatus.classList.remove('hidden');
+                    ui.telCargoStatus.className = 'rounded-xl px-2 py-1 text-[11px] font-extrabold text-center border bg-amber-500/20 border-amber-400 text-amber-200';
+                    ui.telCargoStatus.textContent = '⚡ Inti Energi: Aman (Bonus 2x!)';
+                } else {
+                    ui.telCargoStatus.classList.add('hidden');
+                }
+
+                // Tampilkan tombol Balikkan Robot (R) jika Giroskop terpasang
+                const tel = PhysicsRenderer.getTelemetry();
+                ui.btnFlipRobot.classList.toggle('hidden', !tel.hasGyro);
+            }
+
+            function enterWorkshopMode() {
+                mode = 'workshop';
+                AudioSys.stopDriveSounds();
+                driveInput.left = false;
+                driveInput.right = false;
+                driveInput.boost = false;
+
+                ui.modeSubtitle.textContent = 'Mode Bengkel Perakitan';
+                ui.trackSelectorBar.classList.remove('hidden');
+                ui.trackEditorPanel.classList.add('hidden');
+                ui.btnCargoToggle.classList.remove('hidden');
+                ui.btnTestDrive.classList.remove('hidden');
+                ui.btnBackWorkshop.classList.add('hidden');
+                ui.workshopPanel.classList.remove('hidden');
+                ui.driveTelemetry.classList.add('hidden');
+                ui.driveControls.classList.add('hidden');
+                ui.victoryModal.classList.add('hidden');
+                buildTrackSelectorUI();
+            }
+
+            // ===============================================================
+            // RENDERER MODE BENGKEL PERAKITAN (GRID GARASI INTERAKTIF)
+            // ===============================================================
+
+            function computeGridRect() {
+                const topSafe = 82;
+                const bottomSafe = 215;
+                const availW = Math.max(168, viewW - 36);
+                const availH = Math.max(112, viewH - topSafe - bottomSafe);
+                const cell = Math.max(28, Math.min(72, Math.floor(Math.min(availW / GRID_COLS, availH / GRID_ROWS))));
+                const w = cell * GRID_COLS;
+                const h = cell * GRID_ROWS;
+                const x = Math.floor((viewW - w) / 2);
+                const y = Math.floor(topSafe + (availH - h) / 2);
+                gridRect = { x, y, cell, w, h };
+            }
+
+            function renderWorkshopScene(timeSec) {
+                if (viewW <= 0 || viewH <= 0) return;
+                computeGridRect();
+
+                // Latar bengkel modern bergaya cetak biru lembut
+                const bg = ctx.createLinearGradient(0, 0, 0, viewH);
+                bg.addColorStop(0, '#0f172a');
+                bg.addColorStop(1, '#1e293b');
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, viewW, viewH);
+
+                // Pola grid latar belakang halus
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let x = 0; x < viewW; x += 32) {
+                    ctx.moveTo(x, 0); ctx.lineTo(x, viewH);
+                }
+                for (let y = 0; y < viewH; y += 32) {
+                    ctx.moveTo(0, y); ctx.lineTo(viewW, y);
+                }
+                ctx.stroke();
+
+                // Meja perakitan (bayangan & bingkai)
+                const pad = 16;
+                PhysicsRenderer.safeRoundRect(ctx, gridRect.x - pad, gridRect.y - pad, gridRect.w + pad * 2, gridRect.h + pad * 2, 22);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#334155';
+                ctx.stroke();
+
+                // Petunjuk singkat di atas grid
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 12px Nunito, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Klik sel untuk memasang komponen • Klik kanan / Mode Hapus untuk melepas', viewW / 2, gridRect.y - pad - 10);
+
+                // Gambar sel grid 7x4
+                const eyeDx = (pointerPos.x - (gridRect.x + (COCKPIT_COL + 0.5) * gridRect.cell)) / 100;
+                const eyeDy = (pointerPos.y - (gridRect.y + (COCKPIT_ROW + 0.5) * gridRect.cell)) / 100;
+
+                for (let r = 0; r < GRID_ROWS; r++) {
+                    for (let c = 0; c < GRID_COLS; c++) {
+                        const sx = gridRect.x + c * gridRect.cell;
+                        const sy = gridRect.y + r * gridRect.cell;
+                        const isHover = hoverCell && hoverCell.r === r && hoverCell.c === c;
+                        const partId = grid[r][c];
+
+                        PhysicsRenderer.safeRoundRect(ctx, sx + 3, sy + 3, gridRect.cell - 6, gridRect.cell - 6, 10);
+                        ctx.fillStyle = isHover
+                            ? (selectedTool === 'eraser' ? 'rgba(244, 63, 94, 0.25)' : 'rgba(56, 189, 248, 0.22)')
+                            : 'rgba(30, 41, 59, 0.72)';
+                        ctx.fill();
+                        ctx.lineWidth = isHover ? 2.5 : 1.5;
+                        ctx.strokeStyle = isHover ? '#facc15' : 'rgba(100, 116, 139, 0.45)';
+                        ctx.stroke();
+
+                        // Pratinjau transparan saat hover pada sel kosong
+                        if (!partId && isHover && selectedTool !== 'eraser') {
+                            ctx.save();
+                            ctx.globalAlpha = 0.45;
+                            PhysicsRenderer.drawPartGraphic(ctx, selectedTool, sx + gridRect.cell / 2, sy + gridRect.cell / 2, gridRect.cell - 8, timeSec, 0, 0, true);
+                            ctx.restore();
+                        }
+
+                        // Komponen terpasang
+                        if (partId) {
+                            PhysicsRenderer.drawPartGraphic(ctx, partId, sx + gridRect.cell / 2, sy + gridRect.cell / 2, gridRect.cell - 8, timeSec, eyeDx, eyeDy, true);
+                        }
+                    }
+                }
+            }
+
+            // ===============================================================
+            // EVENT LISTENERS (MOUSE, TOUCH, KEYBOARD, RESIZE)
+            // ===============================================================
+
+            function resizeCanvas() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                viewW = window.innerWidth;
+                viewH = window.innerHeight;
+                if (viewW <= 0 || viewH <= 0) return;
+                canvas.width = Math.floor(viewW * dpr);
+                canvas.height = Math.floor(viewH * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function getCellFromPoint(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const px = clientX - rect.left;
+                const py = clientY - rect.top;
+                pointerPos.x = px;
+                pointerPos.y = py;
+
+                const c = Math.floor((px - gridRect.x) / gridRect.cell);
+                const r = Math.floor((py - gridRect.y) / gridRect.cell);
+                if (r >= 0 && r < GRID_ROWS && c >= 0 && c < GRID_COLS) {
+                    return { r, c };
+                }
+                return null;
+            }
+
+            function bindHoldButton(el, keyName) {
+                const start = (e) => {
+                    e.preventDefault();
+                    AudioSys.init();
+                    driveInput[keyName] = true;
+                };
+                const end = (e) => {
+                    e.preventDefault();
+                    driveInput[keyName] = false;
+                };
+                el.addEventListener('mousedown', start);
+                el.addEventListener('mouseup', end);
+                el.addEventListener('mouseleave', end);
+                el.addEventListener('touchstart', start, { passive: false });
+                el.addEventListener('touchend', end, { passive: false });
+                el.addEventListener('touchcancel', end, { passive: false });
+            }
+
+            function bindEvents() {
+                window.addEventListener('resize', resizeCanvas);
+
+                // Interaksi Grid Bengkel (Mouse & Touch)
+                canvas.addEventListener('mousemove', (e) => {
+                    if (mode !== 'workshop') return;
+                    hoverCell = getCellFromPoint(e.clientX, e.clientY);
+                });
+
+                canvas.addEventListener('mousedown', (e) => {
+                    AudioSys.init();
+                    if (mode === 'track_editor') {
+                        handleTrackEditorClick(e.clientX, e.clientY);
+                        return;
+                    }
+                    if (mode !== 'workshop') return;
+                    const cell = getCellFromPoint(e.clientX, e.clientY);
+                    if (!cell) return;
+                    placeOrRemoveAt(cell.r, cell.c, e.button === 2);
+                });
+
+                canvas.addEventListener('contextmenu', (e) => {
+                    if (mode === 'workshop') e.preventDefault();
+                });
+
+                canvas.addEventListener('touchstart', (e) => {
+                    AudioSys.init();
+                    const t = e.touches[0];
+                    if (!t) return;
+                    if (mode === 'track_editor') {
+                        e.preventDefault();
+                        handleTrackEditorClick(t.clientX, t.clientY);
+                        return;
+                    }
+                    if (mode !== 'workshop') return;
+                    const cell = getCellFromPoint(t.clientX, t.clientY);
+                    if (cell) {
+                        e.preventDefault();
+                        placeOrRemoveAt(cell.r, cell.c, false);
+                    }
+                }, { passive: false });
+
+                // Tombol Editor Arena Stunt Kustom (Tahap 4)
+                ui.btnEditTrack.addEventListener('click', () => {
+                    AudioSys.playAttach();
+                    enterTrackEditorMode();
+                });
+                ui.btnEdScrollLeft.addEventListener('click', () => {
+                    editorScrollX = Math.max(0, editorScrollX - 360);
+                    ui.edCameraPosText.textContent = `Posisi: ${Math.round(editorScrollX / 10)}m`;
+                });
+                ui.btnEdScrollRight.addEventListener('click', () => {
+                    editorScrollX = Math.min(2800, editorScrollX + 360);
+                    ui.edCameraPosText.textContent = `Posisi: ${Math.round(editorScrollX / 10)}m`;
+                });
+                ui.btnEdClear.addEventListener('click', () => {
+                    customTrackItems = [];
+                    saveCustomTrackItems();
+                    AudioSys.playDetach();
+                    showToast('🧹 Semua objek di Arena Stunt Kustom dibersihkan!');
+                });
+                ui.btnEdDone.addEventListener('click', exitTrackEditorMode);
+
+                // Tombol atas & bengkel
+                ui.btnChallenges.addEventListener('click', () => {
+                    ui.challengesCard.classList.toggle('hidden');
+                    AudioSys.playAttach();
+                });
+                ui.btnCloseChallenges.addEventListener('click', () => {
+                    ui.challengesCard.classList.add('hidden');
+                });
+
+                ui.btnCargoToggle.addEventListener('click', () => {
+                    cargoMode = !cargoMode;
+                    PhysicsRenderer.setCargoMode(cargoMode);
+                    AudioSys.playAttach();
+                    ui.cargoToggleText.textContent = cargoMode ? 'Mode Kargo: ON' : 'Mode Kargo: OFF';
+                    ui.btnCargoToggle.classList.toggle('bg-amber-400', cargoMode);
+                    ui.btnCargoToggle.classList.toggle('border-amber-200', cargoMode);
+                    ui.btnCargoToggle.classList.toggle('text-slate-950', cargoMode);
+                    ui.btnCargoToggle.classList.toggle('bg-slate-700', !cargoMode);
+                    ui.btnCargoToggle.classList.toggle('border-slate-500', !cargoMode);
+                    ui.btnCargoToggle.classList.toggle('text-slate-200', !cargoMode);
+                    showToast(cargoMode ? '⚡ Mode Angkut Kargo AKTIF! Bawa Inti Energi ke finis untuk 2x Kristal!' : 'Mode Angkut Kargo dimatikan.');
+                });
+
+                ui.btnExportPNG.addEventListener('click', exportBlueprintPNG);
+
+                ui.btnMute.addEventListener('click', () => {
+                    const nextMuted = !AudioSys.isMuted();
+                    AudioSys.setMuted(nextMuted);
+                    ui.muteIcon.textContent = nextMuted ? '🔇' : '🔊';
+                    ui.muteText.textContent = nextMuted ? 'Mati' : 'Suara';
+                });
+
+                ui.btnTestDrive.addEventListener('click', enterDriveMode);
+                ui.btnBackWorkshop.addEventListener('click', enterWorkshopMode);
+
+                ui.btnPreset.addEventListener('click', () => {
+                    applyStarterPreset();
+                    AudioSys.playAttach();
+                    showToast('⭐ Preset Robot Dasar dipasang!');
+                });
+
+                ui.btnClearGrid.addEventListener('click', () => {
+                    grid = createEmptyGrid();
+                    updatePartCountUI();
+                    AudioSys.playDetach();
+                    showToast('🧹 Grid dibersihkan!');
+                });
+
+                ui.btnEraser.addEventListener('click', () => {
+                    selectedTool = selectedTool === 'eraser' ? 'frame' : 'eraser';
+                    AudioSys.playAttach();
+                    updateToolSelectionUI();
+                });
+
+                ui.btnSaveBlueprint.addEventListener('click', () => openBlueprintModal('save'));
+                ui.btnLoadBlueprint.addEventListener('click', () => openBlueprintModal('load'));
+                ui.btnCloseBpModal.addEventListener('click', () => ui.blueprintModal.classList.add('hidden'));
+
+                ui.btnVictoryRetry.addEventListener('click', enterDriveMode);
+                ui.btnVictoryWorkshop.addEventListener('click', enterWorkshopMode);
+
+                // Kontrol layar sentuh uji jalan
+                bindHoldButton(ui.btnTouchLeft, 'left');
+                bindHoldButton(ui.btnTouchRight, 'right');
+                bindHoldButton(ui.btnTouchBoost, 'boost');
+                ui.btnFlipRobot.addEventListener('click', () => {
+                    PhysicsRenderer.flipRobot();
+                });
+
+                // Kontrol Keyboard
+                window.addEventListener('keydown', (e) => {
+                    if (e.code === 'Enter' && mode === 'workshop' && ui.blueprintModal.classList.contains('hidden')) {
+                        e.preventDefault();
+                        enterDriveMode();
+                        return;
+                    }
+                    if (mode !== 'drive') return;
+
+                    if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+                        driveInput.right = true;
+                    } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+                        driveInput.left = true;
+                    } else if (e.code === 'Space') {
+                        e.preventDefault();
+                        driveInput.boost = true;
+                    } else if (e.code === 'KeyR') {
+                        PhysicsRenderer.flipRobot();
+                    } else if (e.code === 'Escape') {
+                        enterWorkshopMode();
+                    }
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    if (e.code === 'ArrowRight' || e.code === 'KeyD') driveInput.right = false;
+                    if (e.code === 'ArrowLeft' || e.code === 'KeyA') driveInput.left = false;
+                    if (e.code === 'Space') driveInput.boost = false;
+                });
+            }
+
+            // ===============================================================
+            // LOOP UTAMA 60FPS
+            // ===============================================================
+
+            let lastTime = performance.now();
+
+            function gameLoop(now) {
+                requestAnimationFrame(gameLoop);
+                const dtSec = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+
+                if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
+                if (viewW !== window.innerWidth || viewH !== window.innerHeight) {
+                    resizeCanvas();
+                }
+
+                const timeSec = now / 1000;
+
+                if (mode === 'workshop') {
+                    renderWorkshopScene(timeSec);
+                } else if (mode === 'track_editor') {
+                    renderTrackEditorScene(timeSec);
+                } else {
+                    PhysicsRenderer.stepPhysics(
+                        dtSec,
+                        driveInput,
+                        (res) => {
+                            // Cek Tantangan Insinyur saat mencapai garis finis
+                            let hasBoosterOrProp = false;
+                            for (let r = 0; r < GRID_ROWS; r++) {
+                                for (let c = 0; c < GRID_COLS; c++) {
+                                    const p = grid[r][c];
+                                    if (p === 'thruster_back' || p === 'thruster_down' || p === 'propeller') {
+                                        hasBoosterOrProp = true;
+                                    }
+                                }
+                            }
+                            if (res.trackId === 'moon' && !hasBoosterOrProp) {
+                                unlockChallenge('eco_moon');
+                            }
+                            if (res.trackId === 'mars' && countParts() <= 5) {
+                                unlockChallenge('minimal_mars');
+                            }
+
+                            // Simpan Rekor Waktu & Hologram Bayangan jika lebih cepat (Tahap 4)
+                            const prevRec = ghostRecords[res.trackId];
+                            let isNewRecord = false;
+                            if (!prevRec || res.time < prevRec.bestTime) {
+                                isNewRecord = true;
+                                ghostRecords[res.trackId] = {
+                                    bestTime: Number(res.time.toFixed(2)),
+                                    samples: res.samples || []
+                                };
+                                saveGhostRecords();
+                            }
+
+                            const recTag = isNewRecord ? ' ⚡ REKOR WAKTU BARU!' : '';
+                            ui.victoryTrackLabel.textContent = res.cargoBonus
+                                ? `🏆 Kargo Inti Energi selamat di ${res.trackName}! Bonus 2x!${recTag}`
+                                : `Robotmu menaklukkan ${res.trackName}!${recTag}`;
+                            ui.victoryCrystals.textContent = `${res.crystals} 💎`;
+                            ui.victoryTime.textContent = `${res.time.toFixed(1)} dtk`;
+                            ui.victoryModal.classList.remove('hidden');
+                        },
+                        () => {
+                            ui.telCargoStatus.className = 'rounded-xl px-2 py-1 text-[11px] font-extrabold text-center border bg-rose-500/20 border-rose-400 text-rose-200';
+                            ui.telCargoStatus.textContent = '💔 Inti Energi Terputus!';
+                            showToast('⚠️ Tali magnet Inti Energi terputus!');
+                        }
+                    );
+
+                    PhysicsRenderer.renderDriveScene(ctx, viewW, viewH, timeSec);
+
+                    // Update HUD Telemetri
+                    const tel = PhysicsRenderer.getTelemetry();
+                    ui.telSpeed.innerHTML = `${tel.speedKmh} <span class="text-[10px]">km/j</span>`;
+                    ui.telGravity.textContent = `${tel.gravity.toFixed(2)}x`;
+                    ui.telCrystals.textContent = `${tel.crystals}`;
+                    ui.telTimer.textContent = `${tel.elapsed.toFixed(1)} dtk`;
+                    ui.telFuelText.textContent = `${tel.fuel}%`;
+                    ui.telFuelBar.style.width = `${tel.fuel}%`;
+                    ui.telProgressText.textContent = `${tel.progress}%`;
+                    ui.telProgressBar.style.width = `${tel.progress}%`;
+
+                    // Cek Tantangan Rekor Kecepatan (> 65 km/j di Bukit Tanah)
+                    if (TRACK_STAGES[selectedTrackIndex].id === 'hills' && tel.speedKmh > 65) {
+                        unlockChallenge('speed_hills');
+                    }
+                }
+            }
+
+            function init() {
+                resizeCanvas();
+                completedChallenges = loadChallenges();
+                ghostRecords = loadGhostRecords();
+                customTrackItems = loadCustomTrackItems();
+                PhysicsRenderer.setCustomization(selectedPaint, selectedExpression);
+                applyStarterPreset();
+                buildTrackSelectorUI();
+                buildPaletteUI();
+                buildCustomizationUI();
+                renderChallengesUI();
+                bindEvents();
+                requestAnimationFrame(gameLoop);
+            }
+
+            return { init };
+        })();
+
+        window.addEventListener('load', GameApp.init);
+    })();
+    </script>
+</body>
+</html>

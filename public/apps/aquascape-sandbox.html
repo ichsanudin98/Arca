@@ -1,0 +1,3582 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aquascape Sandbox — Studio Tangki 2D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    canvas {
+      touch-action: none;
+      display: block;
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- ==================== PANEL ATAS: UKURAN TANGKI, TEMA & SUBSTRAT ==================== -->
+  <header id="app-header" class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-3 py-2 z-20 shrink-0">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+
+      <!-- Brand & Indikator Suhu / Volume -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-white leading-none">Aquascape Sandbox</h1>
+          <div class="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
+            <span id="badge-volume" class="text-cyan-400 font-semibold">65 L</span>
+            <span>•</span>
+            <span id="badge-temp" class="text-emerald-400 font-semibold">26.0°C</span>
+            <span class="hidden sm:inline">•</span>
+            <span id="badge-clarity" class="hidden sm:inline text-sky-300">Air Jernih 100%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kontrol Ukuran Tangki, Tema Air & Substrat -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 w-full lg:w-auto">
+
+        <!-- Preset Tangki -->
+        <div class="flex items-center bg-slate-800/80 rounded-xl p-1 border border-slate-700/70 shrink-0" id="preset-container"></div>
+
+        <!-- Custom Panjang & Tinggi -->
+        <div class="flex items-center gap-1.5 bg-slate-800/80 rounded-xl px-2.5 py-1 border border-slate-700/70 shrink-0 text-xs">
+          <label class="text-slate-400 font-medium">P</label>
+          <input id="input-length" type="number" min="20" max="150" value="60"
+            class="w-12 bg-slate-900 text-white text-center rounded-lg px-1 py-0.5 border border-slate-700 focus:outline-none focus:border-cyan-400" />
+          <span class="text-slate-500">×</span>
+          <label class="text-slate-400 font-medium">T</label>
+          <input id="input-height" type="number" min="20" max="80" value="36"
+            class="w-12 bg-slate-900 text-white text-center rounded-lg px-1 py-0.5 border border-slate-700 focus:outline-none focus:border-cyan-400" />
+          <span class="text-slate-400 text-[11px]">cm</span>
+        </div>
+
+        <!-- Tema Air & Substrat -->
+        <select id="select-theme" aria-label="Tema Air"
+          class="bg-slate-800/90 text-slate-200 text-xs rounded-xl px-2.5 py-1.5 border border-slate-700/70 focus:outline-none focus:border-cyan-400 shrink-0"></select>
+        <select id="select-substrate" aria-label="Substrat"
+          class="bg-slate-800/90 text-slate-200 text-xs rounded-xl px-2.5 py-1.5 border border-slate-700/70 focus:outline-none focus:border-cyan-400 shrink-0"></select>
+
+        <!-- Tombol Panel Fauna, Main Skor, Foto PNG & Mode Zen -->
+        <button id="btn-open-fauna"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition shrink-0">
+          <span>🐠</span>
+          <span>Fauna</span>
+          <span id="badge-fauna-count" class="bg-emerald-500/30 text-emerald-100 px-1.5 py-0.2 rounded-md text-[10px]">0</span>
+        </button>
+
+        <button id="btn-minigame" title="Mini-Game Gelembung Emas (30 Detik)"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition shrink-0">
+          <span>🏆</span>
+          <span class="hidden sm:inline">Main Skor</span>
+        </button>
+
+        <button id="btn-snapshot" title="Unduh Foto Tangki (PNG)"
+          class="flex items-center justify-center px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/40 hover:bg-sky-500/30 transition shrink-0">
+          <span>📷</span>
+        </button>
+
+        <button id="btn-zen-mode" title="Mode Zen (Sembunyikan UI)"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-500/40 hover:bg-indigo-500/30 transition shrink-0">
+          <span>🧘</span>
+          <span class="hidden sm:inline">Zen</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== AREA UTAMA: CANVAS TANGKI + TOOLBAR PERALATAN ==================== -->
+  <main class="relative flex-1 w-full overflow-hidden flex flex-col">
+
+    <!-- Tombol Keluar Mode Zen (Transparan di Pojok Kanan Atas) -->
+    <button id="btn-exit-zen"
+      class="hidden fixed top-3 right-3 z-40 items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/45 hover:bg-slate-900/85 text-slate-200 border border-white/15 backdrop-blur-md transition">
+      <span>👁️</span><span>Tampilkan UI</span>
+    </button>
+
+    <!-- Toolbar Peralatan Teknis & Alat Interaksi -->
+    <div id="floating-toolbars" class="absolute top-2.5 left-1/2 -translate-x-1/2 z-10 max-w-[96vw] flex flex-col items-center gap-1.5">
+      <div id="equipment-bar" class="flex items-center gap-1.5 bg-slate-900/85 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-slate-700/70 shadow-xl overflow-x-auto no-scrollbar max-w-[96vw]"></div>
+      <div id="interaction-bar" class="flex items-center gap-1 bg-slate-900/80 backdrop-blur-md px-2 py-1 rounded-2xl border border-slate-700/60 shadow-lg overflow-x-auto no-scrollbar max-w-[96vw]"></div>
+    </div>
+
+    <!-- Panel Populasi Fauna (Overlay Ringkas) -->
+    <div id="fauna-panel" class="hidden fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-sm items-center justify-center p-3">
+      <div class="bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-lg max-h-[82vh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-1.5">🐠 Katalog & Populasi Fauna</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Kapasitas tangki dihitung otomatis dari volume air</p>
+          </div>
+          <button id="btn-close-fauna" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm transition">✕</button>
+        </div>
+
+        <!-- Bar Kapasitas Bioload -->
+        <div class="px-4 py-2.5 bg-slate-950/60 border-b border-slate-800">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="text-slate-300 font-medium">Kapasitas Ekosistem</span>
+            <span id="fauna-capacity-text" class="font-semibold text-emerald-400">0 / 25</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="fauna-capacity-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Daftar Spesies Fauna -->
+        <div id="fauna-list" class="flex-1 overflow-y-auto p-3 space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notifikasi Ringkas -->
+    <div id="toast" class="pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-30 opacity-0 transition-opacity duration-300 bg-slate-900/95 border border-cyan-500/40 text-cyan-200 text-xs font-medium px-3.5 py-1.5 rounded-full shadow-lg">
+      Notifikasi
+    </div>
+
+    <!-- Ghost Preview saat Drag Fauna dari Dock Bawah -->
+    <div id="fauna-drag-ghost" class="hidden pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/95 border border-emerald-400/80 text-emerald-200 text-xs font-semibold shadow-2xl">
+      <span id="fauna-drag-icon" class="text-base">🐟</span>
+      <span id="fauna-drag-name">Fauna</span>
+    </div>
+
+    <!-- HUD Mini-Game Gelembung Emas -->
+    <div id="minigame-hud" class="hidden fixed top-28 right-4 z-30 flex-col gap-1 bg-slate-900/90 backdrop-blur-md border border-amber-400/50 rounded-2xl px-3.5 py-2 shadow-2xl">
+      <div class="flex items-center justify-between gap-4 text-xs">
+        <span class="text-amber-300 font-bold">🫧 Gelembung Emas</span>
+        <span id="mg-timer" class="font-mono font-bold text-white bg-amber-500/25 px-2 py-0.5 rounded-lg">30s</span>
+      </div>
+      <div class="flex items-center justify-between gap-4 text-[11px] text-slate-300">
+        <span>Skor: <strong id="mg-score" class="text-amber-300 text-sm">0</strong></span>
+        <span>Terbaik: <strong id="mg-best" class="text-emerald-300">0</strong></span>
+      </div>
+    </div>
+
+    <!-- Modal Hasil Akhir Mini-Game -->
+    <div id="minigame-result" class="hidden fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-sm items-center justify-center p-4">
+      <div class="bg-slate-900 border border-amber-400/50 rounded-2xl shadow-2xl p-5 w-full max-w-xs text-center">
+        <div class="text-3xl mb-1">🏆</div>
+        <h3 class="text-base font-bold text-white">Waktu Habis!</h3>
+        <p class="text-xs text-slate-400 mt-0.5">Mini-Game Gelembung Emas</p>
+        <div class="my-4 bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex justify-around">
+          <div>
+            <div class="text-[11px] text-slate-400">Skor Akhir</div>
+            <div id="mg-final-score" class="text-2xl font-bold text-amber-300">0</div>
+          </div>
+          <div class="w-px bg-slate-800"></div>
+          <div>
+            <div class="text-[11px] text-slate-400">High Score</div>
+            <div id="mg-final-best" class="text-2xl font-bold text-emerald-400">0</div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-mg-replay" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">Main Lagi</button>
+          <button id="btn-mg-close" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Canvas Aquascape 2D -->
+    <div id="canvas-wrapper" class="relative flex-1 w-full h-full">
+      <canvas id="aquascape-canvas" class="w-full h-full cursor-crosshair"></canvas>
+    </div>
+
+  </main>
+
+  <!-- ==================== DOCK BAWAH: KATALOG ITEM DRAG & DROP ==================== -->
+  <footer id="app-footer" class="bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-3 py-2 z-20 shrink-0">
+    <div class="max-w-7xl mx-auto flex flex-col gap-2">
+
+      <!-- Baris 1: Tab Kategori & Aksi Item Terpilih -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="catalog-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+
+        <div class="flex items-center gap-1.5 ml-auto">
+          <div class="flex items-center bg-slate-800/90 rounded-xl border border-slate-700 overflow-hidden">
+            <button id="btn-scale-down" disabled title="Perkecil item terpilih"
+              class="px-2.5 py-1 text-xs font-bold text-slate-200 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed transition">
+              −
+            </button>
+            <span id="badge-scale" class="px-1.5 text-[11px] font-medium text-cyan-300 select-none">100%</span>
+            <button id="btn-scale-up" disabled title="Perbesar item terpilih"
+              class="px-2.5 py-1 text-xs font-bold text-slate-200 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed transition">
+              +
+            </button>
+          </div>
+          <button id="btn-delete-selected" disabled
+            class="px-2.5 py-1 rounded-xl text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 disabled:opacity-35 disabled:cursor-not-allowed transition">
+            Hapus
+          </button>
+          <button id="btn-autoscape" title="Tata komposisi aquascape alami otomatis"
+            class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+            ✨ Auto-Scape
+          </button>
+          <button id="btn-clear-all"
+            class="px-2.5 py-1 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+            Bersihkan
+          </button>
+        </div>
+      </div>
+
+      <!-- Baris 2: Daftar Item Katalog Terfilter -->
+      <div id="catalog-dock" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full pb-0.5"></div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // === DATA KATALOG (ARSITEKTUR DATA-DRIVEN) ===
+    // =========================================================================
+    const DATA = {
+      tankPresets: [
+        { id: 'nano30', label: 'Nano 30cm (27L)', shortLabel: 'Nano 30', length: 30, height: 30, depth: 30 },
+        { id: 'std60p', label: 'Standard 60P (65L)', shortLabel: '60P (65L)', length: 60, height: 36, depth: 30 },
+        { id: 'lrg90p', label: 'Large 90P (182L)', shortLabel: '90P (182L)', length: 90, height: 45, depth: 45 }
+      ],
+
+      waterThemes: {
+        nature: {
+          name: 'Nature (Jernih)',
+          topColor: 'rgba(120, 215, 225, 0.24)',
+          bottomColor: 'rgba(20, 82, 95, 0.42)',
+          tint: 'rgba(180, 245, 240, 0.06)',
+          godRayColor: 'rgba(220, 255, 250, 0.16)'
+        },
+        iwagumi: {
+          name: 'Iwagumi (Terang)',
+          topColor: 'rgba(185, 238, 255, 0.26)',
+          bottomColor: 'rgba(56, 138, 185, 0.34)',
+          tint: 'rgba(235, 250, 255, 0.09)',
+          godRayColor: 'rgba(255, 255, 255, 0.22)'
+        },
+        blackwater: {
+          name: 'Blackwater (Cokelat Tanin)',
+          topColor: 'rgba(175, 112, 42, 0.34)',
+          bottomColor: 'rgba(68, 34, 10, 0.62)',
+          tint: 'rgba(145, 80, 22, 0.16)',
+          godRayColor: 'rgba(255, 200, 115, 0.16)'
+        }
+      },
+
+      substrates: {
+        aquasoil: {
+          name: 'Aquasoil Hitam',
+          baseColor: '#1f2328',
+          topColor: '#2d333b',
+          grainColors: ['#14171a', '#353c45', '#262b31'],
+          grainSize: 2.6
+        },
+        whiteSand: {
+          name: 'Pasir Putih',
+          baseColor: '#d7cfc0',
+          topColor: '#ebe4d8',
+          grainColors: ['#f8f4ec', '#c4bba8', '#b5aa96'],
+          grainSize: 1.6
+        },
+        malangSand: {
+          name: 'Pasir Malang',
+          baseColor: '#3b3332',
+          topColor: '#524644',
+          grainColors: ['#2a2322', '#6b5752', '#473d3b'],
+          grainSize: 2.2
+        }
+      },
+
+      ledModes: {
+        day:   { label: 'Siang',  icon: '☀️', intensity: 1.0,  rayColor: 'rgba(255, 252, 235, 0.18)', ambient: 'rgba(255, 255, 255, 0.04)', heat: 0.035 },
+        dusk:  { label: 'Senja',  icon: '🌇', intensity: 0.65, rayColor: 'rgba(255, 155, 85, 0.19)',  ambient: 'rgba(255, 115, 50, 0.09)',  heat: 0.015 },
+        night: { label: 'Malam',  icon: '🌙', intensity: 0.35, rayColor: 'rgba(70, 140, 255, 0.14)',  ambient: 'rgba(15, 35, 95, 0.32)',    heat: 0.002 },
+        off:   { label: 'Mati',   icon: '⚫', intensity: 0.0,  rayColor: 'rgba(0,0,0,0)',             ambient: 'rgba(5, 10, 20, 0.52)',     heat: 0.0 }
+      },
+
+      equipment: [
+        { id: 'led',        label: 'Lampu LED',  type: 'cycle',  modes: ['day', 'dusk', 'night', 'off'] },
+        { id: 'backscreen', label: 'Backscreen', type: 'toggle', icon: '✨' },
+        { id: 'filter',     label: 'Filter Air', type: 'toggle', icon: '🌊' },
+        { id: 'co2',        label: 'CO2',        type: 'toggle', icon: '🫧' },
+        { id: 'aerator',    label: 'Aerator',    type: 'toggle', icon: '💨' },
+        { id: 'chiller',    label: 'Kipas',      type: 'toggle', icon: '❄️' }
+      ],
+
+      catalogTabs: [
+        { id: 'all',        label: 'Semua' },
+        { id: 'fish',       label: '🐟 Ikan Hias' },
+        { id: 'inverts',    label: '🦐 Udang & Keong' },
+        { id: 'carpet',     label: 'Karpet' },
+        { id: 'midground',  label: 'Tengah' },
+        { id: 'background', label: 'Belakang' },
+        { id: 'epiphyte',   label: 'Epifit' },
+        { id: 'floating',   label: 'Apung' },
+        { id: 'hardscape',  label: 'Hardscape' }
+      ],
+
+      // Katalog Data-Driven Lengkap (18 Tanaman Air, 5 Hardscape, 3 Rumah Udang)
+      catalog: [
+        // --- KARPET (4) ---
+        { id: 'monte_carlo', name: 'Monte Carlo', icon: '🌱', category: 'carpet', renderType: 'carpet', widthRatio: 0.19, heightRatio: 0.09, swayFactor: 0.25, canPearl: true, style: { subType: 'leafy', leafScale: 1.0, colors: ['#155e2d', '#2ca352', '#7de06c'] } },
+        { id: 'dwarf_hairgrass', name: 'Dwarf Hairgrass', icon: '🌾', category: 'carpet', renderType: 'carpet', widthRatio: 0.18, heightRatio: 0.13, swayFactor: 0.75, canPearl: true, style: { subType: 'grass', colors: ['#1d6b38', '#42b85c', '#8ee675'] } },
+        { id: 'hc_cuba', name: 'Hemianthus Cuba', icon: '🍀', category: 'carpet', renderType: 'carpet', widthRatio: 0.17, heightRatio: 0.07, swayFactor: 0.18, canPearl: true, style: { subType: 'leafy', leafScale: 0.65, colors: ['#1b7038', '#44c462', '#a8f285'] } },
+        { id: 'glossostigma', name: 'Glossostigma', icon: '🌿', category: 'carpet', renderType: 'carpet', widthRatio: 0.19, heightRatio: 0.08, swayFactor: 0.22, canPearl: true, style: { subType: 'leafy', leafScale: 1.15, colors: ['#196e3b', '#38b55d', '#90eb7c'] } },
+
+        // --- TENGAH (4) ---
+        { id: 'crypt_brown', name: 'Cryptocoryne Brown', icon: '🍂', category: 'midground', renderType: 'rosette', widthRatio: 0.16, heightRatio: 0.22, swayFactor: 0.45, canPearl: true, style: { leafShape: 'lance', count: 11, colors: ['#4a2c22', '#6e402f', '#8c553a'] } },
+        { id: 'blyxa_japonica', name: 'Blyxa Japonica', icon: '🌾', category: 'midground', renderType: 'rosette', widthRatio: 0.16, heightRatio: 0.20, swayFactor: 0.85, canPearl: true, style: { leafShape: 'ribbon', count: 18, colors: ['#2f7a38', '#68b849', '#b5d65c'] } },
+        { id: 'staurogyne_repens', name: 'Staurogyne Repens', icon: '🌿', category: 'midground', renderType: 'stem', widthRatio: 0.15, heightRatio: 0.17, swayFactor: 0.35, canPearl: true, style: { stalks: 5, bushy: true, colors: ['#1c6334', '#38a653', '#6fd474'] } },
+        { id: 'ar_mini', name: 'Alternanthera Mini', icon: '🌺', category: 'midground', renderType: 'stem', widthRatio: 0.14, heightRatio: 0.21, swayFactor: 0.50, canPearl: true, style: { stalks: 5, bushy: true, colors: ['#6e1b2d', '#a82840', '#e0485e'], tipRed: true } },
+
+        // --- BELAKANG (4) ---
+        { id: 'rotala_rotundifolia', name: 'Rotala Rotundifolia', icon: '🌿', category: 'background', renderType: 'stem', widthRatio: 0.16, heightRatio: 0.48, swayFactor: 1.0, canPearl: true, style: { stalks: 6, bushy: true, colors: ['#1d6b39', '#4db85c', '#e67e63'], tipRed: true } },
+        { id: 'vallisneria', name: 'Vallisneria', icon: '🎋', category: 'background', renderType: 'ribbon', widthRatio: 0.15, heightRatio: 0.64, swayFactor: 1.35, canPearl: true, style: { blades: 9, colors: ['#1f6e3a', '#39a356', '#72d67c'] } },
+        { id: 'amazon_sword', name: 'Amazon Sword', icon: '🪴', category: 'background', renderType: 'rosette', widthRatio: 0.22, heightRatio: 0.44, swayFactor: 0.55, canPearl: true, style: { leafShape: 'broad', count: 11, colors: ['#185c2e', '#2d8f47', '#5ec468'] } },
+        { id: 'hygrophila_pinnatifida', name: 'Hygrophila Pinnatifida', icon: '🍁', category: 'background', renderType: 'stem', widthRatio: 0.16, heightRatio: 0.38, swayFactor: 0.75, canPearl: true, style: { stalks: 4, pinnate: true, colors: ['#4c3b23', '#7d572e', '#b5633a'] } },
+
+        // --- EPIFIT (4) ---
+        { id: 'anubias_petite', name: 'Anubias Petite', icon: '🍀', category: 'epiphyte', renderType: 'rosette', widthRatio: 0.11, heightRatio: 0.11, swayFactor: 0.12, canPearl: true, style: { leafShape: 'mini', count: 10, colors: ['#0f4726', '#1b6e3c', '#2d9452'] } },
+        { id: 'bucephalandra', name: 'Bucephalandra', icon: '💠', category: 'epiphyte', renderType: 'rosette', widthRatio: 0.12, heightRatio: 0.12, swayFactor: 0.18, canPearl: true, style: { leafShape: 'mini', count: 11, colors: ['#143840', '#1f5963', '#2e7d82'] } },
+        { id: 'java_fern', name: 'Java Fern', icon: '🌿', category: 'epiphyte', renderType: 'rosette', widthRatio: 0.17, heightRatio: 0.28, swayFactor: 0.55, canPearl: true, style: { leafShape: 'lance', count: 10, colors: ['#16592d', '#2b8a44', '#50b85c'] } },
+        { id: 'java_moss', name: 'Java Moss', icon: '🟢', category: 'epiphyte', renderType: 'moss', widthRatio: 0.15, heightRatio: 0.11, swayFactor: 0.30, canPearl: true, style: { colors: ['#134d24', '#267d39', '#4db354'] } },
+
+        // --- APUNG (2) ---
+        { id: 'red_root_floater', name: 'Red Root Floater', icon: '🪷', category: 'floating', renderType: 'floater', isFloating: true, widthRatio: 0.16, heightRatio: 0.14, swayFactor: 0.8, canPearl: false, style: { padColors: ['#3b8c47', '#8c4b3b', '#b84242'], rootColor: 'rgba(196, 56, 72, 0.82)', rootLen: 0.9 } },
+        { id: 'amazon_frogbit', name: 'Amazon Frogbit', icon: '🍃', category: 'floating', renderType: 'floater', isFloating: true, widthRatio: 0.17, heightRatio: 0.22, swayFactor: 0.9, canPearl: false, style: { padColors: ['#2d8a42', '#4db85c', '#74d678'], rootColor: 'rgba(230, 244, 232, 0.72)', rootLen: 1.4 } },
+
+        // --- HARDSCAPE: BATU, KAYU & DAUN (5) ---
+        { id: 'seiryu_rock', name: 'Batu Seiryu', icon: '🪨', category: 'hardscape', renderType: 'rock', widthRatio: 0.16, heightRatio: 0.24, swayFactor: 0, canPearl: false, style: { variant: 'seiryu' } },
+        { id: 'dragon_stone', name: 'Dragon Stone', icon: '⛰️', category: 'hardscape', renderType: 'rock', widthRatio: 0.17, heightRatio: 0.26, swayFactor: 0, canPearl: false, style: { variant: 'dragon' } },
+        { id: 'red_lava_rock', name: 'Batu Lava Merah', icon: '🌋', category: 'hardscape', renderType: 'rock', widthRatio: 0.15, heightRatio: 0.21, swayFactor: 0, canPearl: false, style: { variant: 'lava' } },
+        { id: 'rasamala_wood', name: 'Kayu Rasamala', icon: '🪵', category: 'hardscape', renderType: 'wood', widthRatio: 0.26, heightRatio: 0.36, swayFactor: 0, canPearl: false, style: { variant: 'rasamala' } },
+        { id: 'ketapang_leaf', name: 'Daun Ketapang', icon: '🍂', category: 'hardscape', renderType: 'leaf_litter', widthRatio: 0.13, heightRatio: 0.06, swayFactor: 0, canPearl: false, tanninEffect: true },
+
+        // --- HARDSCAPE: RUMAH UDANG / SHELTER (3) ---
+        { id: 'cholla_wood', name: 'Cholla Wood', icon: '🥖', category: 'hardscape', renderType: 'shelter', widthRatio: 0.18, heightRatio: 0.09, swayFactor: 0, canPearl: false, isShelter: true, style: { variant: 'cholla', holes: [{ rx: -0.22, ry: -0.45 }, { rx: 0.02, ry: -0.52 }, { rx: 0.26, ry: -0.44 }] } },
+        { id: 'shrimp_cave', name: 'Ceramic Shrimp Cave', icon: '🏺', category: 'hardscape', renderType: 'shelter', widthRatio: 0.13, heightRatio: 0.12, swayFactor: 0, canPearl: false, isShelter: true, style: { variant: 'ceramic', holes: [{ rx: -0.22, ry: -0.26 }, { rx: 0.22, ry: -0.26 }, { rx: 0.0, ry: -0.68 }] } },
+        { id: 'rock_cave', name: 'Gua Batu', icon: '🕳️', category: 'hardscape', renderType: 'rock', widthRatio: 0.19, heightRatio: 0.21, swayFactor: 0, canPearl: false, isShelter: true, style: { variant: 'cave', holes: [{ rx: 0.0, ry: -0.26 }] } }
+      ]
+    };
+
+    // =========================================================================
+    // === FAUNA_CATALOG (DATA-DRIVEN: 15 SPESIES EKOSISTEM) ===
+    // =========================================================================
+    const FAUNA_GROUPS = [
+      { id: 'schooling', label: 'Ikan Tengah (Schooling / Gerombolan)' },
+      { id: 'centerpiece', label: 'Ikan Maskot (Centerpiece)' },
+      { id: 'bottom', label: 'Ikan Dasar (Bottom Dwellers)' },
+      { id: 'cleanup', label: 'Pembersih & Invertebrata' }
+    ];
+
+    const FAUNA_CATALOG = [
+      // --- IKAN TENGAH (SCHOOLING) ---
+      { id: 'cardinal_tetra', name: 'Cardinal Tetra', group: 'schooling', dockTab: 'fish', renderType: 'fish', icon: '🐟', size: 15, speed: 46, bioload: 1, zone: [0.22, 0.68], schooling: true, eats: 'floating', colors: { body: '#e11d48', stripe: '#38bdf8', fin: 'rgba(224,242,254,0.65)', pattern: 'cardinal' } },
+      { id: 'ember_tetra', name: 'Ember Tetra', group: 'schooling', dockTab: 'fish', renderType: 'fish', icon: '🟠', size: 12, speed: 42, bioload: 0.8, zone: [0.25, 0.72], schooling: true, eats: 'floating', colors: { body: 'rgba(249,115,22,0.85)', stripe: '#fdba74', fin: 'rgba(254,215,170,0.55)', pattern: 'ember' } },
+      { id: 'harlequin_rasbora', name: 'Harlequin Rasbora', group: 'schooling', dockTab: 'fish', renderType: 'fish', icon: '🐠', size: 16, speed: 48, bioload: 1, zone: [0.20, 0.64], schooling: true, eats: 'floating', colors: { body: '#fb923c', stripe: '#1e293b', fin: 'rgba(251,146,60,0.6)', pattern: 'harlequin' } },
+      { id: 'rummy_nose', name: 'Rummy Nose Tetra', group: 'schooling', dockTab: 'fish', renderType: 'fish', icon: '🔴', size: 17, speed: 54, bioload: 1, zone: [0.28, 0.74], schooling: true, eats: 'floating', colors: { body: '#cbd5e1', stripe: '#ef4444', fin: '#f8fafc', pattern: 'rummy' } },
+      { id: 'galaxy_rasbora', name: 'Galaxy Rasbora (CPD)', group: 'schooling', dockTab: 'fish', renderType: 'fish', icon: '✨', size: 13, speed: 44, bioload: 0.8, zone: [0.30, 0.76], schooling: true, eats: 'floating', colors: { body: '#334155', stripe: '#fde047', fin: '#f87171', pattern: 'galaxy' } },
+
+      // --- IKAN MASKOT (CENTERPIECE) ---
+      { id: 'betta', name: 'Ikan Cupang Hias (Betta)', group: 'centerpiece', dockTab: 'fish', renderType: 'betta', icon: '👑', size: 28, speed: 28, bioload: 3, maxCount: 1, zone: [0.16, 0.62], schooling: false, eats: 'floating', colors: { body: '#1d4ed8', fin1: '#6366f1', fin2: '#ec4899' } },
+      { id: 'honey_gourami', name: 'Honey Gourami', group: 'centerpiece', dockTab: 'fish', renderType: 'fish', icon: '🍯', size: 21, speed: 30, bioload: 2, zone: [0.18, 0.64], schooling: false, eats: 'floating', colors: { body: '#f59e0b', stripe: '#fef08a', fin: 'rgba(251,191,36,0.75)', pattern: 'gourami' } },
+
+      // --- IKAN DASAR (BOTTOM DWELLERS) ---
+      { id: 'kuhli_loach', name: 'Kuhli Loach', group: 'bottom', dockTab: 'fish', renderType: 'loach', icon: '🐍', size: 32, speed: 52, bioload: 1.5, zone: [0.78, 0.90], usesShelter: true, eats: 'sinking', colors: { body: '#eab308', band: '#1e1b18' } },
+      { id: 'cory_panda', name: 'Corydoras Panda', group: 'bottom', dockTab: 'fish', renderType: 'fish', icon: '🐼', size: 19, speed: 38, bioload: 1.5, zone: [0.76, 0.90], schooling: true, eats: 'sinking', colors: { body: '#f1f5f9', stripe: '#0f172a', fin: '#cbd5e1', pattern: 'panda' } },
+
+      // --- PEMBERSIH & INVERTEBRATA (TAB UDANG & KEONG) ---
+      { id: 'otocinclus', name: 'Otocinclus', group: 'cleanup', dockTab: 'inverts', renderType: 'oto', icon: '🧹', size: 16, speed: 34, bioload: 1, zone: [0.22, 0.85], cleansAlgae: true, eats: 'sinking', colors: { body: '#94a3b8', stripe: '#1e293b', belly: '#f1f5f9' } },
+      { id: 'red_cherry', name: 'Udang Red Cherry', group: 'cleanup', dockTab: 'inverts', renderType: 'shrimp', icon: '🦐', size: 11, speed: 24, bioload: 0.3, zone: [0.76, 0.91], usesShelter: true, eats: 'sinking', colors: { body: '#ef4444', accent: '#fca5a5' } },
+      { id: 'blue_velvet', name: 'Udang Blue Velvet', group: 'cleanup', dockTab: 'inverts', renderType: 'shrimp', icon: '💙', size: 11, speed: 24, bioload: 0.3, zone: [0.76, 0.91], usesShelter: true, eats: 'sinking', colors: { body: '#2563eb', accent: '#93c5fd' } },
+      { id: 'crystal_red', name: 'Udang Crystal Red', group: 'cleanup', dockTab: 'inverts', renderType: 'shrimp', icon: '❤️', size: 11, speed: 22, bioload: 0.3, zone: [0.76, 0.91], usesShelter: true, eats: 'sinking', colors: { body: '#dc2626', accent: '#ffffff', striped: true } },
+      { id: 'amano_shrimp', name: 'Udang Amano', group: 'cleanup', dockTab: 'inverts', renderType: 'shrimp', icon: '🤍', size: 14, speed: 28, bioload: 0.4, zone: [0.74, 0.91], usesShelter: true, eats: 'sinking', colors: { body: 'rgba(203,213,225,0.68)', accent: '#64748b' } },
+      { id: 'nerite_snail', name: 'Keong Tanduk (Nerite)', group: 'cleanup', dockTab: 'inverts', renderType: 'snail', icon: '🐌', size: 10, speed: 9, bioload: 0.5, zone: [0.16, 0.88], cleansAlgae: true, eats: 'algae', colors: { shell: '#ca8a04', stripe: '#1c1917' } }
+    ];
+
+    const INTERACTION_TOOLS = [
+      { id: 'arrange', label: 'Tata', icon: '🖐️', cursor: 'grab' },
+      { id: 'feed',    label: 'Beri Makan', icon: '🍤', cursor: 'crosshair' },
+      { id: 'play',    label: 'Main Air', icon: '💧', cursor: 'pointer' },
+      { id: 'net',     label: 'Jaring Ikan', icon: '🥅', cursor: 'none' },
+      { id: 'sponge',  label: 'Spons', icon: '🧽', cursor: 'none' }
+    ];
+
+    // =========================================================================
+    // === STATE APLIKASI & UTILITAS ===
+    // =========================================================================
+    const state = {
+      tank: {
+        presetId: 'std60p',
+        length: 60,
+        height: 36,
+        depth: 30,
+        theme: 'nature',
+        substrate: 'aquasoil'
+      },
+      equipment: {
+        led: 'day',
+        backscreen: true,
+        filter: true,
+        co2: true,
+        aerator: true,
+        chiller: false
+      },
+      environment: {
+        temperature: 26.0,
+        clarity: 100.0,
+        flowStrength: 1.0,
+        fanAngle: 0
+      },
+      activeTab: 'all',
+      tankRect: { x: 0, y: 0, w: 0, h: 0, waterY: 0, substrateY: 0 },
+      items: [],
+      nextUid: 1,
+      selectedItemId: null,
+      dragging: { active: false, itemId: null, offsetX: 0, offsetY: 0 },
+      dockDrag: { active: false, speciesId: null, startX: 0, startY: 0, moved: false },
+      fauna: [],
+      nextFaunaUid: 1,
+      scoopedEffects: [],
+      toolMode: 'feed',
+      zenMode: false,
+      pointer: { x: -999, y: -999, down: false },
+      waterChange: { active: false, phase: 'idle', progress: 0, levelOffset: 0 },
+      algaePatches: [],
+      waterRipples: [],
+      curiosityTarget: null,
+      lastScrubSound: 0,
+      co2Bubbles: [],
+      aeratorBubbles: [],
+      pearlBubbles: [],
+      pellets: [],
+      dustParticles: [],
+      popRipples: [],
+      goldenBubbles: [],
+      starSparks: [],
+      shrimpBreedTimer: 12,
+      miniGame: {
+        active: false,
+        timeLeft: 30,
+        score: 0,
+        highScore: 0,
+        spawnTimer: 0
+      },
+      time: 0,
+      lastFrame: 0,
+      toastTimer: null
+    };
+
+    const STORAGE_KEY = 'aquascape_sandbox_v4';
+    const canvas = document.getElementById('aquascape-canvas');
+    const ctx = canvas.getContext('2d');
+    let audioCtx = null;
+
+    function seededRand(seed) {
+      const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.opacity = '1';
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => {
+        el.style.opacity = '0';
+      }, 2200);
+    }
+
+    // Suara Pop Gelembung Aerator via Web Audio API
+    function playPopSound() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.12);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      } catch (err) {}
+    }
+
+    // Suara Lonceng Nada Tinggi saat Gelembung Emas di-klik
+    function playChimeSound() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        [1046.5, 1318.5, 1568.0].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+          gain.gain.setValueAtTime(0.14, now + idx * 0.045);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.045);
+          osc.stop(now + idx * 0.045 + 0.30);
+        });
+      } catch (err) {}
+    }
+
+    // Suara Splash Air Lembut saat Fauna Masuk / Main Air / Kuras Air
+    function playSplashSound() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        // Tetesan air bernada lembut
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.07);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.18);
+        oscGain.gain.setValueAtTime(0.09, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(oscGain);
+        oscGain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.20);
+
+        // Percikan noise terfilter singkat
+        const bufferSize = Math.floor(audioCtx.sampleRate * 0.14);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1100, now);
+        filter.Q.setValueAtTime(1.2, now);
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.08, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        noise.start(now);
+      } catch (err) {}
+    }
+
+    // Suara Gosokan Lembut saat Membersihkan Lumut Kaca dengan Spons
+    function playScrubSound() {
+      try {
+        const nowMs = performance.now();
+        if (nowMs - state.lastScrubSound < 110) return;
+        state.lastScrubSound = nowMs;
+
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const bufferSize = Math.floor(audioCtx.sampleRate * 0.08);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1600, now);
+        filter.Q.setValueAtTime(2.0, now);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+      } catch (err) {}
+    }
+
+    // =========================================================================
+    // === AUTO-SAVE (LOCALSTORAGE), FOTO PNG, AUTO-SCAPE & MINI-GAME ===
+    // =========================================================================
+    function saveStateToStorage() {
+      try {
+        const payload = {
+          tank: state.tank,
+          equipment: state.equipment,
+          highScore: state.miniGame.highScore || 0,
+          items: state.items.map(it => ({
+            id: it.config.id,
+            nx: it.nx,
+            ny: it.ny,
+            scale: it.scale || 1.0,
+            seed: it.seed,
+            driftDir: it.driftDir
+          })),
+          fauna: state.fauna.map(f => ({
+            id: f.config.id,
+            sizeScale: f.sizeScale || 1.0
+          }))
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        // Abaikan jika localStorage penuh / diblokir
+      }
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.tank) return false;
+
+        Object.assign(state.tank, saved.tank);
+        if (saved.equipment) Object.assign(state.equipment, saved.equipment);
+        if (typeof saved.highScore === 'number') {
+          state.miniGame.highScore = saved.highScore;
+        }
+
+        document.getElementById('input-length').value = state.tank.length;
+        document.getElementById('input-height').value = state.tank.height;
+        renderPresetsUI();
+        renderDropdownsUI();
+        renderEquipmentUI();
+        syncTankMetrics();
+
+        state.items = [];
+        if (Array.isArray(saved.items)) {
+          saved.items.forEach(s => {
+            const cfg = DATA.catalog.find(c => c.id === s.id);
+            if (!cfg) return;
+            state.items.push({
+              uid: state.nextUid++,
+              config: cfg,
+              nx: s.nx,
+              ny: s.ny,
+              scale: s.scale || 1.0,
+              seed: s.seed ?? Math.random() * 1000,
+              driftDir: s.driftDir ?? 1
+            });
+          });
+        }
+
+        state.fauna = [];
+        if (Array.isArray(saved.fauna)) {
+          saved.fauna.forEach(f => spawnFauna(f.id, null, null, false, f.sizeScale || 1.0, true));
+        }
+
+        state.selectedItemId = null;
+        updateSelectionControls();
+        updateFaunaBadges();
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    // Unduh tangkapan layar canvas bersih sebagai file PNG
+    function captureTankPNG() {
+      try {
+        const prevSelected = state.selectedItemId;
+        const prevTool = state.toolMode;
+        state.selectedItemId = null;
+        state.toolMode = 'arrange';
+        render();
+
+        const dataUrl = canvas.toDataURL('image/png');
+        state.selectedItemId = prevSelected;
+        state.toolMode = prevTool;
+
+        const link = document.createElement('a');
+        link.download = `aquascape-${state.tank.length}x${state.tank.height}cm.png`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Foto tangki berhasil diunduh (PNG) 📷');
+      } catch (err) {
+        showToast('Gagal menyimpan gambar PNG');
+      }
+    }
+
+    // Tata komposisi aquascape alami sekali klik
+    function applyAutoScape(silent = false) {
+      state.items = [];
+      state.selectedItemId = null;
+
+      const layouts = [
+        // Gaya Nature Triangle
+        [
+          ['vallisneria', 0.14, 0.77, 1.05],
+          ['rotala_rotundifolia', 0.26, 0.78, 1.0],
+          ['amazon_sword', 0.80, 0.78, 0.95],
+          ['rasamala_wood', 0.34, 0.82, 1.15],
+          ['seiryu_rock', 0.24, 0.85, 1.05],
+          ['seiryu_rock', 0.66, 0.86, 0.90],
+          ['shrimp_cave', 0.78, 0.87, 0.95],
+          ['crypt_brown', 0.48, 0.83, 0.95],
+          ['ar_mini', 0.38, 0.85, 0.90],
+          ['anubias_petite', 0.30, 0.74, 0.95],
+          ['monte_carlo', 0.44, 0.90, 1.05],
+          ['monte_carlo', 0.60, 0.90, 1.0],
+          ['dwarf_hairgrass', 0.84, 0.89, 0.95],
+          ['red_root_floater', 0.70, 0.08, 1.0]
+        ],
+        // Gaya Island Tengah
+        [
+          ['rotala_rotundifolia', 0.46, 0.77, 1.05],
+          ['hygrophila_pinnatifida', 0.56, 0.78, 1.0],
+          ['rasamala_wood', 0.50, 0.82, 1.15],
+          ['seiryu_rock', 0.40, 0.85, 1.05],
+          ['seiryu_rock', 0.62, 0.85, 0.95],
+          ['cholla_wood', 0.22, 0.87, 1.0],
+          ['blyxa_japonica', 0.34, 0.84, 0.95],
+          ['staurogyne_repens', 0.52, 0.86, 0.95],
+          ['java_moss', 0.48, 0.74, 0.95],
+          ['hc_cuba', 0.32, 0.90, 1.05],
+          ['hc_cuba', 0.68, 0.90, 1.05],
+          ['amazon_frogbit', 0.26, 0.08, 1.0],
+          ['red_root_floater', 0.76, 0.08, 0.95]
+        ]
+      ];
+
+      const chosen = layouts[Math.floor(Math.random() * layouts.length)];
+      chosen.forEach(([id, nx, ny, scale]) => {
+        addItemToTank(id, nx, ny, scale, true);
+      });
+
+      state.selectedItemId = null;
+      updateSelectionControls();
+      saveStateToStorage();
+      if (!silent) showToast('Komposisi Auto-Scape alami diterapkan! ✨');
+    }
+
+    function updateMiniGameHUD() {
+      document.getElementById('mg-timer').textContent = `${Math.ceil(state.miniGame.timeLeft)}s`;
+      document.getElementById('mg-score').textContent = state.miniGame.score;
+      document.getElementById('mg-best').textContent = state.miniGame.highScore;
+    }
+
+    function startMiniGame() {
+      state.equipment.aerator = true;
+      renderEquipmentUI();
+      state.goldenBubbles = [];
+      state.starSparks = [];
+      state.miniGame.active = true;
+      state.miniGame.timeLeft = 30;
+      state.miniGame.score = 0;
+      state.miniGame.spawnTimer = 0.2;
+
+      const hud = document.getElementById('minigame-hud');
+      hud.classList.remove('hidden');
+      hud.classList.add('flex');
+      document.getElementById('minigame-result').classList.add('hidden');
+      document.getElementById('minigame-result').classList.remove('flex');
+      updateMiniGameHUD();
+      showToast('Klik Gelembung Emas sebanyak mungkin dalam 30 detik! 🏆');
+    }
+
+    function finishMiniGame() {
+      state.miniGame.active = false;
+      state.goldenBubbles = [];
+      if (state.miniGame.score > state.miniGame.highScore) {
+        state.miniGame.highScore = state.miniGame.score;
+        saveStateToStorage();
+      }
+      document.getElementById('minigame-hud').classList.add('hidden');
+      document.getElementById('minigame-hud').classList.remove('flex');
+      document.getElementById('mg-final-score').textContent = state.miniGame.score;
+      document.getElementById('mg-final-best').textContent = state.miniGame.highScore;
+      const modal = document.getElementById('minigame-result');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      playChimeSound();
+    }
+    function spawnFauna(speciesId, dropX = null, dropY = null, withSplash = false, sizeScale = 1.0, skipSave = false) {
+      const cfg = FAUNA_CATALOG.find(s => s.id === speciesId);
+      if (!cfg) return false;
+      if (cfg.maxCount) {
+        const count = state.fauna.filter(f => f.config.id === speciesId).length;
+        if (count >= cfg.maxCount) {
+          showToast(`${cfg.name} maksimal ${cfg.maxCount} ekor`);
+          return false;
+        }
+      }
+      const r = state.tankRect;
+      const [minY, maxY] = cfg.zone;
+      const isBottom = cfg.group === 'bottom' || cfg.renderType === 'shrimp';
+      const nx = 0.15 + Math.random() * 0.70;
+      const ny = minY + Math.random() * (maxY - minY);
+      const spawnX = dropX !== null ? Math.max(r.x + 18, Math.min(r.x + r.w - 18, dropX)) : (r.x + nx * r.w);
+      const spawnY = dropY !== null ? Math.max(r.waterY + 8, Math.min(r.substrateY - 6, dropY)) : (r.y + ny * r.h);
+      const dir = Math.random() > 0.5 ? 1 : -1;
+
+      state.fauna.push({
+        uid: state.nextFaunaUid++,
+        config: cfg,
+        sizeScale,
+        x: spawnX,
+        y: spawnY,
+        vx: dir * cfg.speed * (isBottom ? 0.45 : 0.75),
+        vy: isBottom ? 34 : (Math.random() - 0.5) * 10,
+        facing: dir,
+        swimPhase: Math.random() * Math.PI * 2,
+        turnCurve: 0,
+        targetX: r.x + (0.15 + Math.random() * 0.70) * r.w,
+        targetY: r.y + (minY + Math.random() * (maxY - minY)) * r.h,
+        aiTimer: 1 + Math.random() * 3,
+        shelterState: 'roaming', // roaming | entering | hiding | exiting
+        shelterTimer: 6 + Math.random() * 10,
+        shelterHole: null,
+        opacity: 1
+      });
+
+      if (withSplash) {
+        triggerWaterSplash(spawnX, spawnY);
+      }
+      updateFaunaBadges();
+      if (state.activeTab === 'fish' || state.activeTab === 'inverts') {
+        renderCatalogUI();
+      }
+      if (!skipSave) saveStateToStorage();
+      return true;
+    }
+
+    function removeFaunaBySpecies(speciesId) {
+      const idx = state.fauna.findIndex(f => f.config.id === speciesId);
+      if (idx === -1) return;
+      state.fauna.splice(idx, 1);
+      updateFaunaBadges();
+      if (state.activeTab === 'fish' || state.activeTab === 'inverts') {
+        renderCatalogUI();
+      }
+      saveStateToStorage();
+    }
+
+    function calcVolumeLiters() {
+      const { length, height, depth } = state.tank;
+      return Math.max(1, Math.round((length * height * depth) / 1000));
+    }
+
+    function syncTankMetrics() {
+      document.getElementById('badge-volume').textContent = `${calcVolumeLiters()} L`;
+      computeTankRect();
+    }
+
+    function computeTankRect() {
+      const cw = canvas.clientWidth;
+      const ch = canvas.clientHeight;
+      const padX = Math.max(20, cw * 0.055);
+      const padTop = 64;
+      const padBottom = 22;
+      const availW = Math.max(120, cw - padX * 2);
+      const availH = Math.max(120, ch - padTop - padBottom);
+
+      const aspect = Math.max(0.75, Math.min(3.2, state.tank.length / state.tank.height));
+      let tw = availW;
+      let th = tw / aspect;
+      if (th > availH) {
+        th = availH;
+        tw = th * aspect;
+      }
+
+      const x = (cw - tw) * 0.5;
+      const y = padTop + (availH - th) * 0.52;
+      const baseWaterY = y + th * 0.08;
+      state.tankRect = {
+        x,
+        y,
+        w: tw,
+        h: th,
+        baseWaterY,
+        waterY: baseWaterY + (state.waterChange.levelOffset || 0) * th,
+        substrateY: y + th * 0.84
+      };
+    }
+
+    function initAlgaePatches() {
+      state.algaePatches = [];
+      // 12 titik lumut kaca alami di sekitar sudut & tepi kaca
+      const corners = [
+        [0.05, 0.16], [0.09, 0.28], [0.04, 0.68], [0.11, 0.77],
+        [0.95, 0.18], [0.91, 0.30], [0.96, 0.66], [0.89, 0.78],
+        [0.24, 0.80], [0.76, 0.80], [0.16, 0.14], [0.84, 0.14]
+      ];
+      corners.forEach(([nx, ny], idx) => {
+        state.algaePatches.push({
+          nx, ny,
+          radius: 18 + seededRand(idx * 7.3) * 18,
+          alpha: 0.04 + seededRand(idx * 3.1) * 0.06,
+          seed: idx * 19.7
+        });
+      });
+    }
+
+    function getMaxBioload() {
+      return Math.max(8, Math.round(calcVolumeLiters() * 0.45));
+    }
+
+    function getCurrentBioload() {
+      return state.fauna.reduce((sum, f) => sum + (f.config.bioload || 1), 0);
+    }
+
+    // Efek visual riak air, percikan gelembung & suara splash saat fauna masuk air
+    function triggerWaterSplash(sx, sy) {
+      const r = state.tankRect;
+      const surfaceY = Math.max(r.waterY + 2, Math.min(r.substrateY - 6, sy));
+      state.waterRipples.push({ x: sx, y: surfaceY, radius: 7, alpha: 0.95 });
+      state.waterRipples.push({ x: sx, y: surfaceY, radius: 15, alpha: 0.65 });
+      for (let i = 0; i < 9; i++) {
+        state.co2Bubbles.push({
+          x: sx + (Math.random() - 0.5) * 18,
+          y: surfaceY + Math.random() * 10,
+          vx: (Math.random() - 0.5) * 34,
+          vy: -(22 + Math.random() * 26),
+          radius: 1.4 + Math.random() * 2.0,
+          alpha: 0.85
+        });
+      }
+      playSplashSound();
+    }
+
+    // Mode Jaring Ikan: Angkat/hapus fauna yang diklik dengan animasi kecil
+    function scoopFaunaAt(px, py) {
+      let bestIdx = -1;
+      let bestDist = 28;
+      for (let i = state.fauna.length - 1; i >= 0; i--) {
+        const f = state.fauna[i];
+        if (f.opacity <= 0.1) continue;
+        const d = Math.hypot(px - f.x, py - f.y);
+        if (d < bestDist + f.config.size * 0.45) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx === -1) return false;
+
+      const [caught] = state.fauna.splice(bestIdx, 1);
+      state.scoopedEffects.push({
+        x: caught.x,
+        y: caught.y,
+        icon: caught.config.icon,
+        name: caught.config.name,
+        alpha: 1.0,
+        vy: -55
+      });
+      triggerWaterSplash(caught.x, caught.y);
+      updateFaunaBadges();
+      if (state.activeTab === 'fish' || state.activeTab === 'inverts') {
+        renderCatalogUI();
+      }
+      saveStateToStorage();
+      showToast(`${caught.config.name} diangkat dengan jaring`);
+      return true;
+    }
+
+    function updateFaunaBadges() {
+      const countEl = document.getElementById('badge-fauna-count');
+      if (countEl) countEl.textContent = state.fauna.length;
+      const capText = document.getElementById('fauna-capacity-text');
+      const capBar = document.getElementById('fauna-capacity-bar');
+      if (capText && capBar) {
+        const cur = Number(getCurrentBioload().toFixed(1));
+        const max = getMaxBioload();
+        const pct = Math.min(100, (cur / max) * 100);
+        capText.textContent = `${cur} / ${max} bioload (${state.fauna.length} ekor)`;
+        capText.className = `font-semibold ${pct > 90 ? 'text-rose-400' : pct > 70 ? 'text-amber-300' : 'text-emerald-400'}`;
+        capBar.style.width = `${pct}%`;
+        capBar.className = `h-full transition-all duration-300 ${pct > 90 ? 'bg-rose-400' : pct > 70 ? 'bg-amber-400' : 'bg-emerald-400'}`;
+      }
+    }
+
+    function startWaterChange() {
+      if (state.waterChange.active) return;
+      state.waterChange = { active: true, phase: 'draining', progress: 0, levelOffset: 0 };
+      playSplashSound();
+      showToast('Menguras 30% air tangki...');
+    }
+
+    function handleResize() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = wrapper.clientWidth;
+      const ch = wrapper.clientHeight;
+      canvas.width = Math.max(1, Math.floor(cw * dpr));
+      canvas.height = Math.max(1, Math.floor(ch * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      computeTankRect();
+    }
+
+    // Kontur permukaan substrat 2.5D (belakang lebih tinggi dari depan)
+    function getSubstrateBackY(r, nx) {
+      return r.y + r.h * 0.77 + Math.sin(nx * Math.PI * 2.4 + 0.6) * (r.h * 0.018);
+    }
+
+    function getSubstrateFrontY(r, nx) {
+      return r.y + r.h * 0.855 + Math.sin(nx * Math.PI * 2.1 + 1.2) * (r.h * 0.014);
+    }
+
+    function itemToScreen(item) {
+      const r = state.tankRect;
+      const cfg = item.config;
+      const sc = item.scale || 1.0;
+      const w = r.w * cfg.widthRatio * sc;
+      const h = r.h * cfg.heightRatio * sc;
+      const x = r.x + item.nx * r.w;
+      const y = cfg.isFloating ? (r.waterY + 2) : (r.y + item.ny * r.h);
+      return { x, y, w, h };
+    }
+
+    // Mengembalikan koordinat layar lubang pada Rumah Udang (Shelter)
+    function getShelterHoles() {
+      const holes = [];
+      state.items.forEach(item => {
+        if (!item.config.isShelter || !item.config.style || !item.config.style.holes) return;
+        const sc = itemToScreen(item);
+        item.config.style.holes.forEach(h => {
+          holes.push({
+            x: sc.x + h.rx * sc.w,
+            y: sc.y + h.ry * sc.h
+          });
+        });
+      });
+      return holes;
+    }
+
+    function initDustParticles() {
+      state.dustParticles = [];
+      for (let i = 0; i < 36; i++) {
+        state.dustParticles.push({
+          nx: Math.random(),
+          ny: 0.12 + Math.random() * 0.70,
+          size: 0.8 + Math.random() * 1.4,
+          speed: 0.008 + Math.random() * 0.015,
+          seed: Math.random() * 100
+        });
+      }
+    }
+
+    function updateSimulation(dt) {
+      const r = state.tankRect;
+      const env = state.environment;
+      const eq = state.equipment;
+      const led = DATA.ledModes[eq.led];
+
+      // 1. Suhu Air Real-Time: Kipas OFF & LED Siang -> naik ke 27.4°C; Kipas ON -> turun perlahan ke ~25.0°C
+      let targetTemp = 25.8;
+      if (eq.chiller) {
+        targetTemp = eq.led === 'day' ? 25.0 : 24.6;
+      } else {
+        targetTemp = eq.led === 'day' ? 27.4 : eq.led === 'dusk' ? 26.4 : 25.6;
+      }
+      env.temperature += (targetTemp - env.temperature) * dt * 0.22;
+      if (eq.chiller) env.fanAngle += dt * 14;
+
+      // 2. Kejernihan & Arus Filter
+      const targetFlow = eq.filter ? 1.0 : 0.12;
+      env.flowStrength += (targetFlow - env.flowStrength) * dt * 2.5;
+      if (eq.filter) {
+        env.clarity = Math.min(100, env.clarity + dt * 3.5);
+      } else {
+        env.clarity = Math.max(55, env.clarity - dt * 0.65);
+      }
+
+      document.getElementById('badge-temp').textContent = `${env.temperature.toFixed(1)}°C`;
+      document.getElementById('badge-clarity').textContent = `Air Jernih ${Math.round(env.clarity)}%`;
+
+      // 2b. Simulasi Penetasan Anakan Udang (Suhu 24–26°C, Air Jernih 100%, min. 2 udang sejenis)
+      if (env.temperature >= 24.0 && env.temperature <= 26.0 && env.clarity >= 99.5) {
+        state.shrimpBreedTimer -= dt;
+        if (state.shrimpBreedTimer <= 0) {
+          state.shrimpBreedTimer = 14 + Math.random() * 10;
+          const totalShrimp = state.fauna.filter(f => f.config.renderType === 'shrimp').length;
+          if (totalShrimp < 26) {
+            const bySpecies = {};
+            state.fauna.forEach(f => {
+              if (f.config.renderType === 'shrimp') {
+                bySpecies[f.config.id] = bySpecies[f.config.id] || [];
+                bySpecies[f.config.id].push(f);
+              }
+            });
+            const eligible = Object.values(bySpecies).filter(arr => arr.length >= 2);
+            if (eligible.length > 0) {
+              const group = eligible[Math.floor(Math.random() * eligible.length)];
+              const parent = group[Math.floor(Math.random() * group.length)];
+              if (spawnFauna(parent.config.id, parent.x + (Math.random() - 0.5) * 18, parent.y, false, 0.5)) {
+                showToast(`🦐 Anakan ${parent.config.name} baru saja menetas!`);
+              }
+            }
+          }
+        }
+      }
+
+      // 2c. Update Mini-Game Gelembung Emas (30 Detik)
+      if (state.miniGame.active) {
+        state.miniGame.timeLeft -= dt;
+        state.miniGame.spawnTimer -= dt;
+        if (state.miniGame.spawnTimer <= 0) {
+          state.miniGame.spawnTimer = 0.72 + Math.random() * 0.45;
+          const ax = r.x + r.w * 0.10;
+          const ay = getSubstrateFrontY(r, 0.10) - 8;
+          state.goldenBubbles.push({
+            x: ax + (Math.random() - 0.5) * 20,
+            y: ay,
+            vx: 26 + Math.random() * 48,
+            vy: -(48 + Math.random() * 28),
+            radius: 10 + Math.random() * 4,
+            seed: Math.random() * 100
+          });
+        }
+        updateMiniGameHUD();
+        if (state.miniGame.timeLeft <= 0) {
+          finishMiniGame();
+        }
+      }
+
+      for (let i = state.goldenBubbles.length - 1; i >= 0; i--) {
+        const gb = state.goldenBubbles[i];
+        gb.x += (gb.vx + Math.sin(state.time * 4.5 + gb.seed) * 20) * dt;
+        gb.y += gb.vy * dt;
+        if (gb.y <= r.waterY + 4 || gb.x > r.x + r.w - 8) {
+          state.goldenBubbles.splice(i, 1);
+        }
+      }
+
+      for (let i = state.starSparks.length - 1; i >= 0; i--) {
+        const sp = state.starSparks[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.alpha -= dt * 1.9;
+        if (sp.alpha <= 0) state.starSparks.splice(i, 1);
+      }
+
+      document.getElementById('badge-temp').textContent = `${env.temperature.toFixed(1)}°C`;
+      document.getElementById('badge-clarity').textContent = `Air Jernih ${Math.round(env.clarity)}%`;
+
+      // 3. Tanaman Apung bergeser pelan mengikuti arus permukaan
+      state.items.forEach(item => {
+        if (!item.config.isFloating) return;
+        if (state.dragging.active && state.dragging.itemId === item.uid) return;
+        item.nx += (0.008 * env.flowStrength * item.driftDir) * dt;
+        if (item.nx > 0.88) { item.nx = 0.88; item.driftDir = -1; }
+        if (item.nx < 0.12) { item.nx = 0.12; item.driftDir = 1; }
+      });
+
+      // 4. Partikel debu air melayang
+      state.dustParticles.forEach(d => {
+        d.nx += d.speed * (0.3 + env.flowStrength * 1.4) * dt;
+        d.ny += Math.sin(state.time * 0.9 + d.seed) * 0.004 * dt;
+        if (d.nx > 1) d.nx = 0;
+        if (d.ny < 0.10) d.ny = 0.10;
+        if (d.ny > 0.80) d.ny = 0.80;
+      });
+
+      // 5. Gelembung Mikro CO2 Diffuser + Efek Pearling Tanaman
+      if (eq.co2 && Math.random() < dt * 28) {
+        const dx = r.x + r.w * 0.90;
+        const dy = getSubstrateFrontY(r, 0.90) - 24;
+        state.co2Bubbles.push({
+          x: dx + (Math.random() - 0.5) * 12,
+          y: dy,
+          vx: -env.flowStrength * 14 + (Math.random() - 0.5) * 10,
+          vy: -(24 + Math.random() * 20),
+          radius: 1.0 + Math.random() * 1.2,
+          alpha: 0.72
+        });
+      }
+      for (let i = state.co2Bubbles.length - 1; i >= 0; i--) {
+        const b = state.co2Bubbles[i];
+        b.x += (b.vx + Math.sin(state.time * 5 + i) * 5) * dt;
+        b.y += b.vy * dt;
+        if (b.y <= r.waterY + 2 || b.x < r.x || b.x > r.x + r.w) {
+          state.co2Bubbles.splice(i, 1);
+        }
+      }
+
+      // Pearling: Muncul gelembung oksigen dari tanaman jika CO2 + Lampu Siang ON
+      if (eq.co2 && eq.led === 'day' && Math.random() < dt * 10) {
+        const plants = state.items.filter(it => it.config.canPearl);
+        if (plants.length > 0) {
+          const p = plants[Math.floor(Math.random() * plants.length)];
+          const sc = itemToScreen(p);
+          state.pearlBubbles.push({
+            x: sc.x + (Math.random() - 0.5) * sc.w * 0.55,
+            y: sc.y - Math.random() * sc.h * 0.75,
+            vy: -(16 + Math.random() * 14),
+            radius: 1.1 + Math.random() * 1.1
+          });
+        }
+      }
+      for (let i = state.pearlBubbles.length - 1; i >= 0; i--) {
+        const pb = state.pearlBubbles[i];
+        pb.x += (env.flowStrength * 7 + Math.sin(state.time * 4 + i) * 4) * dt;
+        pb.y += pb.vy * dt;
+        if (pb.y <= r.waterY + 2) state.pearlBubbles.splice(i, 1);
+      }
+
+      // 6. Gelembung Besar Aerator (Bisa diklik untuk dipecahkan!)
+      if (eq.aerator && Math.random() < dt * 7.5) {
+        const ax = r.x + r.w * 0.10;
+        const ay = getSubstrateFrontY(r, 0.10) - 5;
+        state.aeratorBubbles.push({
+          x: ax + (Math.random() - 0.5) * 10,
+          y: ay,
+          vy: -(42 + Math.random() * 24),
+          radius: 4.5 + Math.random() * 4.5,
+          seed: Math.random() * 100
+        });
+      }
+      for (let i = state.aeratorBubbles.length - 1; i >= 0; i--) {
+        const ab = state.aeratorBubbles[i];
+        ab.x += (env.flowStrength * 10 + Math.sin(state.time * 4 + ab.seed) * 12) * dt;
+        ab.y += ab.vy * dt;
+        if (ab.y <= r.waterY + 3) state.aeratorBubbles.splice(i, 1);
+      }
+
+      // Efek riak pop gelembung
+      for (let i = state.popRipples.length - 1; i >= 0; i--) {
+        const pr = state.popRipples[i];
+        pr.radius += dt * 36;
+        pr.alpha -= dt * 3.0;
+        if (pr.alpha <= 0) state.popRipples.splice(i, 1);
+      }
+
+      // 7. Update Pelet Pakan (Mendukung Pelet Mengapung & Pelet Tenggelam)
+      for (let i = state.pellets.length - 1; i >= 0; i--) {
+        const p = state.pellets[i];
+        if (p.floating) {
+          p.x += (env.flowStrength * 14 + Math.sin(state.time * 2.5 + p.seed) * 5) * dt;
+          p.y = r.waterY + 3 + Math.sin(state.time * 3 + p.seed) * 1.2;
+          p.x = Math.max(r.x + 10, Math.min(r.x + r.w - 10, p.x));
+          p.life -= dt;
+          if (p.life <= 0) state.pellets.splice(i, 1);
+        } else {
+          const floorY = getSubstrateFrontY(r, Math.max(0, Math.min(1, (p.x - r.x) / r.w))) - 2;
+          if (p.y < floorY) {
+            p.x += (env.flowStrength * 9 + Math.sin(state.time * 3 + p.seed) * 5) * dt;
+            p.y += p.vy * dt;
+            p.x = Math.max(r.x + 8, Math.min(r.x + r.w - 8, p.x));
+          } else {
+            p.y = floorY;
+            p.life -= dt;
+            if (p.life <= 0) state.pellets.splice(i, 1);
+          }
+        }
+      }
+
+      // 8. Simulasi Kuras Air (Water Change 30%), Pertumbuhan Lumut Kaca, Riak Air & Fauna
+      updateCareAndWaterChange(dt);
+      updateFauna(dt);
+    }
+
+    function updateCareAndWaterChange(dt) {
+      const r = state.tankRect;
+      const wc = state.waterChange;
+      const led = DATA.ledModes[state.equipment.led];
+
+      // Animasi Kuras Air 30% (Turun sebentar -> Isi kembali berkilau)
+      if (wc.active) {
+        if (wc.phase === 'draining') {
+          wc.progress += dt * 0.55;
+          wc.levelOffset = Math.min(0.28, wc.progress * 0.28);
+          if (wc.progress >= 1) {
+            wc.phase = 'refilling';
+            wc.progress = 0;
+            showToast('Mengisi ulang dengan air segar...');
+          }
+        } else if (wc.phase === 'refilling') {
+          wc.progress += dt * 0.48;
+          wc.levelOffset = Math.max(0, (1 - wc.progress) * 0.28);
+          // Gelembung mikro segar saat pengisian air
+          if (Math.random() < dt * 35) {
+            state.co2Bubbles.push({
+              x: r.x + r.w * (0.15 + Math.random() * 0.70),
+              y: r.waterY + Math.random() * 24,
+              vx: (Math.random() - 0.5) * 18,
+              vy: -(18 + Math.random() * 14),
+              radius: 1.4 + Math.random() * 1.6,
+              alpha: 0.75
+            });
+          }
+          state.environment.clarity = Math.min(100, state.environment.clarity + dt * 15);
+          state.environment.temperature += (25.5 - state.environment.temperature) * dt * 0.6;
+          if (wc.progress >= 1) {
+            wc.active = false;
+            wc.phase = 'idle';
+            wc.levelOffset = 0;
+            showToast('Water Change 30% selesai! Air kembali segar ✨');
+          }
+        }
+        r.waterY = r.baseWaterY + wc.levelOffset * r.h;
+      }
+
+      // Pertumbuhan Lumut Kaca Tipis (lebih cepat saat lampu terang)
+      const algaeGrowthRate = led.intensity > 0.6 ? 0.0042 : led.intensity > 0.2 ? 0.0016 : 0.0003;
+      const cleanerCount = state.fauna.filter(f => f.config.cleansAlgae).length;
+      state.algaePatches.forEach(patch => {
+        patch.alpha = Math.min(0.42, patch.alpha + algaeGrowthRate * dt);
+        if (cleanerCount > 0) {
+          patch.alpha = Math.max(0, patch.alpha - cleanerCount * 0.0018 * dt);
+        }
+      });
+
+      // Riak gelombang Mode Main Air
+      for (let i = state.waterRipples.length - 1; i >= 0; i--) {
+        const rp = state.waterRipples[i];
+        rp.radius += dt * 62;
+        rp.alpha -= dt * 1.1;
+        if (rp.alpha <= 0) state.waterRipples.splice(i, 1);
+      }
+
+      // Animasi angkat Jaring Ikan
+      for (let i = state.scoopedEffects.length - 1; i >= 0; i--) {
+        const ef = state.scoopedEffects[i];
+        ef.y += ef.vy * dt;
+        ef.alpha -= dt * 1.35;
+        if (ef.alpha <= 0) state.scoopedEffects.splice(i, 1);
+      }
+
+      if (state.curiosityTarget) {
+        state.curiosityTarget.life -= dt;
+        if (state.curiosityTarget.life <= 0) state.curiosityTarget = null;
+      }
+    }
+
+    function updateFauna(dt) {
+      const r = state.tankRect;
+      const shelterHoles = getShelterHoles();
+
+      state.fauna.forEach(f => {
+        const cfg = f.config;
+        const minX = r.x + 16;
+        const maxX = r.x + r.w - 16;
+        const minY = Math.max(r.waterY + 12, r.y + cfg.zone[0] * r.h);
+        const maxY = Math.min(r.y + cfg.zone[1] * r.h, getSubstrateFrontY(r, Math.max(0, Math.min(1, (f.x - r.x) / r.w))) - 4);
+
+        // --- INTEGRASI RUMAH UDANG (SHELTER) UNTUK UDANG & KUHLI LOACH ---
+        if (cfg.usesShelter && shelterHoles.length > 0) {
+          f.shelterTimer -= dt;
+          if (f.shelterState === 'roaming' && f.shelterTimer <= 0 && Math.random() < 0.45) {
+            f.shelterHole = shelterHoles[Math.floor(Math.random() * shelterHoles.length)];
+            f.shelterState = 'entering';
+            f.shelterTimer = 4;
+          } else if (f.shelterState === 'entering' && f.shelterHole) {
+            const dx = f.shelterHole.x - f.x;
+            const dy = f.shelterHole.y - f.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 10) {
+              f.shelterState = 'hiding';
+              f.shelterTimer = 3.5 + Math.random() * 4.5;
+            } else {
+              f.vx = (dx / dist) * cfg.speed;
+              f.vy = (dy / dist) * cfg.speed;
+              f.x += f.vx * dt;
+              f.y += f.vy * dt;
+              f.opacity = Math.max(0.2, dist / 28);
+              f.facing = f.vx >= 0 ? 1 : -1;
+              f.swimPhase += dt * 10;
+              return;
+            }
+          } else if (f.shelterState === 'hiding') {
+            f.opacity = Math.max(0, f.opacity - dt * 3);
+            if (f.shelterTimer <= 0) {
+              f.shelterState = 'exiting';
+              f.shelterTimer = 1.6;
+              f.vx = (Math.random() > 0.5 ? 1 : -1) * cfg.speed * 0.9;
+              f.vy = -12;
+            }
+            return;
+          } else if (f.shelterState === 'exiting') {
+            f.opacity = Math.min(1, f.opacity + dt * 2.2);
+            f.x += f.vx * dt;
+            f.y += f.vy * dt;
+            f.facing = f.vx >= 0 ? 1 : -1;
+            if (f.shelterTimer <= 0) {
+              f.shelterState = 'roaming';
+              f.shelterTimer = 8 + Math.random() * 12;
+              f.shelterHole = null;
+              f.opacity = 1;
+            }
+            return;
+          }
+        } else {
+          f.opacity = 1;
+        }
+
+        // --- KEONG TANDUK & OTOCINCLUS PEMBERSIH LUMUT KACA ---
+        let desiredX = f.targetX;
+        let desiredY = f.targetY;
+        let speedMult = 1.0;
+
+        if (cfg.cleansAlgae) {
+          const dirty = state.algaePatches.find(p => p.alpha > 0.08);
+          if (dirty) {
+            desiredX = r.x + dirty.nx * r.w;
+            desiredY = Math.max(r.waterY + 14, r.y + dirty.ny * r.h);
+            if (Math.hypot(desiredX - f.x, desiredY - f.y) < 18) {
+              dirty.alpha = Math.max(0, dirty.alpha - dt * 0.035);
+            }
+          }
+        }
+
+        // --- PENGEJARAN PELET PAKAN (APUNG vs TENGGELAM) ---
+        let nearestPellet = null;
+        let bestPelletDist = 220;
+        for (let i = 0; i < state.pellets.length; i++) {
+          const p = state.pellets[i];
+          const matchesDiet = (cfg.eats === 'floating' && p.floating) || (cfg.eats === 'sinking' && !p.floating);
+          if (!matchesDiet) continue;
+          const d = Math.hypot(p.x - f.x, p.y - f.y);
+          if (d < bestPelletDist) {
+            bestPelletDist = d;
+            nearestPellet = { pellet: p, idx: i };
+          }
+        }
+
+        if (nearestPellet) {
+          desiredX = nearestPellet.pellet.x;
+          desiredY = nearestPellet.pellet.y;
+          speedMult = 1.55;
+          if (bestPelletDist < 10) {
+            state.pellets.splice(nearestPellet.idx, 1);
+          }
+        } else if (state.curiosityTarget && cfg.renderType !== 'snail') {
+          // Mode Main Air: ikan mendekat penasaran
+          const cd = Math.hypot(state.curiosityTarget.x - f.x, state.curiosityTarget.y - f.y);
+          if (cd < 190 && cd > 26) {
+            desiredX = state.curiosityTarget.x;
+            desiredY = Math.max(minY, Math.min(maxY, state.curiosityTarget.y));
+            speedMult = 1.25;
+          }
+        } else {
+          // Perilaku Schooling (Gerombolan Ikan Tengah & Corydoras)
+          f.aiTimer -= dt;
+          if (f.aiTimer <= 0 || Math.hypot(f.targetX - f.x, f.targetY - f.y) < 20) {
+            f.aiTimer = 1.8 + Math.random() * 3.5;
+            f.targetX = minX + Math.random() * (maxX - minX);
+            f.targetY = minY + Math.random() * Math.max(8, maxY - minY);
+          }
+          if (cfg.schooling) {
+            let avgX = 0, avgY = 0, count = 0;
+            state.fauna.forEach(other => {
+              if (other !== f && other.config.id === cfg.id) {
+                const dist = Math.hypot(other.x - f.x, other.y - f.y);
+                if (dist < 110) {
+                  avgX += other.x;
+                  avgY += other.y;
+                  count++;
+                }
+              }
+            });
+            if (count > 0) {
+              desiredX = desiredX * 0.55 + (avgX / count) * 0.45;
+              desiredY = desiredY * 0.55 + (avgY / count) * 0.45;
+            }
+          }
+        }
+
+        // Steering halus + efek melengkung saat berbelok
+        const dx = desiredX - f.x;
+        const dy = desiredY - f.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const targetVx = (dx / dist) * cfg.speed * speedMult;
+        const targetVy = (dy / dist) * cfg.speed * speedMult * (cfg.renderType === 'shrimp' ? 0.55 : 0.75);
+
+        const prevVx = f.vx;
+        const turnRate = cfg.renderType === 'snail' ? 1.5 : 3.2;
+        f.vx += (targetVx - f.vx) * Math.min(1, dt * turnRate);
+        f.vy += (targetVy - f.vy) * Math.min(1, dt * turnRate);
+
+        const speedNow = Math.hypot(f.vx, f.vy);
+        f.turnCurve = Math.max(-1, Math.min(1, (f.vx - prevVx) * 0.08));
+        f.swimPhase += dt * (4 + speedNow * 0.19);
+
+        f.x = Math.max(minX, Math.min(maxX, f.x + f.vx * dt));
+        f.y = Math.max(r.waterY + 8, Math.min(maxY, f.y + f.vy * dt));
+        if (Math.abs(f.vx) > 2.5) f.facing = f.vx >= 0 ? 1 : -1;
+      });
+    }
+
+    // =========================================================================
+    // === RENDERER (2.5D BACKSCREEN, CAUSTICS, SUBSTRAT & PARAMETRIK) ===
+    // =========================================================================
+    function drawLedBackscreen(r) {
+      const mode = state.equipment.led;
+      const on = state.equipment.backscreen && mode !== 'off';
+      if (!on) {
+        const darkGrad = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+        darkGrad.addColorStop(0, '#0b141e');
+        darkGrad.addColorStop(1, '#060a10');
+        ctx.fillStyle = darkGrad;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        return;
+      }
+
+      // Palet LED Backscreen profesional bersih tanpa siluet bukit
+      const palettes = {
+        day:   ['#e6f8ff', '#a8ddf2', '#498db0'],
+        dusk:  ['#ffdfbd', '#eb9c6c', '#54354c'],
+        night: ['#4d88cf', '#1f4478', '#091529']
+      };
+      const pal = palettes[mode] || palettes.day;
+      const cx = r.x + r.w * 0.5;
+      const cy = r.y + r.h * 0.36;
+      const rad = Math.max(r.w, r.h) * 0.78;
+      const bg = ctx.createRadialGradient(cx, cy, r.w * 0.04, cx, cy, rad);
+      bg.addColorStop(0, pal[0]);
+      bg.addColorStop(0.55, pal[1]);
+      bg.addColorStop(1, pal[2]);
+      ctx.fillStyle = bg;
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+    }
+
+    function drawGodRays(r, theme, led) {
+      if (led.intensity <= 0) return;
+      ctx.save();
+      const rayCount = 6;
+      for (let i = 0; i < rayCount; i++) {
+        const baseX = r.x + r.w * (0.14 + (i / (rayCount - 1)) * 0.72);
+        const shift = Math.sin(state.time * 0.7 + i * 1.4) * 18;
+        const spread = 24 + (i % 3) * 16;
+        const grad = ctx.createLinearGradient(baseX, r.waterY, baseX + shift, r.substrateY);
+        grad.addColorStop(0, led.rayColor);
+        grad.addColorStop(0.55, theme.godRayColor);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(baseX - spread * 0.35, r.waterY);
+        ctx.lineTo(baseX + spread * 0.35, r.waterY);
+        ctx.lineTo(baseX + spread * 1.45 + shift, r.substrateY);
+        ctx.lineTo(baseX - spread * 0.95 + shift, r.substrateY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawSubstrate25D(r) {
+      const sub = DATA.substrates[state.tank.substrate];
+      const steps = 36;
+
+      // 1. Bidang Permukaan Atas Substrat (Top Plane 2.5D)
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const nx = i / steps;
+        const px = r.x + nx * r.w;
+        const py = getSubstrateBackY(r, nx);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = steps; i >= 0; i--) {
+        const nx = i / steps;
+        const px = r.x + nx * r.w;
+        const py = getSubstrateFrontY(r, nx);
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      const topGrad = ctx.createLinearGradient(0, r.y + r.h * 0.75, 0, r.y + r.h * 0.88);
+      topGrad.addColorStop(0, sub.baseColor);
+      topGrad.addColorStop(1, sub.topColor);
+      ctx.fillStyle = topGrad;
+      ctx.fill();
+
+      // 2. Penampang Kaca Depan Substrat (Front Cross-Section)
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const nx = i / steps;
+        const px = r.x + nx * r.w;
+        const py = getSubstrateFrontY(r, nx);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.lineTo(r.x + r.w, r.y + r.h);
+      ctx.lineTo(r.x, r.y + r.h);
+      ctx.closePath();
+      const frontGrad = ctx.createLinearGradient(0, r.y + r.h * 0.84, 0, r.y + r.h);
+      frontGrad.addColorStop(0, sub.baseColor);
+      frontGrad.addColorStop(1, '#0b0d10');
+      ctx.fillStyle = frontGrad;
+      ctx.fill();
+
+      // 3. Tekstur Butiran Soil / Pasir Berlapis
+      const grainCount = Math.min(260, Math.floor(r.w * 0.45));
+      for (let i = 0; i < grainCount; i++) {
+        const nx = seededRand(i * 1.7 + 11);
+        const gx = r.x + nx * r.w;
+        const topY = getSubstrateBackY(r, nx);
+        const gy = topY + seededRand(i * 3.1 + 7) * (r.y + r.h - topY - 2);
+        const col = sub.grainColors[i % sub.grainColors.length];
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(gx, gy, sub.grainSize * (0.65 + seededRand(i * 2.3) * 0.6), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Bayangan tipis tepi kaca bawah
+      const glassSh = ctx.createLinearGradient(0, r.y + r.h - 14, 0, r.y + r.h);
+      glassSh.addColorStop(0, 'rgba(0,0,0,0)');
+      glassSh.addColorStop(1, 'rgba(0,0,0,0.45)');
+      ctx.fillStyle = glassSh;
+      ctx.fillRect(r.x, r.y + r.h - 14, r.w, 14);
+      ctx.restore();
+    }
+
+    function drawCaustics(r, led) {
+      if (led.intensity <= 0.1) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const count = 14;
+      for (let i = 0; i < count; i++) {
+        const nx = ((i / count) + Math.sin(state.time * 0.65 + i * 1.3) * 0.045 + 1) % 1;
+        const cx = r.x + nx * r.w;
+        const cy = (getSubstrateBackY(r, nx) + getSubstrateFrontY(r, nx)) * 0.5;
+        const rw = 16 + Math.sin(state.time * 1.4 + i * 2.1) * 8;
+        const rh = 3.5 + Math.cos(state.time * 1.2 + i) * 1.5;
+        const alpha = (0.14 + Math.sin(state.time * 1.8 + i) * 0.06) * led.intensity;
+        ctx.fillStyle = `rgba(215, 250, 255, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, Math.max(4, rw), Math.max(1.5, rh), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawEquipment(r) {
+      const eq = state.equipment;
+      const isHob = state.tank.length < 50;
+
+      // 1. Filter Air: HOB Filter (<50cm) atau Lily Pipe (>=50cm)
+      ctx.save();
+      if (isHob) {
+        // HOB Filter menggantung di sisi kiri atas
+        const fx = r.x + 12;
+        const fy = r.y - 8;
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(fx, fy, 42, 26, 5);
+        ctx.fill();
+        ctx.stroke();
+        // Pipa hisap
+        ctx.fillStyle = 'rgba(51, 65, 85, 0.85)';
+        ctx.fillRect(fx + 8, r.y + 16, 7, r.h * 0.55);
+        // Aliran air terjun kecil jika ON
+        if (eq.filter) {
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(fx + 22, fy + 22);
+          ctx.quadraticCurveTo(fx + 38, r.waterY - 2, fx + 44, r.waterY + 12);
+          ctx.lineTo(fx + 34, r.waterY + 12);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else {
+        // Lily Pipe Kaca Elegan di kiri atas
+        const lx = r.x + 16;
+        ctx.strokeStyle = 'rgba(226, 244, 255, 0.65)';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(lx, r.y - 6);
+        ctx.lineTo(lx, r.waterY + 20);
+        ctx.quadraticCurveTo(lx, r.waterY + 34, lx + 18, r.waterY + 34);
+        ctx.stroke();
+        // Corong Lily Pipe
+        ctx.fillStyle = 'rgba(226, 244, 255, 0.25)';
+        ctx.strokeStyle = 'rgba(226, 244, 255, 0.75)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(lx + 24, r.waterY + 34, 8, 12, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Garis arus air halus saat ON
+        if (eq.filter) {
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.32)';
+          ctx.lineWidth = 1.5;
+          for (let a = 0; a < 3; a++) {
+            const prog = (state.time * 1.4 + a * 0.33) % 1;
+            const sx = lx + 34 + prog * 55;
+            const sy = r.waterY + 26 + a * 8 + Math.sin(state.time * 4 + a) * 2;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + 18, sy);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+
+      // 2. CO2 Diffuser Kaca (Kanan Bawah)
+      ctx.save();
+      const dx = r.x + r.w * 0.90;
+      const dy = getSubstrateFrontY(r, 0.90) - 22;
+      ctx.strokeStyle = 'rgba(226, 244, 255, 0.58)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(r.x + r.w - 8, r.y - 4);
+      ctx.lineTo(r.x + r.w - 8, dy + 12);
+      ctx.quadraticCurveTo(r.x + r.w - 8, dy + 22, dx, dy + 20);
+      ctx.lineTo(dx, dy + 4);
+      ctx.stroke();
+      // Cawan keramik diffuser
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(dx - 8, dy - 4, 16, 10, 3);
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Air Stone Aerator (Tertanam Rapi di Permukaan Substrat Kiri Bawah)
+      ctx.save();
+      const ax = r.x + r.w * 0.10;
+      const ay = getSubstrateFrontY(r, 0.10) - 2;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(ax, ay + 3, 12, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = eq.aerator ? '#38bdf8' : '#64748b';
+      ctx.beginPath();
+      ctx.roundRect(ax - 10, ay - 3, 20, 6, 3);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillRect(ax - 7, ay - 2, 14, 1.5);
+      ctx.restore();
+
+      // 4. Kipas Pendingin / Chiller (Kanan Atas)
+      if (eq.chiller) {
+        ctx.save();
+        const fx = r.x + r.w - 46;
+        const fy = r.y - 18;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(fx, fy, 32, 18, 5);
+        ctx.fill();
+        ctx.stroke();
+        // Baling-baling berputar
+        ctx.translate(fx + 16, fy + 9);
+        ctx.rotate(state.environment.fanAngle);
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-6, 0); ctx.lineTo(6, 0);
+        ctx.moveTo(0, -6); ctx.lineTo(0, 6);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 5. Lampu LED Bar di Atas Tangki
+      ctx.save();
+      const barW = r.w * 0.72;
+      const barX = r.x + (r.w - barW) * 0.5;
+      const barY = r.y - 26;
+      const led = DATA.ledModes[eq.led];
+      // Kaki penyangga akrilik
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(barX + 10, barY + 8); ctx.lineTo(barX + 10, r.y);
+      ctx.moveTo(barX + barW - 10, barY + 8); ctx.lineTo(barX + barW - 10, r.y);
+      ctx.stroke();
+      // Bodi lampu
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, 10, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Strip cahaya LED
+      if (led.intensity > 0) {
+        ctx.fillStyle = eq.led === 'dusk' ? '#fdba74' : eq.led === 'night' ? '#60a5fa' : '#f8fafc';
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 12 * led.intensity;
+        ctx.fillRect(barX + 10, barY + 7, barW - 20, 3);
+      }
+      ctx.restore();
+    }
+
+    // Helper menggambar cabang kayu meruncing organik (kurva Bezier)
+    function drawTaperedBranch(p0, p1, p2, wStart, wEnd, fillStyle, steps = 12) {
+      const leftPts = [];
+      const rightPts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const inv = 1 - t;
+        const x = inv * inv * p0.x + 2 * inv * t * p1.x + t * t * p2.x;
+        const y = inv * inv * p0.y + 2 * inv * t * p1.y + t * t * p2.y;
+        const dx = 2 * inv * (p1.x - p0.x) + 2 * t * (p2.x - p1.x);
+        const dy = 2 * inv * (p1.y - p0.y) + 2 * t * (p2.y - p1.y);
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const halfW = (wStart * (1 - t) + wEnd * t) * 0.5;
+        leftPts.push([x + nx * halfW, y + ny * halfW]);
+        rightPts.push([x - nx * halfW, y - ny * halfW]);
+      }
+      ctx.fillStyle = fillStyle;
+      ctx.beginPath();
+      leftPts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1]));
+      for (let i = rightPts.length - 1; i >= 0; i--) {
+        ctx.lineTo(rightPts[i][0], rightPts[i][1]);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // =========================================================================
+    // === RENDERER PARAMETRIK TUNGGAL (HARDSCAPE, SHELTER & TANAMAN 2.5D) ===
+    // =========================================================================
+    function drawParametricItem(item, led) {
+      const { x, y, w, h } = itemToScreen(item);
+      const cfg = item.config;
+      const st = cfg.style || {};
+      const isSelected = state.selectedItemId === item.uid;
+      const sway = Math.sin(state.time * 2.2 + item.seed) * 10 * cfg.swayFactor * state.environment.flowStrength
+                 + (state.environment.flowStrength * 8 * cfg.swayFactor);
+
+      const depthFactor = cfg.isFloating ? 1.0 : Math.max(0, Math.min(1, (item.ny - 0.72) / 0.28));
+      const depthScale = 0.87 + 0.13 * depthFactor;
+      const dw = w * depthScale;
+      const dh = h * depthScale;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Bayangan kontak di dasar (kecuali tanaman apung)
+      if (!cfg.isFloating) {
+        const shGrad = ctx.createRadialGradient(0, 2, dw * 0.05, 0, 2, dw * 0.54);
+        shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.44)');
+        shGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.16)');
+        shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = shGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, dw * 0.54, Math.max(5, dh * 0.10), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 1. BATU (SEIRYU / DRAGON STONE / LAVA MERAH / GUA BATU)
+      if (cfg.renderType === 'rock') {
+        const variant = st.variant || 'seiryu';
+        const s1 = seededRand(item.seed + 1);
+        const s2 = seededRand(item.seed + 2);
+        const s3 = seededRand(item.seed + 3);
+        const s4 = seededRand(item.seed + 4);
+
+        const palettes = {
+          seiryu: [['#8697a6', '#566470'], ['#5c6b78', '#333d47'], ['#6b7b8a', '#39434d'], ['#4e5b68', '#2a323b'], ['#3c4652', '#1d242b']],
+          dragon: [['#b39469', '#7a5f3d'], ['#91734d', '#544028'], ['#a3845a', '#614a2f'], ['#755b3b', '#3d2e1c'], ['#5e472d', '#2b2013']],
+          lava:   [['#7d3932', '#4a1d19'], ['#5e2621', '#2e110e'], ['#6e312a', '#381613'], ['#4f201b', '#260d0b'], ['#3b1714', '#1a0908']],
+          cave:   [['#76808a', '#485059'], ['#555e66', '#2d3338'], ['#646e78', '#363c42'], ['#464e57', '#252a30'], ['#373d45', '#1b1f24']]
+        };
+        const pal = palettes[variant] || palettes.seiryu;
+
+        const P = {
+          bl:   [-dw * 0.48, 2],
+          l1:   [-dw * 0.44, -dh * (0.36 + s1 * 0.12)],
+          l2:   [-dw * 0.26, -dh * (0.70 + s2 * 0.12)],
+          peak: [-dw * (0.04 - s3 * 0.10), -dh * (0.94 + s1 * 0.10)],
+          r1:   [dw * 0.24, -dh * (0.72 + s4 * 0.12)],
+          r2:   [dw * 0.43, -dh * (0.36 + s2 * 0.12)],
+          br:   [dw * 0.48, 2],
+          midL: [-dw * 0.16, -dh * 0.42],
+          midC: [dw * 0.04, -dh * 0.54],
+          midR: [dw * 0.24, -dh * 0.28],
+          botC: [-dw * 0.04, 2]
+        };
+
+        const drawFacet = (pts, pair) => {
+          ctx.beginPath();
+          pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1]));
+          ctx.closePath();
+          const fg = ctx.createLinearGradient(0, -dh, 0, 4);
+          fg.addColorStop(0, pair[0]);
+          fg.addColorStop(1, pair[1]);
+          ctx.fillStyle = fg;
+          ctx.fill();
+        };
+
+        drawFacet([P.l2, P.peak, P.midC, P.midL], pal[0]);
+        drawFacet([P.peak, P.r1, P.midR, P.midC], pal[1]);
+        drawFacet([P.bl, P.l1, P.l2, P.midL, P.botC], pal[2]);
+        drawFacet([P.midL, P.midC, P.midR, P.botC], pal[3]);
+        drawFacet([P.r1, P.r2, P.br, P.botC, P.midR], pal[4]);
+
+        // Retakan gelap
+        ctx.strokeStyle = 'rgba(14, 16, 20, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(P.peak[0], P.peak[1] + 2);
+        ctx.lineTo(P.midC[0], P.midC[1]);
+        ctx.lineTo(P.midL[0], P.midL[1]);
+        ctx.moveTo(P.midC[0], P.midC[1]);
+        ctx.lineTo(P.midR[0], P.midR[1]);
+        ctx.stroke();
+
+        // Tekstur spesifik varian batu
+        if (variant === 'seiryu') {
+          ctx.strokeStyle = 'rgba(226, 236, 245, 0.50)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(P.l2[0] + 4, P.l2[1] + 6);
+          ctx.lineTo(P.midL[0] + 5, P.midL[1] + 3);
+          ctx.lineTo(P.midR[0] - 8, P.midR[1] + 10);
+          ctx.stroke();
+        } else if (variant === 'dragon') {
+          ctx.fillStyle = 'rgba(35, 22, 10, 0.62)';
+          for (let hIdx = 0; hIdx < 11; hIdx++) {
+            const hx = (seededRand(item.seed + hIdx * 5.1) - 0.5) * dw * 0.62;
+            const hy = -dh * (0.18 + seededRand(item.seed + hIdx * 8.3) * 0.58);
+            const rx = 2.5 + seededRand(item.seed + hIdx * 3.7) * 4.5;
+            ctx.beginPath();
+            ctx.ellipse(hx, hy, rx, rx * 0.42, -0.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (variant === 'lava') {
+          ctx.fillStyle = 'rgba(22, 6, 6, 0.58)';
+          for (let pIdx = 0; pIdx < 20; pIdx++) {
+            const px = (seededRand(item.seed + pIdx * 4.3) - 0.5) * dw * 0.68;
+            const py = -dh * (0.12 + seededRand(item.seed + pIdx * 6.7) * 0.66);
+            ctx.beginPath();
+            ctx.arc(px, py, 1.2 + seededRand(pIdx) * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (variant === 'cave') {
+          const caveW = dw * 0.26;
+          const caveH = dh * 0.42;
+          const cg = ctx.createRadialGradient(0, -caveH * 0.4, 2, 0, -caveH * 0.3, caveW * 1.2);
+          cg.addColorStop(0, '#040608');
+          cg.addColorStop(1, '#181e24');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.moveTo(-caveW, 2);
+          ctx.quadraticCurveTo(-caveW * 0.9, -caveH, 0, -caveH);
+          ctx.quadraticCurveTo(caveW * 0.9, -caveH, caveW, 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(180, 195, 210, 0.25)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        // Rim light LED
+        if (led.intensity > 0) {
+          ctx.strokeStyle = `rgba(235, 248, 255, ${(0.58 * led.intensity).toFixed(3)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(P.l1[0] + 2, P.l1[1]);
+          ctx.lineTo(P.l2[0], P.l2[1]);
+          ctx.lineTo(P.peak[0], P.peak[1]);
+          ctx.lineTo(P.r1[0], P.r1[1]);
+          ctx.stroke();
+        }
+      }
+
+      // 2. KAYU RASAMALA (CABANG MEMANCAR DARI SATU BONGGOL PANGKAL)
+      else if (cfg.renderType === 'wood') {
+        const dir = seededRand(item.seed) > 0.5 ? 1 : -1;
+        const baseX = -dw * 0.26 * dir;
+        const baseY = 2;
+
+        const woodGrad = ctx.createLinearGradient(baseX, baseY, dw * 0.45 * dir, -dh);
+        woodGrad.addColorStop(0, '#301d11');
+        woodGrad.addColorStop(0.45, '#5c3b24');
+        woodGrad.addColorStop(0.85, '#825738');
+        woodGrad.addColorStop(1, '#a1724e');
+
+        const darkWoodGrad = ctx.createLinearGradient(baseX, baseY, 0, -dh);
+        darkWoodGrad.addColorStop(0, '#24140b');
+        darkWoodGrad.addColorStop(1, '#52341f');
+
+        drawTaperedBranch({ x: baseX, y: -dh * 0.06 }, { x: baseX - dw * 0.14 * dir, y: -dh * 0.02 }, { x: baseX - dw * 0.22 * dir, y: 3 }, dw * 0.11, 2.2, darkWoodGrad, 10);
+        drawTaperedBranch({ x: baseX + dw * 0.04 * dir, y: -dh * 0.05 }, { x: baseX + dw * 0.16 * dir, y: -dh * 0.01 }, { x: baseX + dw * 0.24 * dir, y: 3 }, dw * 0.09, 2.0, darkWoodGrad, 10);
+
+        const hub = { x: baseX + dw * 0.14 * dir, y: -dh * 0.24 };
+        drawTaperedBranch({ x: baseX, y: baseY }, { x: baseX + dw * 0.04 * dir, y: -dh * 0.14 }, hub, dw * 0.20, dw * 0.13, woodGrad, 12);
+
+        drawTaperedBranch(hub, { x: hub.x - dw * 0.10 * dir, y: -dh * 0.62 }, { x: hub.x - dw * 0.04 * dir, y: -dh * 0.96 }, dw * 0.085, 1.4, darkWoodGrad, 14);
+        drawTaperedBranch(hub, { x: hub.x + dw * 0.14 * dir, y: -dh * 0.60 }, { x: hub.x + dw * 0.34 * dir, y: -dh * 0.94 }, dw * 0.11, 1.8, woodGrad, 16);
+        drawTaperedBranch(hub, { x: hub.x + dw * 0.28 * dir, y: -dh * 0.44 }, { x: hub.x + dw * 0.56 * dir, y: -dh * 0.66 }, dw * 0.09, 1.5, woodGrad, 14);
+        drawTaperedBranch(hub, { x: hub.x + dw * 0.26 * dir, y: -dh * 0.26 }, { x: hub.x + dw * 0.52 * dir, y: -dh * 0.34 }, dw * 0.065, 1.2, darkWoodGrad, 12);
+
+        drawTaperedBranch(
+          { x: hub.x + dw * 0.16 * dir, y: -dh * 0.58 },
+          { x: hub.x + dw * 0.14 * dir, y: -dh * 0.78 },
+          { x: hub.x + dw * 0.22 * dir, y: -dh * 0.98 },
+          dw * 0.042, 1.0, woodGrad, 10
+        );
+
+        for (let m = 0; m < 8; m++) {
+          const mx = baseX + (seededRand(item.seed + m * 6.3) - 0.2) * dw * 0.24 * dir;
+          const my = -dh * (0.04 + seededRand(item.seed + m * 3.1) * 0.20);
+          const mr = 3 + seededRand(item.seed + m * 2.1) * 3;
+          ctx.fillStyle = m % 2 === 0 ? 'rgba(42, 118, 56, 0.85)' : 'rgba(92, 178, 84, 0.75)';
+          ctx.beginPath();
+          ctx.ellipse(mx, my, mr * 1.25, mr * 0.7, seededRand(m) * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 3. DAUN KETAPANG KERING
+      else if (cfg.renderType === 'leaf_litter') {
+        const angle = (seededRand(item.seed) - 0.5) * 0.35;
+        ctx.rotate(angle);
+        const lg = ctx.createLinearGradient(-dw * 0.5, 0, dw * 0.5, -dh);
+        lg.addColorStop(0, '#5c3317');
+        lg.addColorStop(0.5, '#8c4f24');
+        lg.addColorStop(1, '#6b3814');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(-dw * 0.48, -dh * 0.1);
+        ctx.quadraticCurveTo(-dw * 0.1, -dh * 1.15, dw * 0.48, -dh * 0.35);
+        ctx.quadraticCurveTo(dw * 0.1, dh * 0.45, -dw * 0.48, -dh * 0.1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(42, 20, 8, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-dw * 0.46, -dh * 0.1);
+        ctx.quadraticCurveTo(0, -dh * 0.35, dw * 0.45, -dh * 0.34);
+        ctx.stroke();
+      }
+
+      // 4. RUMAH UDANG / SHELTER (CHOLLA WOOD & CERAMIC SHRIMP CAVE)
+      else if (cfg.renderType === 'shelter') {
+        if (st.variant === 'cholla') {
+          const cg = ctx.createLinearGradient(0, -dh, 0, 2);
+          cg.addColorStop(0, '#c2a67d');
+          cg.addColorStop(0.55, '#8c6f48');
+          cg.addColorStop(1, '#4f3c24');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.roundRect(-dw * 0.48, -dh * 0.85, dw * 0.96, dh * 0.78, dh * 0.38);
+          ctx.fill();
+          // Lubang-lubang khas kayu Cholla
+          ctx.fillStyle = '#1b140c';
+          (st.holes || []).forEach(hl => {
+            ctx.beginPath();
+            ctx.ellipse(hl.rx * dw, hl.ry * dh, dw * 0.08, dh * 0.18, 0.25, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else {
+          // Ceramic Shrimp Cave (Tumpukan 3 pipa keramik terakota)
+          const pipes = [
+            { x: -dw * 0.22, y: -dh * 0.26 },
+            { x: dw * 0.22, y: -dh * 0.26 },
+            { x: 0, y: -dh * 0.68 }
+          ];
+          const pr = dw * 0.22;
+          pipes.forEach(p => {
+            ctx.fillStyle = '#9a5838';
+            ctx.strokeStyle = '#63341d';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, pr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Lubang dalam pipa
+            ctx.fillStyle = '#120b08';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, pr * 0.62, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+      }
+
+      // 5. TANAMAN KARPET (LEAFY BERTUMPUK & RUMPUT HAIRGRASS)
+      else if (cfg.renderType === 'carpet') {
+        const cols = st.colors || ['#155e2d', '#2ca352', '#7de06c'];
+        if (st.subType === 'grass') {
+          const blades = 26;
+          for (let i = 0; i < blades; i++) {
+            const bx = -dw * 0.46 + (i / (blades - 1)) * dw * 0.92;
+            const bh = dh * (0.55 + seededRand(item.seed + i * 3.1) * 0.55);
+            const curve = (seededRand(item.seed + i * 7.7) - 0.5) * 14 + sway * 0.7;
+            ctx.strokeStyle = cols[i % cols.length];
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(bx, 1);
+            ctx.quadraticCurveTo(bx + curve * 0.5, -bh * 0.55, bx + curve, -bh);
+            ctx.stroke();
+          }
+        } else {
+          const ls = st.leafScale || 1.0;
+          const count = 42;
+          for (let i = 0; i < count; i++) {
+            const layer = i / count;
+            const lx = (seededRand(item.seed + i * 4.7) - 0.5) * dw * 0.92 + sway * 0.25 * layer;
+            const ly = -layer * dh * 0.85 - seededRand(item.seed + i * 2.9) * dh * 0.18;
+            const rx = (3.4 + seededRand(item.seed + i * 1.7) * 2.8) * ls;
+            const ry = rx * 0.72;
+            ctx.fillStyle = layer < 0.35 ? cols[0] : layer < 0.72 ? cols[1] : cols[2];
+            ctx.beginPath();
+            ctx.ellipse(lx, ly, rx, ry, seededRand(item.seed + i) * Math.PI, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // 6. TANAMAN BATANG (RIMBUN BERTUMPUK + PUCUK MERAH)
+      else if (cfg.renderType === 'stem') {
+        const cols = st.colors || ['#1d6b39', '#4db85c', '#82e07c'];
+        const stalks = st.stalks || 5;
+        for (let s = 0; s < stalks; s++) {
+          const sx = (s - (stalks - 1) * 0.5) * (dw / stalks) * 0.82;
+          const sh = dh * (0.68 + seededRand(item.seed + s * 5.3) * 0.36);
+          const tipX = sx + sway * (0.65 + (s % 2) * 0.35);
+          ctx.strokeStyle = cols[0];
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(sx, 1);
+          ctx.quadraticCurveTo(sx + sway * 0.35, -sh * 0.5, tipX, -sh);
+          ctx.stroke();
+
+          const leaves = st.pinnate ? 10 : 14;
+          for (let l = 1; l <= leaves; l++) {
+            const t = l / leaves;
+            const lx = sx + (tipX - sx) * t * t;
+            const ly = -sh * t;
+            const side = (l % 2 === 0 ? 1 : -1);
+            const sizeScale = 1.15 - t * 0.52;
+            const lw = (st.pinnate ? 10 : 7.5) * sizeScale;
+            const lh = (st.pinnate ? 3.2 : 4.2) * sizeScale;
+            const ang = side * (0.55 + seededRand(item.seed + l * 3.1) * 0.45);
+            ctx.save();
+            ctx.translate(lx, ly);
+            ctx.rotate(ang);
+            ctx.fillStyle = (st.tipRed && t > 0.65 && led.intensity > 0.3) ? cols[2] : (t > 0.45 ? cols[1] : cols[0]);
+            ctx.beginPath();
+            ctx.ellipse(side * lw * 0.55, 0, lw, lh, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      // 7. TANAMAN PITA PANJANG (VALLISNERIA)
+      else if (cfg.renderType === 'ribbon') {
+        const cols = st.colors || ['#1f6e3a', '#39a356', '#72d67c'];
+        const blades = st.blades || 9;
+        for (let b = 0; b < blades; b++) {
+          const bx = (b - (blades - 1) * 0.5) * (dw * 0.09);
+          const bh = dh * (0.68 + seededRand(item.seed + b * 4.1) * 0.36);
+          const wave = Math.sin(state.time * 2.4 + b * 0.9 + item.seed) * 12 + sway * 1.1;
+          ctx.strokeStyle = cols[b % cols.length];
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(bx, 1);
+          ctx.bezierCurveTo(bx + wave * 0.3, -bh * 0.35, bx + wave * 0.85, -bh * 0.72, bx + wave * 1.2, -bh);
+          ctx.stroke();
+        }
+      }
+
+      // 8. TANAMAN ROSETTE (CRYPT, BLYXA, AMAZON SWORD, ANUBIAS, BUCE, JAVA FERN)
+      else if (cfg.renderType === 'rosette') {
+        const cols = st.colors || ['#185c2e', '#2d8f47', '#5ec468'];
+        const count = st.count || 10;
+        for (let i = 0; i < count; i++) {
+          const frac = (i / Math.max(1, count - 1)) - 0.5;
+          const ang = frac * 1.65 + (seededRand(item.seed + i * 2.3) - 0.5) * 0.18 + sway * 0.015;
+          const len = dh * (0.62 + (1 - Math.abs(frac) * 1.2) * 0.42);
+          const leafW = st.leafShape === 'broad' ? dw * 0.18 : st.leafShape === 'ribbon' ? dw * 0.04 : st.leafShape === 'mini' ? dw * 0.16 : dw * 0.11;
+          ctx.save();
+          ctx.rotate(ang);
+          const lg = ctx.createLinearGradient(0, 0, 0, -len);
+          lg.addColorStop(0, cols[0]);
+          lg.addColorStop(0.6, cols[1]);
+          lg.addColorStop(1, cols[2]);
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(-leafW, -len * 0.55, 0, -len);
+          ctx.quadraticCurveTo(leafW, -len * 0.55, 0, 0);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(0, -2);
+          ctx.lineTo(0, -len * 0.88);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 9. JAVA MOSS (RUMPUN LUMUT HALUS)
+      else if (cfg.renderType === 'moss') {
+        const cols = st.colors || ['#134d24', '#267d39', '#4db354'];
+        for (let i = 0; i < 36; i++) {
+          const mx = (seededRand(item.seed + i * 5.3) - 0.5) * dw * 0.88 + sway * 0.2;
+          const my = -seededRand(item.seed + i * 3.7) * dh * 0.85;
+          const mr = 4 + seededRand(item.seed + i * 1.9) * 6;
+          ctx.fillStyle = cols[i % cols.length];
+          ctx.beginPath();
+          ctx.arc(mx, my, mr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 10. TANAMAN APUNG (RED ROOT FLOATER & AMAZON FROGBIT)
+      else if (cfg.renderType === 'floater') {
+        const pads = 7;
+        const padCols = st.padColors || ['#2d8a42', '#4db85c', '#74d678'];
+        const rootLen = dh * (st.rootLen || 1.0);
+        for (let i = 0; i < pads; i++) {
+          const px = (i - (pads - 1) * 0.5) * (dw * 0.16);
+          const py = Math.sin(state.time * 2.5 + i + item.seed) * 1.5;
+          // Akar menjuntai ke bawah
+          ctx.strokeStyle = st.rootColor || 'rgba(220,240,225,0.7)';
+          ctx.lineWidth = 1.0;
+          for (let rt = -1; rt <= 1; rt++) {
+            const rl = rootLen * (0.65 + seededRand(item.seed + i * 3 + rt) * 0.45);
+            ctx.beginPath();
+            ctx.moveTo(px + rt * 2, py + 2);
+            ctx.quadraticCurveTo(px + rt * 4 + sway * 0.45, py + rl * 0.55, px + rt * 3 + sway * 0.8, py + rl);
+            ctx.stroke();
+          }
+          // Daun mengapung di permukaan
+          ctx.fillStyle = padCols[i % padCols.length];
+          ctx.beginPath();
+          ctx.ellipse(px, py, dw * 0.11, 3.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Efek kabut kedalaman 2.5D untuk objek yang berada di belakang
+      if (depthFactor < 0.7 && !cfg.isFloating) {
+        ctx.fillStyle = `rgba(10, 22, 32, ${((0.7 - depthFactor) * 0.22).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, -dh * 0.45, dw * 0.5, dh * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Indikator Seleksi saat item dipilih
+      if (isSelected) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
+        const boxY = cfg.isFloating ? -8 : -dh - 4;
+        const boxH = cfg.isFloating ? dh + 14 : dh + 10;
+        ctx.strokeRect(-dw * 0.54, boxY, dw * 1.08, boxH);
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+    }
+
+    function drawParticles(r) {
+      // Partikel debu air halus
+      ctx.fillStyle = 'rgba(224, 244, 255, 0.26)';
+      state.dustParticles.forEach(d => {
+        ctx.beginPath();
+        ctx.arc(r.x + d.nx * r.w, r.y + d.ny * r.h, d.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Gelembung Mikro CO2
+      state.co2Bubbles.forEach(b => {
+        ctx.fillStyle = `rgba(224, 248, 255, ${b.alpha})`;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Gelembung Oksigen Pearling
+      state.pearlBubbles.forEach(pb => {
+        ctx.fillStyle = 'rgba(209, 250, 229, 0.88)';
+        ctx.beginPath();
+        ctx.arc(pb.x, pb.y, pb.radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Gelembung Besar Aerator
+      state.aeratorBubbles.forEach(ab => {
+        ctx.strokeStyle = 'rgba(224, 248, 255, 0.78)';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(ab.x, ab.y, ab.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Kilau gelembung
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.beginPath();
+        ctx.arc(ab.x - ab.radius * 0.32, ab.y - ab.radius * 0.32, ab.radius * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Riak gelembung pecah
+      state.popRipples.forEach(pr => {
+        ctx.strokeStyle = `rgba(224, 248, 255, ${Math.max(0, pr.alpha).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Pelet Pakan (Apung berwarna krem keemasan, Tenggelam berwarna cokelat gelap)
+      state.pellets.forEach(p => {
+        ctx.fillStyle = p.floating ? '#eab308' : '#92400e';
+        ctx.strokeStyle = p.floating ? '#713f12' : '#422006';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.floating ? 2.6 : 2.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Riak Gelombang Mode Main Air
+      state.waterRipples.forEach(rp => {
+        ctx.strokeStyle = `rgba(186, 230, 253, ${Math.max(0, rp.alpha).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(rp.x, rp.y, rp.radius, rp.radius * 0.38, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Gelembung Emas (Mini-Game)
+      state.goldenBubbles.forEach(gb => {
+        ctx.save();
+        const grad = ctx.createRadialGradient(gb.x - gb.radius * 0.3, gb.y - gb.radius * 0.3, 1, gb.x, gb.y, gb.radius);
+        grad.addColorStop(0, '#fef9c3');
+        grad.addColorStop(0.55, '#facc15');
+        grad.addColorStop(1, 'rgba(202, 138, 4, 0.85)');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.6;
+        ctx.shadowColor = 'rgba(250, 204, 21, 0.85)';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(gb.x, gb.y, gb.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(gb.x - gb.radius * 0.32, gb.y - gb.radius * 0.32, gb.radius * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Percikan Bintang Gelembung Emas
+      state.starSparks.forEach(sp => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sp.alpha);
+        if (sp.text) {
+          ctx.font = '700 13px Inter, sans-serif';
+          ctx.fillStyle = '#fde047';
+          ctx.textAlign = 'center';
+          ctx.fillText(sp.text, sp.x, sp.y);
+        } else {
+          ctx.fillStyle = '#fef08a';
+          ctx.translate(sp.x, sp.y);
+          ctx.beginPath();
+          ctx.moveTo(0, -sp.size);
+          ctx.lineTo(sp.size * 0.35, -sp.size * 0.35);
+          ctx.lineTo(sp.size, 0);
+          ctx.lineTo(sp.size * 0.35, sp.size * 0.35);
+          ctx.lineTo(0, sp.size);
+          ctx.lineTo(-sp.size * 0.35, sp.size * 0.35);
+          ctx.lineTo(-sp.size, 0);
+          ctx.lineTo(-sp.size * 0.35, -sp.size * 0.35);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+    }
+
+    // =========================================================================
+    // === RENDERER FAUNA PROSEDURAL & LAPISAN LUMUT KACA ===
+    // =========================================================================
+    function drawFauna(led) {
+      state.fauna.forEach(f => {
+        if (f.opacity <= 0.02) return;
+        const cfg = f.config;
+        const sz = cfg.size * (f.sizeScale || 1.0);
+        const wag = Math.sin(f.swimPhase) * 0.35;
+
+        ctx.save();
+        ctx.globalAlpha = f.opacity;
+        ctx.translate(f.x, f.y);
+
+        // 1. KUHLI LOACH (TUBUH PANJANG BELANG MELIUK-LIUK SINUSOIDAL)
+        if (cfg.renderType === 'loach') {
+          ctx.scale(f.facing, 1);
+          const segs = 10;
+          const segLen = sz / segs;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          // Tubuh dasar kuning emas
+          ctx.strokeStyle = cfg.colors.body;
+          ctx.lineWidth = 5.2;
+          ctx.beginPath();
+          for (let s = 0; s <= segs; s++) {
+            const px = sz * 0.45 - s * segLen;
+            const py = Math.sin(f.swimPhase - s * 0.72) * (1.8 + s * 0.42);
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          // Belang hitam khas Kuhli Loach
+          ctx.strokeStyle = cfg.colors.band;
+          ctx.lineWidth = 4.2;
+          for (let s = 1; s < segs; s += 2) {
+            const px = sz * 0.45 - s * segLen;
+            const py = Math.sin(f.swimPhase - s * 0.72) * (1.8 + s * 0.42);
+            ctx.beginPath();
+            ctx.moveTo(px + 1.2, py - 1.5);
+            ctx.lineTo(px - 1.2, py + 1.5);
+            ctx.stroke();
+          }
+          // Mata kecil
+          ctx.fillStyle = '#09090b';
+          ctx.beginPath();
+          ctx.arc(sz * 0.38, -0.8, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. IKAN CUPANG HIAS / BETTA (SIRIP LEBAR MELAMBAI ANGGUN)
+        else if (cfg.renderType === 'betta') {
+          const tilt = Math.max(-0.32, Math.min(0.32, f.vy * 0.01));
+          ctx.scale(f.facing, 1);
+          ctx.rotate(tilt);
+          const flow = Math.sin(f.swimPhase * 0.65) * 4.5;
+
+          // Ekor Halfmoon melebar melambai
+          const tailGrad = ctx.createRadialGradient(-sz * 0.3, 0, 2, -sz * 0.8, 0, sz * 0.9);
+          tailGrad.addColorStop(0, cfg.colors.body);
+          tailGrad.addColorStop(0.55, cfg.colors.fin1);
+          tailGrad.addColorStop(1, cfg.colors.fin2);
+          ctx.fillStyle = tailGrad;
+          ctx.beginPath();
+          ctx.moveTo(-sz * 0.25, 0);
+          ctx.quadraticCurveTo(-sz * 0.75, -sz * 0.65 + flow, -sz * 1.05, -sz * 0.25 + flow);
+          ctx.quadraticCurveTo(-sz * 1.15, flow * 0.6, -sz * 1.05, sz * 0.38 + flow);
+          ctx.quadraticCurveTo(-sz * 0.72, sz * 0.72 + flow, -sz * 0.25, 0);
+          ctx.fill();
+
+          // Sirip punggung & anal lebar
+          ctx.fillStyle = cfg.colors.fin1;
+          ctx.beginPath();
+          ctx.moveTo(sz * 0.1, -sz * 0.16);
+          ctx.quadraticCurveTo(-sz * 0.2, -sz * 0.62 + flow * 0.6, -sz * 0.55, -sz * 0.18);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(sz * 0.08, sz * 0.16);
+          ctx.quadraticCurveTo(-sz * 0.25, sz * 0.64 + flow * 0.5, -sz * 0.52, sz * 0.14);
+          ctx.fill();
+
+          // Tubuh ramping elegan
+          ctx.fillStyle = cfg.colors.body;
+          ctx.beginPath();
+          ctx.ellipse(sz * 0.08, 0, sz * 0.42, sz * 0.18, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Mata
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(sz * 0.35, -sz * 0.04, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. UDANG HIAS (RED CHERRY, BLUE VELVET, CRYSTAL RED, AMANO)
+        else if (cfg.renderType === 'shrimp') {
+          ctx.scale(f.facing, 1);
+          const legWiggle = Math.sin(f.swimPhase * 1.5) * 1.2;
+          // Antena halus
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(sz * 0.45, -1);
+          ctx.quadraticCurveTo(sz * 0.9, -sz * 0.45, sz * 1.15, -sz * 0.2);
+          ctx.moveTo(sz * 0.45, 0);
+          ctx.quadraticCurveTo(sz * 0.85, -sz * 0.2, sz * 1.05, sz * 0.1);
+          ctx.stroke();
+
+          // Kaki-kaki kecil berjalan
+          ctx.strokeStyle = cfg.colors.accent;
+          ctx.lineWidth = 0.8;
+          for (let l = -1; l <= 2; l++) {
+            ctx.beginPath();
+            ctx.moveTo(l * 2.1, 1.5);
+            ctx.lineTo(l * 2.1 + (l % 2 === 0 ? legWiggle : -legWiggle), 4.5);
+            ctx.stroke();
+          }
+
+          // Tubuh udang melengkung
+          ctx.fillStyle = cfg.colors.body;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, sz * 0.52, sz * 0.26, -0.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Garis putih-merah khas Crystal Red
+          if (cfg.colors.striped) {
+            ctx.fillStyle = cfg.colors.accent;
+            ctx.fillRect(-sz * 0.28, -sz * 0.22, sz * 0.16, sz * 0.42);
+            ctx.fillRect(sz * 0.06, -sz * 0.22, sz * 0.16, sz * 0.42);
+          }
+
+          // Ekor kipas kecil & mata hitam
+          ctx.fillStyle = cfg.colors.body;
+          ctx.beginPath();
+          ctx.moveTo(-sz * 0.46, 0);
+          ctx.lineTo(-sz * 0.72, -2.5);
+          ctx.lineTo(-sz * 0.72, 2.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#09090b';
+          ctx.beginPath();
+          ctx.arc(sz * 0.36, -1.2, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 4. KEONG TANDUK / HORNED NERITE SNAIL
+        else if (cfg.renderType === 'snail') {
+          ctx.scale(f.facing, 1);
+          // Kaki lunak merayap di kaca
+          ctx.fillStyle = 'rgba(214, 211, 209, 0.75)';
+          ctx.beginPath();
+          ctx.ellipse(0, sz * 0.26, sz * 0.58, sz * 0.22, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Cangkang belang kuning-hitam + tanduk mungil
+          ctx.fillStyle = cfg.colors.shell;
+          ctx.beginPath();
+          ctx.arc(-1, -1, sz * 0.48, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = cfg.colors.stripe;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(-1, -1, sz * 0.34, 0.3, Math.PI * 1.4);
+          ctx.stroke();
+          // Tanduk khas Nerite
+          ctx.beginPath();
+          ctx.moveTo(-2, -sz * 0.45); ctx.lineTo(-4, -sz * 0.72);
+          ctx.moveTo(2, -sz * 0.40); ctx.lineTo(4, -sz * 0.65);
+          ctx.stroke();
+        }
+
+        // 5. OTOCINCLUS & IKAN PARAMETRIK (TETRA, RASBORA, GOURAMI, CORYDORAS)
+        else {
+          const tilt = Math.max(-0.35, Math.min(0.35, f.vy * 0.012));
+          ctx.scale(f.facing, 1);
+          ctx.rotate(tilt);
+
+          const bodyW = sz * 0.52;
+          const bodyH = cfg.colors.pattern === 'gourami' ? sz * 0.34 : sz * 0.24;
+          const tailWag = Math.sin(f.swimPhase) * (sz * 0.22) + f.turnCurve * 4;
+
+          // Sirip ekor mengepak sesuai kecepatan
+          ctx.fillStyle = cfg.colors.fin || 'rgba(226,232,240,0.65)';
+          ctx.beginPath();
+          ctx.moveTo(-bodyW * 0.85, 0);
+          ctx.lineTo(-bodyW * 1.55, -bodyH * 1.15 + tailWag);
+          ctx.lineTo(-bodyW * 1.32, tailWag * 0.5);
+          ctx.lineTo(-bodyW * 1.55, bodyH * 1.15 + tailWag);
+          ctx.closePath();
+          ctx.fill();
+
+          // Sirip punggung halus
+          ctx.beginPath();
+          ctx.moveTo(bodyW * 0.1, -bodyH * 0.85);
+          ctx.lineTo(-bodyW * 0.28, -bodyH * 1.55);
+          ctx.lineTo(-bodyW * 0.42, -bodyH * 0.75);
+          ctx.closePath();
+          ctx.fill();
+
+          // Tubuh utama
+          ctx.fillStyle = cfg.colors.body;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, bodyW, bodyH, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Corak khas tiap spesies
+          const pat = cfg.colors.pattern;
+          if (pat === 'cardinal') {
+            ctx.fillStyle = cfg.colors.stripe;
+            ctx.fillRect(-bodyW * 0.7, -bodyH * 0.55, bodyW * 1.45, bodyH * 0.45);
+          } else if (pat === 'harlequin') {
+            ctx.fillStyle = cfg.colors.stripe;
+            ctx.beginPath();
+            ctx.moveTo(-bodyW * 0.8, 0);
+            ctx.lineTo(bodyW * 0.08, -bodyH * 0.62);
+            ctx.lineTo(bodyW * 0.08, bodyH * 0.55);
+            ctx.closePath();
+            ctx.fill();
+          } else if (pat === 'rummy') {
+            // Hidung merah & ekor belang hitam-putih
+            ctx.fillStyle = cfg.colors.stripe;
+            ctx.beginPath();
+            ctx.arc(bodyW * 0.68, 0, bodyH * 0.62, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-bodyW * 1.05, -bodyH * 0.6); ctx.lineTo(-bodyW * 1.45, -bodyH * 0.75 + tailWag);
+            ctx.moveTo(-bodyW * 1.05, 0); ctx.lineTo(-bodyW * 1.42, tailWag * 0.5);
+            ctx.moveTo(-bodyW * 1.05, bodyH * 0.6); ctx.lineTo(-bodyW * 1.45, bodyH * 0.75 + tailWag);
+            ctx.stroke();
+          } else if (pat === 'galaxy') {
+            ctx.fillStyle = cfg.colors.stripe;
+            for (let d = -2; d <= 2; d++) {
+              ctx.beginPath();
+              ctx.arc(d * 2.2, (d % 2) * 1.2, 0.9, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (pat === 'panda') {
+            // Topeng mata & pangkal ekor hitam khas Corydoras Panda
+            ctx.fillStyle = cfg.colors.stripe;
+            ctx.fillRect(bodyW * 0.35, -bodyH * 0.85, bodyW * 0.25, bodyH * 1.6);
+            ctx.beginPath();
+            ctx.arc(-bodyW * 0.75, 0, bodyH * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (cfg.renderType === 'oto') {
+            ctx.fillStyle = cfg.colors.belly;
+            ctx.fillRect(-bodyW * 0.6, 0, bodyW * 1.2, bodyH * 0.7);
+            ctx.fillStyle = cfg.colors.stripe;
+            ctx.fillRect(-bodyW * 0.75, -bodyH * 0.2, bodyW * 1.5, bodyH * 0.4);
+          }
+
+          // Mata berkilau
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(bodyW * 0.55, -bodyH * 0.2, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#09090b';
+          ctx.beginPath();
+          ctx.arc(bodyW * 0.58, -bodyH * 0.2, 1.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      });
+    }
+
+    function drawAlgaeLayer(r) {
+      state.algaePatches.forEach(p => {
+        if (p.alpha <= 0.015) return;
+        const px = r.x + p.nx * r.w;
+        const py = r.y + p.ny * r.h;
+        const g = ctx.createRadialGradient(px, py, 2, px, py, p.radius);
+        g.addColorStop(0, `rgba(74, 158, 56, ${p.alpha.toFixed(3)})`);
+        g.addColorStop(0.6, `rgba(52, 128, 42, ${(p.alpha * 0.55).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(52, 128, 42, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawSpongeCursor() {
+      if (state.toolMode !== 'sponge' || state.pointer.x < 0) return;
+      ctx.save();
+      ctx.translate(state.pointer.x, state.pointer.y);
+      ctx.rotate(-0.2);
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-16, -11, 32, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Lapisan hijau kasar spons
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.roundRect(-16, 4, 32, 7, [0, 0, 6, 6]);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawNetCursor() {
+      if (state.toolMode !== 'net' || state.pointer.x < 0) return;
+      ctx.save();
+      ctx.translate(state.pointer.x, state.pointer.y);
+      // Gagang jaring
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(12, -10);
+      ctx.lineTo(30, -28);
+      ctx.stroke();
+      // Kantong jaring halus
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.25)';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-16, -13, 28, 22, 7);
+      ctx.fill();
+      ctx.stroke();
+      // Garis jaring
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.5)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-7, -13); ctx.lineTo(-7, 9);
+      ctx.moveTo(3, -13); ctx.lineTo(3, 9);
+      ctx.moveTo(-16, -2); ctx.lineTo(12, -2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawScoopedEffects() {
+      state.scoopedEffects.forEach(ef => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ef.alpha);
+        ctx.font = '18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ef.icon, ef.x, ef.y);
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText('−1', ef.x, ef.y - 14);
+        ctx.restore();
+      });
+    }
+
+    function drawTankGlass(r, led) {
+      ctx.save();
+
+      // Meniskus permukaan air berkilau
+      const waveY = r.waterY;
+      ctx.strokeStyle = `rgba(224, 248, 255, ${(0.45 + 0.35 * led.intensity).toFixed(2)})`;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let x = r.x; x <= r.x + r.w; x += 10) {
+        const wy = waveY + Math.sin(x * 0.045 + state.time * 2.6) * (0.8 + state.environment.flowStrength * 0.9);
+        if (x === r.x) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+
+      // Kilau pantulan kaca rimless di sudut kiri & kanan
+      const sheen = ctx.createLinearGradient(r.x, r.y, r.x + r.w * 0.25, r.y + r.h * 0.6);
+      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.11)');
+      sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.03)');
+      sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(r.x, r.y, r.w * 0.22, r.h);
+
+      // Bingkai kaca rimless ultra-clear
+      ctx.strokeStyle = 'rgba(203, 238, 255, 0.55)';
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+      // Garis tepi silikon tipis di sisi kiri & kanan bawah
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(r.x + 3, r.y + 1); ctx.lineTo(r.x + 3, r.y + r.h - 1);
+      ctx.moveTo(r.x + r.w - 3, r.y + 1); ctx.lineTo(r.x + r.w - 3, r.y + r.h - 1);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function render() {
+      const cw = canvas.clientWidth;
+      const ch = canvas.clientHeight;
+      const r = state.tankRect;
+      const theme = DATA.waterThemes[state.tank.theme];
+      const led = DATA.ledModes[state.equipment.led];
+
+      ctx.clearRect(0, 0, cw, ch);
+
+      // Latar belakang studio gelap lembut
+      const roomGrad = ctx.createRadialGradient(cw * 0.5, ch * 0.45, 40, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.75);
+      roomGrad.addColorStop(0, '#131d2c');
+      roomGrad.addColorStop(1, '#05080f');
+      ctx.fillStyle = roomGrad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Meja kabinet minimalis di bawah tangki
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(r.x - 10, r.y + r.h, r.w + 20, 16);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fillRect(r.x - 10, r.y + r.h, r.w + 20, 2);
+
+      // Clip ke dalam area tangki
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(r.x, r.y, r.w, r.h);
+      ctx.clip();
+
+      // 1. LED Backscreen
+      drawLedBackscreen(r);
+
+      // 2. Volume Air & Tema Warna
+      const waterGrad = ctx.createLinearGradient(0, r.waterY, 0, r.y + r.h);
+      waterGrad.addColorStop(0, theme.topColor);
+      waterGrad.addColorStop(1, theme.bottomColor);
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(r.x, r.waterY, r.w, r.y + r.h - r.waterY);
+
+      // Efek tanin hangat jika ada Daun Ketapang Kering
+      const ketapangCount = state.items.filter(it => it.config.tanninEffect).length;
+      if (ketapangCount > 0) {
+        const tanninAlpha = Math.min(0.28, ketapangCount * 0.09);
+        ctx.fillStyle = `rgba(148, 76, 18, ${tanninAlpha.toFixed(3)})`;
+        ctx.fillRect(r.x, r.waterY, r.w, r.y + r.h - r.waterY);
+      }
+
+      // Efek air agak keruh jika Filter Air mati
+      if (state.environment.clarity < 99) {
+        const murk = ((100 - state.environment.clarity) / 100) * 0.42;
+        ctx.fillStyle = `rgba(110, 128, 108, ${murk.toFixed(3)})`;
+        ctx.fillRect(r.x, r.waterY, r.w, r.y + r.h - r.waterY);
+      }
+
+      // 3. Berkas Cahaya (God Rays)
+      drawGodRays(r, theme, led);
+
+      // 4. Substrat 2.5D & Pola Riak Cahaya (Caustics)
+      drawSubstrate25D(r);
+      drawCaustics(r, led);
+
+      // 5. Dekorasi & Tanaman (diurutkan dari belakang ke depan berdasarkan ny)
+      const sortedItems = [...state.items].sort((a, b) => (a.ny || 0) - (b.ny || 0));
+      sortedItems.forEach(item => drawParametricItem(item, led));
+
+      // 6. Fauna Ekosistem & Partikel Air
+      drawFauna(led);
+      drawParticles(r);
+
+      // 7. Ambient pencahayaan mode LED & lapisan lumut kaca
+      ctx.fillStyle = led.ambient;
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      drawAlgaeLayer(r);
+
+      ctx.restore();
+
+      // Peralatan Teknis & Kaca Rimless (di luar clip agar lampu/kipas/HOB terlihat di atas tangki)
+      drawEquipment(r);
+      drawTankGlass(r, led);
+      drawScoopedEffects();
+      drawSpongeCursor();
+      drawNetCursor();
+    }
+
+    function animate(timestamp) {
+      const dt = Math.min(0.05, Math.max(0.001, (timestamp - state.lastFrame) / 1000));
+      state.lastFrame = timestamp;
+      state.time += dt;
+      updateSimulation(dt);
+      render();
+      requestAnimationFrame(animate);
+    }
+
+    // =========================================================================
+    // === INTERAKSI, MANAJEMEN ITEM & UI ===
+    // =========================================================================
+    function addItemToTank(catalogId, customNx = null, customNy = null, customScale = 1.0, skipSave = false) {
+      const cfg = DATA.catalog.find(c => c.id === catalogId);
+      if (!cfg) return;
+      const nx = customNx !== null ? customNx : (0.18 + Math.random() * 0.64);
+      let ny;
+      if (customNy !== null) {
+        ny = customNy;
+      } else if (cfg.isFloating) {
+        ny = 0.08;
+      } else if (cfg.category === 'background') {
+        ny = 0.77 + Math.random() * 0.04;
+      } else if (cfg.category === 'epiphyte') {
+        ny = 0.68 + Math.random() * 0.14;
+      } else {
+        ny = 0.81 + Math.random() * 0.09;
+      }
+
+      const item = {
+        uid: state.nextUid++,
+        config: cfg,
+        nx,
+        ny,
+        scale: customScale,
+        seed: Math.random() * 1000,
+        driftDir: Math.random() > 0.5 ? 1 : -1
+      };
+      state.items.push(item);
+      state.selectedItemId = item.uid;
+      updateSelectionControls();
+      if (!skipSave) saveStateToStorage();
+    }
+
+    function updateSelectionControls() {
+      const item = state.items.find(it => it.uid === state.selectedItemId);
+      const hasSel = Boolean(item);
+      document.getElementById('btn-delete-selected').disabled = !hasSel;
+      document.getElementById('btn-scale-down').disabled = !hasSel;
+      document.getElementById('btn-scale-up').disabled = !hasSel;
+      document.getElementById('badge-scale').textContent = hasSel ? `${Math.round((item.scale || 1) * 100)}%` : '100%';
+    }
+
+    function getPointerPos(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const pt = evt.touches ? evt.touches[0] : evt;
+      return {
+        x: pt.clientX - rect.left,
+        y: pt.clientY - rect.top
+      };
+    }
+
+    function popAeratorBubbleAt(px, py) {
+      for (let i = state.aeratorBubbles.length - 1; i >= 0; i--) {
+        const ab = state.aeratorBubbles[i];
+        if (Math.hypot(px - ab.x, py - ab.y) <= ab.radius + 12) {
+          state.aeratorBubbles.splice(i, 1);
+          state.popRipples.push({ x: ab.x, y: ab.y, radius: ab.radius, alpha: 0.9 });
+          playPopSound();
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function scrubAlgaeAt(px, py) {
+      const r = state.tankRect;
+      let scrubbed = false;
+      state.algaePatches.forEach(p => {
+        if (p.alpha <= 0.01) return;
+        const ax = r.x + p.nx * r.w;
+        const ay = r.y + p.ny * r.h;
+        if (Math.hypot(px - ax, py - ay) < p.radius + 22) {
+          p.alpha = Math.max(0, p.alpha - 0.055);
+          scrubbed = true;
+        }
+      });
+      if (scrubbed) playScrubSound();
+    }
+
+    function popGoldenBubbleAt(px, py) {
+      if (!state.miniGame.active) return false;
+      for (let i = state.goldenBubbles.length - 1; i >= 0; i--) {
+        const gb = state.goldenBubbles[i];
+        if (Math.hypot(px - gb.x, py - gb.y) <= gb.radius + 16) {
+          state.goldenBubbles.splice(i, 1);
+          state.miniGame.score += 10;
+          if (state.miniGame.score > state.miniGame.highScore) {
+            state.miniGame.highScore = state.miniGame.score;
+          }
+          updateMiniGameHUD();
+          playChimeSound();
+          // Efek percikan bintang & teks +10
+          state.starSparks.push({ x: gb.x, y: gb.y - 6, vx: 0, vy: -36, alpha: 1.0, text: '+10' });
+          for (let k = 0; k < 8; k++) {
+            const ang = (k / 8) * Math.PI * 2;
+            state.starSparks.push({
+              x: gb.x,
+              y: gb.y,
+              vx: Math.cos(ang) * (45 + Math.random() * 35),
+              vy: Math.sin(ang) * (45 + Math.random() * 35),
+              size: 4 + Math.random() * 3,
+              alpha: 1.0
+            });
+          }
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function handlePointerDown(evt) {
+      const pos = getPointerPos(evt);
+      const r = state.tankRect;
+      state.pointer = { x: pos.x, y: pos.y, down: true };
+
+      // Prioritas utama saat Mini-Game aktif: klik Gelembung Emas (+10 poin)
+      if (popGoldenBubbleAt(pos.x, pos.y)) return;
+
+      // 1. Mode Spons Pembersih: Gosok lumut kaca
+      if (state.toolMode === 'sponge') {
+        scrubAlgaeAt(pos.x, pos.y);
+        return;
+      }
+
+      // 2. Mode Jaring Ikan: Angkat/hapus fauna yang diklik
+      if (state.toolMode === 'net') {
+        scoopFaunaAt(pos.x, pos.y);
+        return;
+      }
+
+      const insideWater = pos.x >= r.x && pos.x <= r.x + r.w && pos.y >= r.waterY && pos.y <= r.y + r.h;
+
+      // 3. Mode Tata: Pilih & Geser item dekorasi/tanaman
+      if (state.toolMode === 'arrange') {
+        const sorted = [...state.items].sort((a, b) => (b.ny || 0) - (a.ny || 0));
+        for (const item of sorted) {
+          const sc = itemToScreen(item);
+          const topY = item.config.isFloating ? sc.y - 12 : sc.y - sc.h;
+          const botY = item.config.isFloating ? sc.y + sc.h : sc.y + 8;
+          if (pos.x >= sc.x - sc.w * 0.55 && pos.x <= sc.x + sc.w * 0.55 && pos.y >= topY && pos.y <= botY) {
+            state.selectedItemId = item.uid;
+            state.dragging = { active: true, itemId: item.uid, offsetX: pos.x - sc.x, offsetY: pos.y - sc.y };
+            updateSelectionControls();
+            if (evt.cancelable) evt.preventDefault();
+            return;
+          }
+        }
+        state.selectedItemId = null;
+        updateSelectionControls();
+        return;
+      }
+
+      // 4. Mode Main Air: Pecahkan gelembung aerator, buat riak & pancing ikan mendekat
+      if (state.toolMode === 'play') {
+        if (popAeratorBubbleAt(pos.x, pos.y)) return;
+        if (insideWater) {
+          state.waterRipples.push({ x: pos.x, y: pos.y, radius: 6, alpha: 0.9 });
+          state.curiosityTarget = { x: pos.x, y: pos.y, life: 3.5 };
+          playSplashSound();
+        }
+        return;
+      }
+
+      // 5. Mode Beri Makan (default): Pecahkan gelembung aerator jika tepat mengenai, atau tabur pelet apung & tenggelam
+      if (popAeratorBubbleAt(pos.x, pos.y)) return;
+      if (insideWater) {
+        const count = 4;
+        for (let i = 0; i < count; i++) {
+          const isFloating = i < 2;
+          state.pellets.push({
+            x: pos.x + (Math.random() - 0.5) * 24,
+            y: isFloating ? (r.waterY + 3) : Math.max(r.waterY + 6, pos.y + (Math.random() - 0.5) * 10),
+            vy: 24 + Math.random() * 14,
+            floating: isFloating,
+            life: 16 + Math.random() * 8,
+            seed: Math.random() * 100
+          });
+        }
+        state.waterRipples.push({ x: pos.x, y: r.waterY + 3, radius: 5, alpha: 0.65 });
+      }
+    }
+
+    function handlePointerMove(evt) {
+      const pos = getPointerPos(evt);
+      state.pointer.x = pos.x;
+      state.pointer.y = pos.y;
+
+      if (state.toolMode === 'sponge' && state.pointer.down) {
+        scrubAlgaeAt(pos.x, pos.y);
+        return;
+      }
+
+      if (!state.dragging.active) return;
+      if (evt.cancelable) evt.preventDefault();
+
+      const item = state.items.find(it => it.uid === state.dragging.itemId);
+      if (!item) return;
+      const r = state.tankRect;
+      const nx = (pos.x - state.dragging.offsetX - r.x) / r.w;
+      item.nx = Math.max(0.06, Math.min(0.94, nx));
+      if (!item.config.isFloating) {
+        const ny = (pos.y - state.dragging.offsetY - r.y) / r.h;
+        const minNy = item.config.category === 'epiphyte' ? 0.25 : 0.72;
+        item.ny = Math.max(minNy, Math.min(0.92, ny));
+      }
+    }
+
+    function handlePointerUp() {
+      if (state.dragging.active) saveStateToStorage();
+      state.pointer.down = false;
+      state.dragging.active = false;
+      state.dragging.itemId = null;
+    }
+
+    function toggleZenMode(enable) {
+      state.zenMode = enable;
+      document.getElementById('app-header').classList.toggle('hidden', enable);
+      document.getElementById('app-footer').classList.toggle('hidden', enable);
+      document.getElementById('floating-toolbars').classList.toggle('hidden', enable);
+      const exitBtn = document.getElementById('btn-exit-zen');
+      exitBtn.classList.toggle('hidden', !enable);
+      exitBtn.classList.toggle('flex', enable);
+      handleResize();
+    }
+
+    function renderPresetsUI() {
+      const container = document.getElementById('preset-container');
+      container.innerHTML = '';
+      DATA.tankPresets.forEach(p => {
+        const active = state.tank.presetId === p.id;
+        const btn = document.createElement('button');
+        btn.className = `px-2 py-1 rounded-lg text-[11px] font-semibold transition whitespace-nowrap ${
+          active ? 'bg-cyan-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'
+        }`;
+        btn.textContent = p.shortLabel;
+        btn.title = p.label;
+        btn.addEventListener('click', () => {
+          state.tank.presetId = p.id;
+          state.tank.length = p.length;
+          state.tank.height = p.height;
+          state.tank.depth = p.depth;
+          document.getElementById('input-length').value = p.length;
+          document.getElementById('input-height').value = p.height;
+          renderPresetsUI();
+          syncTankMetrics();
+          updateFaunaBadges();
+          saveStateToStorage();
+          showToast(`Ukuran Tangki: ${p.label}`);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderDropdownsUI() {
+      const selTheme = document.getElementById('select-theme');
+      selTheme.innerHTML = '';
+      Object.entries(DATA.waterThemes).forEach(([key, val]) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = val.name;
+        opt.selected = state.tank.theme === key;
+        selTheme.appendChild(opt);
+      });
+
+      const selSub = document.getElementById('select-substrate');
+      selSub.innerHTML = '';
+      Object.entries(DATA.substrates).forEach(([key, val]) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = val.name;
+        opt.selected = state.tank.substrate === key;
+        selSub.appendChild(opt);
+      });
+    }
+
+    function renderEquipmentUI() {
+      const bar = document.getElementById('equipment-bar');
+      bar.innerHTML = '';
+      DATA.equipment.forEach(eq => {
+        const btn = document.createElement('button');
+        let isActive = false;
+        let iconText = eq.icon || '';
+        let labelText = eq.label;
+
+        if (eq.type === 'cycle') {
+          const mode = DATA.ledModes[state.equipment[eq.id]];
+          isActive = state.equipment[eq.id] !== 'off';
+          iconText = mode.icon;
+          labelText = `LED: ${mode.label}`;
+        } else {
+          isActive = Boolean(state.equipment[eq.id]);
+        }
+
+        btn.className = `flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition border ${
+          isActive
+            ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50 shadow-sm'
+            : 'bg-slate-800/70 text-slate-400 border-slate-700/70 hover:text-slate-200'
+        }`;
+        btn.innerHTML = `<span>${iconText}</span><span>${labelText}</span>`;
+
+        btn.addEventListener('click', () => {
+          if (eq.type === 'cycle') {
+            const idx = eq.modes.indexOf(state.equipment[eq.id]);
+            const next = eq.modes[(idx + 1) % eq.modes.length];
+            state.equipment[eq.id] = next;
+            showToast(`Lampu LED: ${DATA.ledModes[next].label}`);
+          } else {
+            state.equipment[eq.id] = !state.equipment[eq.id];
+            showToast(`${eq.label} ${state.equipment[eq.id] ? 'Aktif' : 'Nonaktif'}`);
+          }
+          renderEquipmentUI();
+          saveStateToStorage();
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderInteractionBarUI() {
+      const bar = document.getElementById('interaction-bar');
+      bar.innerHTML = '';
+
+      INTERACTION_TOOLS.forEach(tool => {
+        const active = state.toolMode === tool.id;
+        const btn = document.createElement('button');
+        btn.className = `flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold whitespace-nowrap transition border ${
+          active
+            ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60 shadow-sm'
+            : 'bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+        }`;
+        btn.innerHTML = `<span>${tool.icon}</span><span>${tool.label}</span>`;
+        btn.addEventListener('click', () => {
+          state.toolMode = tool.id;
+          canvas.style.cursor = tool.cursor;
+          renderInteractionBarUI();
+          showToast(`Mode: ${tool.label}`);
+        });
+        bar.appendChild(btn);
+      });
+
+      // Tombol Kuras Air (Water Change 30%)
+      const wcBtn = document.createElement('button');
+      wcBtn.className = 'flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold whitespace-nowrap transition border bg-sky-500/15 text-sky-300 border-sky-500/40 hover:bg-sky-500/25';
+      wcBtn.innerHTML = '<span>🔄</span><span>Kuras 30%</span>';
+      wcBtn.addEventListener('click', startWaterChange);
+      bar.appendChild(wcBtn);
+
+      const curTool = INTERACTION_TOOLS.find(t => t.id === state.toolMode);
+      if (curTool) canvas.style.cursor = curTool.cursor;
+    }
+
+    function renderFaunaModalUI() {
+      const listEl = document.getElementById('fauna-list');
+      listEl.innerHTML = '';
+      updateFaunaBadges();
+
+      FAUNA_GROUPS.forEach(grp => {
+        const section = document.createElement('div');
+        section.innerHTML = `<h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${grp.label}</h3>`;
+        const grid = document.createElement('div');
+        grid.className = 'space-y-1.5';
+
+        FAUNA_CATALOG.filter(f => f.group === grp.id).forEach(sp => {
+          const count = state.fauna.filter(f => f.config.id === sp.id).length;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between bg-slate-800/75 border border-slate-700/70 rounded-xl px-3 py-2';
+          row.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="text-base">${sp.icon}</span>
+              <div>
+                <div class="text-xs font-semibold text-slate-100">${sp.name}</div>
+                <div class="text-[10px] text-slate-400">Bioload ${sp.bioload}${sp.maxCount ? ` • Maks ${sp.maxCount}` : ''}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button data-act="minus" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700">−</button>
+              <span class="w-6 text-center text-xs font-bold text-emerald-300">${count}</span>
+              <button data-act="plus" class="w-7 h-7 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold text-xs border border-emerald-500/40">+</button>
+            </div>
+          `;
+          row.querySelector('[data-act="minus"]').addEventListener('click', () => {
+            removeFaunaBySpecies(sp.id);
+            renderFaunaModalUI();
+          });
+          row.querySelector('[data-act="plus"]').addEventListener('click', () => {
+            spawnFauna(sp.id, null, null, true);
+            renderFaunaModalUI();
+          });
+          grid.appendChild(row);
+        });
+
+        section.appendChild(grid);
+        listEl.appendChild(section);
+      });
+    }
+
+    function renderCatalogTabsUI() {
+      const tabBar = document.getElementById('catalog-tabs');
+      tabBar.innerHTML = '';
+      DATA.catalogTabs.forEach(tab => {
+        const active = state.activeTab === tab.id;
+        const btn = document.createElement('button');
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition ${
+          active
+            ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+            : 'text-slate-400 hover:text-slate-200 border border-transparent'
+        }`;
+        btn.textContent = tab.label;
+        btn.addEventListener('click', () => {
+          state.activeTab = tab.id;
+          renderCatalogTabsUI();
+          renderCatalogUI();
+        });
+        tabBar.appendChild(btn);
+      });
+    }
+
+    function renderCatalogUI() {
+      const dock = document.getElementById('catalog-dock');
+      dock.innerHTML = '';
+
+      // Tab Khusus Fauna (Ikan Hias / Udang & Keong) -> Drag & Drop ke Tangki + Klik Cepat
+      if (state.activeTab === 'fish' || state.activeTab === 'inverts') {
+        const list = FAUNA_CATALOG.filter(f => f.dockTab === state.activeTab);
+        list.forEach(sp => {
+          const liveCount = state.fauna.filter(f => f.config.id === sp.id).length;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'group relative flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 hover:border-emerald-400/60 text-xs font-medium text-slate-100 whitespace-nowrap transition select-none cursor-grab active:cursor-grabbing';
+          card.title = `Drag ke air atau klik cepat untuk menjatuhkan ${sp.name}`;
+          card.innerHTML = `
+            <span class="w-6 h-6 rounded-lg bg-slate-900/90 border border-slate-700/80 flex items-center justify-center text-sm leading-none">${sp.icon}</span>
+            <span class="text-left leading-tight">
+              <span class="block text-[11px] font-semibold text-slate-100">${sp.name}</span>
+              <span class="block text-[9px] text-slate-400">${sp.maxCount ? `Maks ${sp.maxCount}` : 'Drag / Klik'}</span>
+            </span>
+            <span class="ml-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${liveCount > 0 ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40' : 'bg-slate-900 text-slate-400'}">${liveCount}</span>
+          `;
+
+          const startDockDrag = (e) => {
+            const pt = e.touches ? e.touches[0] : e;
+            state.dockDrag = {
+              active: true,
+              speciesId: sp.id,
+              startX: pt.clientX,
+              startY: pt.clientY,
+              moved: false
+            };
+          };
+          card.addEventListener('mousedown', startDockDrag);
+          card.addEventListener('touchstart', startDockDrag, { passive: true });
+          dock.appendChild(card);
+        });
+        return;
+      }
+
+      const filtered = state.activeTab === 'all'
+        ? DATA.catalog
+        : DATA.catalog.filter(item => item.category === state.activeTab);
+
+      filtered.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 hover:border-cyan-500/50 text-xs font-medium text-slate-100 whitespace-nowrap transition active:scale-95';
+        btn.innerHTML = `<span class="text-sm leading-none">${item.icon}</span><span>${item.name}</span>`;
+        btn.addEventListener('click', () => {
+          addItemToTank(item.id);
+          showToast(`${item.name} ditambahkan ke tangki`);
+        });
+        dock.appendChild(btn);
+      });
+    }
+
+    function bindEvents() {
+      window.addEventListener('resize', handleResize);
+
+      // Input custom panjang & tinggi
+      const onDimChange = () => {
+        const l = Math.max(20, Math.min(150, Number(document.getElementById('input-length').value) || 60));
+        const h = Math.max(20, Math.min(80, Number(document.getElementById('input-height').value) || 36));
+        state.tank.length = l;
+        state.tank.height = h;
+        state.tank.depth = Math.round(Math.max(25, l * 0.5));
+        state.tank.presetId = 'custom';
+        renderPresetsUI();
+        syncTankMetrics();
+        saveStateToStorage();
+      };
+      document.getElementById('input-length').addEventListener('change', onDimChange);
+      document.getElementById('input-height').addEventListener('change', onDimChange);
+
+      document.getElementById('select-theme').addEventListener('change', (e) => {
+        state.tank.theme = e.target.value;
+        saveStateToStorage();
+        showToast(`Tema Air: ${DATA.waterThemes[e.target.value].name}`);
+      });
+
+      document.getElementById('select-substrate').addEventListener('change', (e) => {
+        state.tank.substrate = e.target.value;
+        saveStateToStorage();
+        showToast(`Substrat: ${DATA.substrates[e.target.value].name}`);
+      });
+
+      // Ubah Ukuran Item Terpilih (+/-)
+      const adjustScale = (delta) => {
+        const item = state.items.find(it => it.uid === state.selectedItemId);
+        if (!item) return;
+        item.scale = Math.max(0.5, Math.min(1.8, Number(((item.scale || 1) + delta).toFixed(2))));
+        updateSelectionControls();
+        saveStateToStorage();
+      };
+      document.getElementById('btn-scale-down').addEventListener('click', () => adjustScale(-0.15));
+      document.getElementById('btn-scale-up').addEventListener('click', () => adjustScale(0.15));
+
+      // Hapus Terpilih, Auto-Scape & Bersihkan
+      document.getElementById('btn-delete-selected').addEventListener('click', () => {
+        if (state.selectedItemId === null) return;
+        state.items = state.items.filter(it => it.uid !== state.selectedItemId);
+        state.selectedItemId = null;
+        updateSelectionControls();
+        saveStateToStorage();
+        showToast('Item terpilih dihapus');
+      });
+
+      document.getElementById('btn-autoscape').addEventListener('click', () => applyAutoScape(false));
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        state.items = [];
+        state.pellets = [];
+        state.selectedItemId = null;
+        updateSelectionControls();
+        saveStateToStorage();
+        showToast('Dekorasi tangki dibersihkan');
+      });
+
+      // Foto PNG & Mini-Game Gelembung Emas
+      document.getElementById('btn-snapshot').addEventListener('click', captureTankPNG);
+      document.getElementById('btn-minigame').addEventListener('click', startMiniGame);
+      document.getElementById('btn-mg-replay').addEventListener('click', startMiniGame);
+      document.getElementById('btn-mg-close').addEventListener('click', () => {
+        document.getElementById('minigame-result').classList.add('hidden');
+        document.getElementById('minigame-result').classList.remove('flex');
+      });
+
+      // Panel Fauna & Mode Zen
+      const faunaPanel = document.getElementById('fauna-panel');
+      document.getElementById('btn-open-fauna').addEventListener('click', () => {
+        renderFaunaModalUI();
+        faunaPanel.classList.remove('hidden');
+        faunaPanel.classList.add('flex');
+      });
+      document.getElementById('btn-close-fauna').addEventListener('click', () => {
+        faunaPanel.classList.add('hidden');
+        faunaPanel.classList.remove('flex');
+      });
+      faunaPanel.addEventListener('click', (e) => {
+        if (e.target === faunaPanel) {
+          faunaPanel.classList.add('hidden');
+          faunaPanel.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('btn-zen-mode').addEventListener('click', () => toggleZenMode(true));
+      document.getElementById('btn-exit-zen').addEventListener('click', () => toggleZenMode(false));
+
+      // Interaksi Mouse & Touch di Canvas
+      canvas.addEventListener('mousedown', handlePointerDown);
+      window.addEventListener('mousemove', handlePointerMove);
+      window.addEventListener('mouseup', handlePointerUp);
+      canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+      window.addEventListener('touchmove', handlePointerMove, { passive: false });
+      window.addEventListener('touchend', handlePointerUp);
+
+      // Drag & Drop Fauna dari Dock Bawah ke Tangki (+ Klik Cepat jatuh dari permukaan)
+      const ghost = document.getElementById('fauna-drag-ghost');
+      const ghostIcon = document.getElementById('fauna-drag-icon');
+      const ghostName = document.getElementById('fauna-drag-name');
+
+      const onDockDragMove = (e) => {
+        if (!state.dockDrag.active) return;
+        const pt = e.touches ? e.touches[0] : e;
+        if (!state.dockDrag.moved && Math.hypot(pt.clientX - state.dockDrag.startX, pt.clientY - state.dockDrag.startY) > 8) {
+          state.dockDrag.moved = true;
+          const sp = FAUNA_CATALOG.find(f => f.id === state.dockDrag.speciesId);
+          if (sp) {
+            ghostIcon.textContent = sp.icon;
+            ghostName.textContent = sp.name;
+          }
+          ghost.classList.remove('hidden');
+          ghost.classList.add('flex');
+        }
+        if (state.dockDrag.moved) {
+          if (e.cancelable) e.preventDefault();
+          ghost.style.left = `${pt.clientX}px`;
+          ghost.style.top = `${pt.clientY}px`;
+        }
+      };
+
+      const onDockDragEnd = (e) => {
+        if (!state.dockDrag.active) return;
+        const { speciesId, moved } = state.dockDrag;
+        state.dockDrag.active = false;
+        state.dockDrag.speciesId = null;
+        ghost.classList.add('hidden');
+        ghost.classList.remove('flex');
+
+        const r = state.tankRect;
+        const sp = FAUNA_CATALOG.find(f => f.id === speciesId);
+        if (!sp) return;
+
+        if (!moved) {
+          // Klik cepat pada kartu -> jatuhkan fauna dari permukaan air
+          const dropX = r.x + r.w * (0.20 + Math.random() * 0.60);
+          const dropY = r.waterY + 10;
+          if (spawnFauna(speciesId, dropX, dropY, true)) {
+            showToast(`${sp.name} masuk ke tangki!`);
+          }
+          return;
+        }
+
+        const pt = e.changedTouches ? e.changedTouches[0] : e;
+        const rect = canvas.getBoundingClientRect();
+        const cx = pt.clientX - rect.left;
+        const cy = pt.clientY - rect.top;
+        const insideWater = cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h;
+        if (insideWater) {
+          if (spawnFauna(speciesId, cx, Math.max(r.waterY + 8, cy), true)) {
+            showToast(`${sp.name} dilepas ke tangki!`);
+          }
+        }
+      };
+
+      window.addEventListener('mousemove', onDockDragMove);
+      window.addEventListener('mouseup', onDockDragEnd);
+      window.addEventListener('touchmove', onDockDragMove, { passive: false });
+      window.addEventListener('touchend', onDockDragEnd);
+    }
+
+    // =========================================================================
+    // === INISIALISASI APLIKASI ===
+    // =========================================================================
+    window.onload = function () {
+      initDustParticles();
+      initAlgaePatches();
+      renderPresetsUI();
+      renderDropdownsUI();
+      renderEquipmentUI();
+      renderInteractionBarUI();
+      renderCatalogTabsUI();
+      renderCatalogUI();
+      bindEvents();
+      handleResize();
+      syncTankMetrics();
+
+      // Muat otomatis dari localStorage jika tersedia; jika belum, buat komposisi awal
+      const loaded = loadStateFromStorage();
+      if (!loaded) {
+        applyAutoScape(true);
+        for (let i = 0; i < 5; i++) spawnFauna('cardinal_tetra', null, null, false, 1.0, true);
+        for (let i = 0; i < 3; i++) spawnFauna('red_cherry', null, null, false, 1.0, true);
+        spawnFauna('kuhli_loach', null, null, false, 1.0, true);
+        spawnFauna('nerite_snail', null, null, false, 1.0, true);
+        saveStateToStorage();
+      }
+
+      state.lastFrame = performance.now();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>

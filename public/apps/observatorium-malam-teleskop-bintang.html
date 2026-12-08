@@ -1,0 +1,3651 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Observatorium Malam &amp; Teleskop Bintang: Stargazing Observatory</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050816;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #e2e8f0;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    #skyCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #skyCanvas.dragging {
+      cursor: grabbing;
+    }
+
+    #skyCanvas.tracing {
+      cursor: crosshair;
+    }
+
+    /* Efek kaca gelap astronomi tengah malam */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.78), rgba(10, 14, 34, 0.86));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(199, 210, 254, 0.12);
+    }
+
+    /* Slider kustom astronomi */
+    .astro-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(79, 70, 229, 0.45), rgba(56, 189, 248, 0.6));
+      outline: none;
+    }
+
+    .astro-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef3c7, #f59e0b);
+      border: 2px solid #fffbeb;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .astro-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .astro-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef3c7, #f59e0b);
+      border: 2px solid #fffbeb;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
+      cursor: pointer;
+    }
+
+    /* Animasi denyut tombol potret saat fokus optimal */
+    @keyframes pulseCapture {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55), 0 4px 18px rgba(56, 189, 248, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(251, 191, 36, 0), 0 4px 24px rgba(251, 191, 36, 0.5);
+      }
+    }
+
+    .capture-ready {
+      animation: pulseCapture 1.8s infinite;
+    }
+
+    /* Scrollbar halus untuk modal Jurnal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(129, 140, 248, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body>
+  <!-- Kanvas Utama Panorama Langit Malam & Lensa Teleskop -->
+  <canvas id="skyCanvas"></canvas>
+
+  <!-- Header Atas: Judul & Tombol Navigasi -->
+  <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-20 flex items-center justify-between gap-2 pointer-events-none">
+    <!-- Identitas Observatorium -->
+    <div class="glass-panel rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-2.5 border border-indigo-300/20 pointer-events-auto">
+      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-indigo-500/40 to-amber-400/30 border border-amber-300/40 flex items-center justify-center text-base sm:text-lg shadow-inner">
+        🔭
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="font-display text-xs sm:text-sm md:text-base font-bold tracking-wide text-amber-100 leading-tight">
+            Observatorium Malam
+          </h1>
+          <span id="rankBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400/15 text-amber-200 border border-amber-300/35">
+            ⭐ Pengamat Pemula
+          </span>
+        </div>
+        <p class="text-[10px] sm:text-[11px] text-indigo-200/75 hidden sm:block">
+          Geser langit • Seret bintang rasi • Atur fokus &amp; potret
+        </p>
+      </div>
+    </div>
+
+    <!-- Tombol Aksi Kanan Atas -->
+    <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+      <!-- Tombol Pemicu Cepat Fenomena Langit Langka -->
+      <button id="btnPhenomenon" title="Munculkan Fenomena Langit Langka (Komet / ISS / Hujan Meteor / Aurora / Blood Moon)"
+        class="glass-panel rounded-xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-cyan-100 hover:bg-cyan-900/45 active:scale-95 transition flex items-center gap-1.5 border border-cyan-300/35">
+        <span>☄️</span>
+        <span class="hidden md:inline">Amati Fenomena</span>
+      </button>
+
+      <!-- Tombol Toggle Musik Kosmik (Web Audio Pad Synth) -->
+      <button id="btnMusic" title="Aktifkan/Matikan Musik Ambient Luar Angkasa"
+        class="glass-panel rounded-xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-purple-100 hover:bg-purple-900/45 active:scale-95 transition flex items-center gap-1.5 border border-purple-300/30 opacity-80">
+        <span>🎵</span>
+        <span class="hidden lg:inline">Musik Kosmik</span>
+      </button>
+
+      <!-- Toggle Pemandu Langit -->
+      <button id="btnGuide" title="Tampilkan/Sembunyikan Pemandu Langit"
+        class="glass-panel rounded-xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-indigo-100 hover:bg-indigo-900/50 active:scale-95 transition flex items-center gap-1.5 border border-indigo-300/25">
+        <svg class="w-4 h-4 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+        </svg>
+        <span class="hidden lg:inline">Pemandu</span>
+      </button>
+
+      <!-- Tombol Jurnal Astronomi -->
+      <button id="btnJournal"
+        class="glass-panel rounded-xl px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-medium text-amber-100 hover:bg-indigo-900/50 active:scale-95 transition flex items-center gap-1.5 sm:gap-2 border border-amber-300/30">
+        <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </svg>
+        <span class="hidden sm:inline">Jurnal</span>
+        <span id="journalBadge" class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30">0/17</span>
+      </button>
+
+      <!-- Tombol Mute/Unmute Audio Malam -->
+      <button id="btnMute" title="Suara Malam Sintetis (Aktif/Bisu)"
+        class="glass-panel rounded-xl p-2 text-indigo-100 hover:bg-indigo-900/50 active:scale-95 transition border border-indigo-300/25 flex items-center justify-center">
+        <svg id="iconSoundOn" class="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg id="iconSoundOff" class="w-4 h-4 sm:w-5 sm:h-5 text-rose-300 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Papan Misi Pengamatan Berbasis Koordinat (Sudut Kiri Atas) -->
+  <aside id="missionCard" class="fixed top-[66px] sm:top-[76px] left-3 sm:left-5 z-20 w-[250px] sm:w-[300px] glass-panel rounded-2xl p-3 border border-sky-300/25 transition-all duration-300">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5">
+        <span class="text-sm">🧭</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Misi Pengamatan</span>
+        <span id="missionProgress" class="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30">1/6</span>
+      </div>
+      <button id="btnToggleMission" title="Sembunyikan/Tampilkan Misi" class="text-xs text-indigo-200/70 hover:text-amber-200 px-1.5 py-0.5 rounded-lg hover:bg-indigo-900/50 transition">−</button>
+    </div>
+    <div id="missionBody" class="mt-1.5">
+      <p id="missionText" class="text-xs leading-relaxed text-indigo-100/90">
+        Memuat misi koordinat...
+      </p>
+    </div>
+  </aside>
+
+  <!-- Peta Langit Mini (All-Sky Mini-Map) di Sudut Kanan Atas -->
+  <aside id="minimapCard" class="fixed top-[66px] sm:top-[76px] right-3 sm:right-5 z-20 glass-panel rounded-2xl p-2.5 border border-indigo-300/25 transition-all duration-300">
+    <div class="flex items-center justify-between gap-2 mb-1.5">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-200/90 flex items-center gap-1">
+        <span>🗺️</span> Peta Langit
+      </span>
+      <button id="btnToggleMinimap" title="Sembunyikan/Tampilkan Peta Mini" class="text-xs text-indigo-200/70 hover:text-amber-200 px-1.5 py-0.5 rounded-lg hover:bg-indigo-900/50 transition">−</button>
+    </div>
+    <div id="minimapBody">
+      <canvas id="minimapCanvas" width="168" height="84" class="rounded-xl border border-indigo-300/25 cursor-pointer block bg-slate-950/80"></canvas>
+      <p class="text-[9px] text-indigo-200/60 mt-1 text-center">Klik peta untuk arahkan teleskop</p>
+    </div>
+  </aside>
+
+  <!-- Notifikasi Toast Melayang -->
+  <div id="toastContainer" class="fixed top-[70px] sm:top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center gap-2 w-[90%] max-w-md"></div>
+
+  <!-- Panel Kontrol Bawah: Zoom, Fokus, Filter Optik & Tombol Potret -->
+  <footer class="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-5 sm:right-5 z-20 flex flex-col items-center gap-2 pointer-events-none">
+    <div class="glass-panel rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 pointer-events-auto max-w-full border border-indigo-300/20">
+
+      <!-- Kontrol Zoom Teleskop -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <span class="text-[10px] sm:text-xs font-medium text-indigo-200/80 uppercase tracking-wider">Zoom</span>
+        <button id="btnZoomOut" class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-slate-800/80 hover:bg-indigo-800/70 border border-indigo-300/20 text-indigo-100 font-bold flex items-center justify-center active:scale-90 transition">−</button>
+        <input id="zoomSlider" type="range" min="1.5" max="4.0" step="0.1" value="2.2" class="astro-slider w-20 sm:w-24" />
+        <button id="btnZoomIn" class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-slate-800/80 hover:bg-indigo-800/70 border border-indigo-300/20 text-indigo-100 font-bold flex items-center justify-center active:scale-90 transition">+</button>
+        <span id="zoomValue" class="text-xs font-semibold text-amber-200 w-9 text-right tabular-nums">2.2x</span>
+      </div>
+
+      <div class="hidden md:block w-px h-7 bg-indigo-300/20"></div>
+
+      <!-- Kontrol Fokus Lensa -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <span class="text-[10px] sm:text-xs font-medium text-indigo-200/80 uppercase tracking-wider">Fokus</span>
+        <input id="focusSlider" type="range" min="0" max="100" step="1" value="50" class="astro-slider w-20 sm:w-28" />
+        <span id="focusStatus" class="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800/80 text-indigo-200/80 border border-indigo-300/20 min-w-[96px] text-center">
+          50%
+        </span>
+      </div>
+
+      <div class="hidden md:block w-px h-7 bg-indigo-300/20"></div>
+
+      <!-- 3 Tombol Filter Spektrum Optik -->
+      <div id="filterGroup" class="flex items-center gap-1 bg-slate-950/60 p-1 rounded-xl border border-indigo-300/20">
+        <button data-filter="normal" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-indigo-500/40 text-amber-100 border border-indigo-300/50 shadow-sm">
+          Optik
+        </button>
+        <button data-filter="nebula" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition text-fuchsia-200/80 hover:bg-fuchsia-900/40 border border-transparent">
+          Nebula
+        </button>
+        <button data-filter="infrared" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition text-amber-200/80 hover:bg-amber-900/40 border border-transparent">
+          Inframerah
+        </button>
+      </div>
+
+      <div class="hidden sm:block w-px h-7 bg-indigo-300/20"></div>
+
+      <!-- Tombol Potret Objek (Spasi) -->
+      <button id="btnCapture" disabled
+        class="rounded-xl px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-200 bg-slate-800/70 text-slate-400 border border-slate-600/40 cursor-not-allowed">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+        <span id="captureLabel">Potret Objek (Spasi)</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Modal Jurnal Astronomi -->
+  <div id="journalModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-6">
+    <div class="glass-panel rounded-3xl w-full max-w-4xl max-h-[88vh] flex flex-col border border-indigo-300/25 overflow-hidden">
+      <!-- Header Modal -->
+      <div class="px-5 py-4 sm:px-6 sm:py-5 border-b border-indigo-300/15 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-lg sm:text-xl font-bold text-amber-100 flex items-center gap-2">
+            <span>📖</span> Jurnal Astronomi
+          </h2>
+          <p id="journalSummary" class="text-xs sm:text-sm text-indigo-200/80 mt-0.5">
+            Terdokumentasi: 0 dari 17 keajaiban langit malam.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnAskReset" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-400/30 transition">
+            Reset
+          </button>
+          <button id="btnCloseJournal" class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-indigo-800/70 text-indigo-100 flex items-center justify-center border border-indigo-300/20 transition">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Konfirmasi Reset Inline (Tanpa confirm() browser) -->
+      <div id="resetConfirmBar" class="hidden px-5 py-3 bg-rose-950/70 border-b border-rose-400/30 items-center justify-between gap-3">
+        <span class="text-xs sm:text-sm text-rose-100">Hapus semua catatan foto &amp; progres rasi bintang di Jurnal?</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnResetYes" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500 hover:bg-rose-400 text-white transition">Ya, Hapus</button>
+          <button id="btnResetNo" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Batal</button>
+        </div>
+      </div>
+
+      <!-- Grid Koleksi Objek Langit -->
+      <div id="journalGrid" class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-y-auto custom-scroll"></div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // === DATA & KONFIGURASI ===
+    // =========================================================================
+
+    const CONFIG = {
+      WORLD_WIDTH: 3000,
+      WORLD_HEIGHT: 1500,
+      MIN_ZOOM: 1.5,
+      MAX_ZOOM: 4.0,
+      DEFAULT_ZOOM: 2.2,
+      DEFAULT_FOCUS: 50,
+      FOCUS_TOLERANCE: 10,
+      STAR_COUNT: 460,
+      PAN_SPEED: 480, // piksel dunia per detik untuk tombol WASD/Panah
+      PHENOMENON_INTERVAL: 52, // detik antar kemunculan fenomena otomatis
+      STORAGE_KEY: 'stargazing_observatory_journal_v1'
+    };
+
+    // Titik Fokus Optimal (0–100) untuk tiap objek langit, rasi, & fenomena
+    const OPTIMAL_FOCUS_MAP = {
+      moon: 28,
+      saturn: 74,
+      jupiter: 66,
+      mars: 58,
+      orion_nebula: 82,
+      andromeda: 90,
+      ring_nebula: 86,
+      orion: 52,
+      ursa_major: 48,
+      crux: 45,
+      scorpius: 55,
+      cygnus: 50,
+      comet: 62,
+      iss: 22,
+      meteor_shower: 36,
+      aurora: 40,
+      blood_moon: 28
+    };
+
+    // Gelar Pangkat Astronom otomatis berdasarkan jumlah koleksi Jurnal
+    const ASTRONOMER_RANKS = [
+      { min: 0, title: 'Pengamat Pemula', icon: '⭐' },
+      { min: 4, title: 'Pencari Rasi', icon: '🌟' },
+      { min: 8, title: 'Penjelajah Bima Sakti', icon: '🌌' },
+      { min: 13, title: 'Ahli Observatorium', icon: '🔭' },
+      { min: 17, title: 'Master Astronom', icon: '👑' }
+    ];
+
+    // Daftar Objek Langit (Data-Driven: mudah ditambah di tahap berikutnya)
+    const CELESTIAL_OBJECTS = [
+      {
+        id: 'moon',
+        name: 'Bulan (Luna)',
+        category: 'Satelit Alami Bumi',
+        x: 1120, // AZ ~134°
+        y: 520,  // ALT ~+59°
+        baseRadius: 34,
+        captureRadius: 68,
+        glowColor: 'rgba(254, 243, 199, 0.45)',
+        accentColor: '#fde68a',
+        emoji: '🌕',
+        hint: 'Cari cahaya kuning-perak lembut di sekitar AZ 134°, ALT +59°.',
+        fact: 'Bulan berjarak rata-rata 384.400 km dari Bumi. Kawah-kawah di permukaannya terbentuk dari tumbukan asteroid miliaran tahun lalu dan tetap awet karena Bulan tidak memiliki atmosfer.'
+      },
+      {
+        id: 'saturn',
+        name: 'Planet Saturnus',
+        category: 'Planet Gas Raksasa',
+        x: 2040, // AZ ~245°
+        y: 440,  // ALT ~+63°
+        baseRadius: 24,
+        captureRadius: 58,
+        glowColor: 'rgba(251, 191, 36, 0.42)',
+        accentColor: '#fbbf24',
+        emoji: '🪐',
+        hint: 'Bintang keemasan stabil di sekitar AZ 245°, ALT +63°.',
+        fact: 'Cincin ikonik Saturnus membentang hingga 282.000 km lebarnya, namun rata-rata ketebalannya hanya sekitar 10 meter dan tersusun dari miliaran bongkahan es dan batu.'
+      },
+      {
+        id: 'jupiter',
+        name: 'Planet Jupiter',
+        category: 'Planet Gas Raksasa',
+        x: 680,  // AZ ~82°
+        y: 420,  // ALT ~+64°
+        baseRadius: 27,
+        captureRadius: 60,
+        glowColor: 'rgba(253, 186, 116, 0.4)',
+        accentColor: '#fdba74',
+        emoji: '🟠',
+        hint: 'Planet paling terang di sektor barat-utara dekat AZ 82°, ALT +64°.',
+        fact: 'Jupiter adalah planet terbesar di Tata Surya. Melalui teleskop kecil, kita dapat mengamati sabuk awan badainya serta 4 bulan terbesarnya: Io, Europa, Ganymede, dan Callisto.'
+      },
+      {
+        id: 'mars',
+        name: 'Planet Mars',
+        category: 'Planet Terestrial',
+        x: 2420, // AZ ~290°
+        y: 780,  // ALT ~+46°
+        baseRadius: 19,
+        captureRadius: 52,
+        glowColor: 'rgba(248, 113, 113, 0.45)',
+        accentColor: '#f87171',
+        emoji: '🔴',
+        hint: 'Titik merah berkarat hangat di sekitar AZ 290°, ALT +46°.',
+        fact: 'Warna merah khas Mars berasal dari oksida besi (karat) yang menyelimuti permukaannya. Mars juga memiliki Olympus Mons, gunung berapi tertinggi di Tata Surya.'
+      },
+      {
+        id: 'orion_nebula',
+        name: 'Nebula Orion (M42)',
+        category: 'Nebula Emisi',
+        x: 1510, // AZ ~181°
+        y: 825,  // ALT ~+44°
+        baseRadius: 25,
+        captureRadius: 55,
+        glowColor: 'rgba(217, 70, 239, 0.48)',
+        accentColor: '#e879f9',
+        emoji: '🌌',
+        hint: 'Kabut magenta-biru tepat di bawah Sabuk Orion (AZ 181°, ALT +44°).',
+        fact: 'Nebula Orion berjarak sekitar 1.344 tahun cahaya dan merupakan "pabrik bintang" raksasa tempat ribuan bintang muda lahir dari awan gas dan debu kosmik.'
+      },
+      {
+        id: 'andromeda',
+        name: 'Galaksi Andromeda (M31)',
+        category: 'Galaksi Spiral (Filter Nebula)',
+        x: 1750, // AZ ~210°
+        y: 600,  // ALT ~+55°
+        baseRadius: 26,
+        captureRadius: 58,
+        requiresFilter: 'nebula',
+        glowColor: 'rgba(244, 114, 182, 0.5)',
+        accentColor: '#f472b6',
+        emoji: '🌀',
+        hint: 'Aktifkan Filter Nebula di sekitar AZ 210°, ALT +55°.',
+        fact: 'Galaksi Andromeda adalah galaksi spiral raksasa terdekat dari Bima Sakti yang berjarak 2,5 juta tahun cahaya dan menampung sekitar satu triliun bintang.'
+      },
+      {
+        id: 'ring_nebula',
+        name: 'Nebula Cincin (M57)',
+        category: 'Nebula Planetari (Filter Nebula)',
+        x: 900,  // AZ ~108°
+        y: 360,  // ALT ~+67°
+        baseRadius: 20,
+        captureRadius: 50,
+        requiresFilter: 'nebula',
+        glowColor: 'rgba(56, 189, 248, 0.5)',
+        accentColor: '#38bdf8',
+        emoji: '💍',
+        hint: 'Aktifkan Filter Nebula di sekitar AZ 108°, ALT +67°.',
+        fact: 'Nebula Cincin adalah selubung gas bercahaya warna-warni yang dilepaskan oleh bintang sekarat di rasi Lyra, menyisakan bintang katai putih panas di pusatnya.'
+      }
+    ];
+
+    // Daftar 5 Rasi Bintang Ikonik (Data-Driven)
+    const CONSTELLATIONS = [
+      {
+        id: 'orion',
+        name: 'Rasi Orion (Pemburu)',
+        category: 'Rasi Bintang',
+        emoji: '🏹',
+        center: { x: 1510, y: 740 },
+        captureRadius: 115,
+        hint: 'Hubungkan 7 bintang utama Sang Pemburu di sekitar AZ 181°, ALT +48°.',
+        fact: 'Orion mudah dikenali dari tiga bintang sejajar di bagian pinggangnya (Sabuk Orion: Alnitak, Alnilam, dan Mintaka) serta bintang raksasa merah Betelgeuse di bahunya.',
+        stars: [
+          { x: 1415, y: 585, name: 'Betelgeuse', mag: 1.35, color: '#fca5a5' }, // 0
+          { x: 1595, y: 605, name: 'Bellatrix', mag: 1.15, color: '#bfdbfe' },  // 1
+          { x: 1468, y: 735, name: 'Alnitak', mag: 1.1, color: '#e0f2fe' },     // 2
+          { x: 1510, y: 740, name: 'Alnilam', mag: 1.2, color: '#e0f2fe' },     // 3
+          { x: 1552, y: 745, name: 'Mintaka', mag: 1.1, color: '#e0f2fe' },     // 4
+          { x: 1435, y: 890, name: 'Saiph', mag: 1.05, color: '#dbeafe' },      // 5
+          { x: 1615, y: 895, name: 'Rigel', mag: 1.4, color: '#93c5fd' }        // 6
+        ],
+        edges: [
+          [0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [5, 6]
+        ],
+        silhouetteType: 'orion'
+      },
+      {
+        id: 'ursa_major',
+        name: 'Ursa Major (Biduk)',
+        category: 'Rasi Bintang',
+        emoji: '🐻',
+        center: { x: 640, y: 760 },
+        captureRadius: 120,
+        hint: 'Cari pola gayung 7 bintang di langit barat (AZ 77°, ALT +47°).',
+        fact: 'Asterisme Biduk (Big Dipper) pada rasi Ursa Major telah digunakan pelaut selama berabad-abad untuk menemukan Bintang Utara (Polaris).',
+        stars: [
+          { x: 455, y: 730, name: 'Alkaid', mag: 1.15, color: '#dbeafe' },   // 0
+          { x: 525, y: 710, name: 'Mizar', mag: 1.1, color: '#e0f2fe' },     // 1
+          { x: 590, y: 735, name: 'Alioth', mag: 1.25, color: '#f8fafc' },   // 2
+          { x: 655, y: 760, name: 'Megrez', mag: 1.0, color: '#e0f2fe' },    // 3
+          { x: 675, y: 830, name: 'Phecda', mag: 1.1, color: '#e0f2fe' },    // 4
+          { x: 775, y: 825, name: 'Merak', mag: 1.15, color: '#e0f2fe' },    // 5
+          { x: 790, y: 745, name: 'Dubhe', mag: 1.3, color: '#fde68a' }      // 6
+        ],
+        edges: [
+          [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]
+        ],
+        silhouetteType: 'ursa_major'
+      },
+      {
+        id: 'crux',
+        name: 'Crux (Salib Selatan / Pari)',
+        category: 'Rasi Bintang',
+        emoji: '✝️',
+        center: { x: 1125, y: 1020 },
+        captureRadius: 95,
+        hint: 'Bentuk layang-layang kecil di langit selatan (AZ 135°, ALT +34°).',
+        fact: 'Crux (Bintang Pari) adalah rasi terkecil dari 88 rasi resmi, tetapi paling terkenal di belahan Bumi selatan karena sumbu panjangnya menunjuk arah Kutub Selatan langit.',
+        stars: [
+          { x: 1125, y: 925, name: 'Gacrux', mag: 1.2, color: '#fed7aa' },   // 0 atas
+          { x: 1125, y: 1110, name: 'Acrux', mag: 1.35, color: '#93c5fd' },  // 1 bawah
+          { x: 1055, y: 1005, name: 'Delta Crucis', mag: 1.0, color: '#dbeafe' }, // 2 kiri
+          { x: 1195, y: 1015, name: 'Mimosa', mag: 1.25, color: '#bfdbfe' }  // 3 kanan
+        ],
+        edges: [
+          [0, 1], [2, 3]
+        ],
+        silhouetteType: 'crux'
+      },
+      {
+        id: 'scorpius',
+        name: 'Scorpius (Kalajengking)',
+        category: 'Rasi Bintang',
+        emoji: '🦂',
+        center: { x: 2040, y: 980 },
+        captureRadius: 125,
+        hint: 'Pola huruf J melengkung dengan bintang merah Antares (AZ 245°, ALT +36°).',
+        fact: 'Jantung rasi Scorpius adalah Antares, bintang super-raksasa merah yang ukurannya ratusan kali lebih besar dari Matahari.',
+        stars: [
+          { x: 1925, y: 850, name: 'Graffias', mag: 1.05, color: '#dbeafe' }, // 0
+          { x: 1945, y: 895, name: 'Dschubba', mag: 1.1, color: '#e0f2fe' },  // 1
+          { x: 2015, y: 910, name: 'Antares', mag: 1.4, color: '#f87171' },   // 2
+          { x: 2045, y: 985, name: 'Epsilon Sco', mag: 1.05, color: '#fde68a' }, // 3
+          { x: 2070, y: 1065, name: 'Sargas', mag: 1.15, color: '#fef08a' },  // 4
+          { x: 2150, y: 1080, name: 'Shaula', mag: 1.25, color: '#bfdbfe' },  // 5
+          { x: 2180, y: 1025, name: 'Lesath', mag: 1.0, color: '#dbeafe' }    // 6
+        ],
+        edges: [
+          [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6]
+        ],
+        silhouetteType: 'scorpius'
+      },
+      {
+        id: 'cygnus',
+        name: 'Cygnus (Angsa)',
+        category: 'Rasi Bintang',
+        emoji: '🦢',
+        center: { x: 2450, y: 465 },
+        captureRadius: 120,
+        hint: 'Salib Utara yang membentang di jalur Bima Sakti (AZ 294°, ALT +62°).',
+        fact: 'Cygnus tampak seperti angsa yang terbang menyusuri jalur Galaksi Bima Sakti, dengan bintang raksasa super terang Deneb di bagian ekornya.',
+        stars: [
+          { x: 2450, y: 345, name: 'Deneb', mag: 1.35, color: '#f8fafc' },    // 0 ekor
+          { x: 2450, y: 455, name: 'Sadr', mag: 1.2, color: '#fef9c3' },      // 1 pusat
+          { x: 2450, y: 590, name: 'Albireo', mag: 1.15, color: '#fde68a' },  // 2 kepala
+          { x: 2320, y: 475, name: 'Gienah', mag: 1.1, color: '#fed7aa' },    // 3 sayap kiri
+          { x: 2580, y: 435, name: 'Fawaris', mag: 1.1, color: '#dbeafe' }    // 4 sayap kanan
+        ],
+        edges: [
+          [0, 1], [1, 2], [3, 1], [1, 4]
+        ],
+        silhouetteType: 'cygnus'
+      }
+    ];
+
+    // Daftar 3 Fenomena Langit Langka (Data-Driven)
+    const RARE_PHENOMENA = [
+      {
+        id: 'comet',
+        name: 'Komet Berekor Panjang',
+        category: 'Fenomena Langka',
+        emoji: '☄️',
+        captureRadius: 72,
+        hint: 'Melintas perlahan dengan ekor debu panjang. Klik "Amati Fenomena" atau tunggu kemunculannya.',
+        fact: 'Komet adalah "bola salju kotor" dari es dan debu luar angkasa. Saat mendekati Matahari, esnya menguap membentuk koma terang dan ekor panjang yang selalu menjauhi Matahari.'
+      },
+      {
+        id: 'iss',
+        name: 'Stasiun Luar Angkasa (ISS)',
+        category: 'Fenomena Langka',
+        emoji: '🛰️',
+        captureRadius: 65,
+        hint: 'Titik terang bergerak konstan melintasi langit. Zoom maksimal untuk melihat panel surya emasnya!',
+        fact: 'International Space Station (ISS) mengorbit Bumi pada ketinggian ~400 km dengan kecepatan 28.000 km/jam, mengelilingi Bumi 16 kali dalam sehari.'
+      },
+      {
+        id: 'meteor_shower',
+        name: 'Hujan Meteor Perseids',
+        category: 'Fenomena Langka',
+        emoji: '🌠',
+        captureRadius: 120,
+        hint: 'Sekelompok bintang jatuh berkilau memancar beruntun dari satu sektor langit malam.',
+        fact: 'Hujan meteor terjadi ketika Bumi melintasi jejak debu kosmik sisa komet. Butiran debu seukuran pasir terbakar di atmosfer membentuk kilatan indah di langit malam.'
+      },
+      {
+        id: 'aurora',
+        name: 'Aurora Borealis',
+        category: 'Fenomena Spesial',
+        emoji: '🟢',
+        captureRadius: 145,
+        hint: 'Tirai cahaya hijau-ungu bergelombang lembut di dekat cakrawala atas bukit observatorium.',
+        fact: 'Aurora Borealis terbentuk saat partikel bermuatan dari angin Matahari bertumbukan dengan atom oksigen dan nitrogen di atmosfer atas Bumi, memancarkan tirai cahaya hijau dan ungu.'
+      },
+      {
+        id: 'blood_moon',
+        name: 'Gerhana Bulan Merah (Blood Moon)',
+        category: 'Fenomena Spesial',
+        emoji: '🩸',
+        captureRadius: 72,
+        hint: 'Saat gerhana berlangsung, arahkan teleskop ke posisi Bulan (AZ 134°, ALT +59°) yang berubah merah tembaga.',
+        fact: 'Saat gerhana Bulan total, Bumi menghalangi cahaya langsung Matahari. Hanya cahaya merah yang dibiaskan atmosfer Bumi yang mencapai permukaan Bulan, membuatnya tampak merah tembaga dramatis.'
+      }
+    ];
+
+    // Daftar Misi Pengamatan Berbasis Koordinat
+    const OBSERVATION_MISSIONS = [
+      {
+        id: 'm_andromeda',
+        targetId: 'andromeda',
+        text: 'Temukan & potret Galaksi Andromeda di sekitar AZ 210°, ALT +55° menggunakan Filter Nebula.'
+      },
+      {
+        id: 'm_saturn',
+        targetId: 'saturn',
+        text: 'Arahkan teleskop ke Planet Saturnus di sekitar AZ 245°, ALT +63°, lalu atur Fokus Lensa hingga optimal.'
+      },
+      {
+        id: 'm_ring_nebula',
+        targetId: 'ring_nebula',
+        text: 'Aktifkan Filter Nebula untuk mengungkap Nebula Cincin (M57) di sekitar AZ 108°, ALT +67°.'
+      },
+      {
+        id: 'm_moon',
+        targetId: 'moon',
+        text: 'Amati kawah Bulan (Luna) di sekitar AZ 134°, ALT +59° dengan fokus tajam, lalu potret.'
+      },
+      {
+        id: 'm_orion',
+        targetId: 'orion',
+        text: 'Hubungkan semua bintang Rasi Orion di sekitar AZ 181°, ALT +48°, lalu dokumentasikan ke Jurnal.'
+      },
+      {
+        id: 'm_phenomenon',
+        targetId: ['comet', 'iss', 'meteor_shower', 'aurora', 'blood_moon'],
+        text: 'Saksikan & potret salah satu Fenomena Langit Langka (klik "☄️ Amati Fenomena" atau tunggu melintas).'
+      }
+    ];
+
+    // =========================================================================
+    // === AUDIO ===
+    // =========================================================================
+
+    const AudioEngine = (() => {
+      let ctx = null;
+      let masterGain = null;
+      let isMuted = false;
+      let initialized = false;
+      let cricketTimer = null;
+
+      // State Musik Ambient Kosmik (Pad Synth)
+      let musicPlaying = false;
+      let musicGain = null;
+      let musicOscs = [];
+      let musicLfo = null;
+      let chordTimer = null;
+      let chordIndex = 0;
+
+      // Akor pad luar angkasa lembut (Hz)
+      const COSMIC_CHORDS = [
+        [130.81, 196.00, 246.94, 293.66], // Cmaj9
+        [110.00, 164.81, 220.00, 246.94], // Am9
+        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [146.83, 220.00, 261.63, 329.63]  // Dm9
+      ];
+
+      // Skala pentatonis lembut (C5, D5, E5, G5, A5, C6, D6, E6)
+      const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+
+      function init() {
+        if (initialized) {
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          ctx = new AudioCtx();
+          masterGain = ctx.createGain();
+          masterGain.gain.value = isMuted ? 0 : 0.45;
+          masterGain.connect(ctx.destination);
+
+          startNightAmbience();
+          initialized = true;
+        } catch (err) {
+          console.warn('Web Audio tidak tersedia:', err);
+        }
+      }
+
+      // Angin malam lembut + jangkrik berkala
+      function startNightAmbience() {
+        if (!ctx) return;
+
+        // 1. Angin malam (filtered noise + LFO pelan)
+        const bufferSize = ctx.sampleRate * 3;
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.03 * white) / 1.03;
+          lastOut = data[i];
+        }
+
+        const windSource = ctx.createBufferSource();
+        windSource.buffer = noiseBuffer;
+        windSource.loop = true;
+
+        const windFilter = ctx.createBiquadFilter();
+        windFilter.type = 'lowpass';
+        windFilter.frequency.value = 260;
+
+        const windGain = ctx.createGain();
+        windGain.gain.value = 0.08;
+
+        // Modulasi napas angin pelan
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.frequency.value = 0.12;
+        lfoGain.gain.value = 80;
+        lfo.connect(lfoGain);
+        lfoGain.connect(windFilter.frequency);
+        lfo.start();
+
+        windSource.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(masterGain);
+        windSource.start();
+
+        // 2. Jangkrik malam lembut berkala
+        scheduleCricket();
+      }
+
+      function scheduleCricket() {
+        const delay = 2600 + Math.random() * 4800;
+        cricketTimer = setTimeout(() => {
+          if (ctx && !isMuted && ctx.state === 'running') {
+            playCricketChirp();
+          }
+          scheduleCricket();
+        }, delay);
+      }
+
+      function playCricketChirp() {
+        const now = ctx.currentTime;
+        const pulses = 2 + Math.floor(Math.random() * 2);
+        const baseFreq = 4150 + Math.random() * 260;
+
+        for (let i = 0; i < pulses; i++) {
+          const t = now + i * 0.075;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.015, t + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.06);
+        }
+      }
+
+      // Denting nada pentatonis saat menghubungkan garis rasi bintang
+      function playStarConnect(stepIndex = 0) {
+        if (!ctx || isMuted) return;
+        if (ctx.state === 'suspended') ctx.resume();
+
+        const now = ctx.currentTime;
+        const freq = PENTATONIC[stepIndex % PENTATONIC.length];
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, now);
+
+        const overGain = ctx.createGain();
+        overGain.gain.value = 0.14;
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
+
+        osc.connect(gain);
+        overtone.connect(overGain);
+        overGain.connect(gain);
+        gain.connect(masterGain);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + 0.9);
+        overtone.stop(now + 0.9);
+      }
+
+      // Harpa / lonceng harmonis saat 1 rasi bintang selesai terhubung
+      function playConstellationComplete() {
+        if (!ctx || isMuted) return;
+        if (ctx.state === 'suspended') ctx.resume();
+
+        const chord = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51];
+        const now = ctx.currentTime;
+
+        chord.forEach((freq, i) => {
+          const t = now + i * 0.095;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.16, t + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0006, t + 1.9);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 1.95);
+        });
+      }
+
+      // Suara rana kamera (shutter) + kilau konfirmasi lembut
+      function playCameraShutter() {
+        if (!ctx || isMuted) return;
+        if (ctx.state === 'suspended') ctx.resume();
+
+        const now = ctx.currentTime;
+
+        // Klik mekanis rana (burst noise singkat)
+        const dur = 0.055;
+        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) {
+          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ch.length * 0.25));
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1850;
+        const nGain = ctx.createGain();
+        nGain.gain.value = 0.35;
+
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(masterGain);
+        noise.start(now);
+
+        // Denting halus tersimpan ke jurnal
+        const chimeT = now + 0.07;
+        const osc = ctx.createOscillator();
+        const cGain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, chimeT);
+        osc.frequency.exponentialRampToValueAtTime(1174.66, chimeT + 0.16);
+        cGain.gain.setValueAtTime(0.001, chimeT);
+        cGain.gain.linearRampToValueAtTime(0.11, chimeT + 0.02);
+        cGain.gain.exponentialRampToValueAtTime(0.0008, chimeT + 0.45);
+
+        osc.connect(cGain);
+        cGain.connect(masterGain);
+        osc.start(chimeT);
+        osc.stop(chimeT + 0.48);
+      }
+
+      // Denting lembut berkilau saat fenomena langit langka muncul
+      function playPhenomenonAlert() {
+        if (!ctx || isMuted) return;
+        if (ctx.state === 'suspended') ctx.resume();
+
+        const now = ctx.currentTime;
+        const notes = [659.25, 987.77, 1318.51];
+        notes.forEach((freq, idx) => {
+          const t = now + idx * 0.12;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.11, t + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0006, t + 1.4);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 1.45);
+        });
+      }
+
+      // Klik mekanis halus saat mengganti filter lensa
+      function playFilterSwitch() {
+        if (!ctx || isMuted) return;
+        if (ctx.state === 'suspended') ctx.resume();
+
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+        g.gain.setValueAtTime(0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      function toggleMute() {
+        isMuted = !isMuted;
+        if (masterGain && ctx) {
+          masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.45, ctx.currentTime, 0.05);
+        }
+        return isMuted;
+      }
+
+      // Mulai / hentikan alunan Pad Synth Musik Kosmik lembut
+      function toggleCosmicMusic() {
+        init();
+        if (!ctx) return false;
+        if (ctx.state === 'suspended') ctx.resume();
+
+        if (musicPlaying) {
+          musicPlaying = false;
+          if (chordTimer) {
+            clearInterval(chordTimer);
+            chordTimer = null;
+          }
+          if (musicGain) {
+            const now = ctx.currentTime;
+            musicGain.gain.cancelScheduledValues(now);
+            musicGain.gain.setTargetAtTime(0.0001, now, 0.45);
+          }
+          const oldOscs = musicOscs;
+          const oldLfo = musicLfo;
+          musicOscs = [];
+          musicLfo = null;
+          setTimeout(() => {
+            oldOscs.forEach(o => { try { o.stop(); o.disconnect(); } catch (_) {} });
+            if (oldLfo) { try { oldLfo.stop(); oldLfo.disconnect(); } catch (_) {} }
+          }, 1600);
+          return false;
+        }
+
+        musicPlaying = true;
+        const now = ctx.currentTime;
+        musicGain = ctx.createGain();
+        musicGain.gain.setValueAtTime(0.0001, now);
+        musicGain.gain.setTargetAtTime(0.09, now, 1.4);
+
+        const padFilter = ctx.createBiquadFilter();
+        padFilter.type = 'lowpass';
+        padFilter.frequency.setValueAtTime(520, now);
+        padFilter.Q.value = 1.2;
+
+        // LFO sangat pelan untuk efek napas ruang angkasa
+        musicLfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        musicLfo.frequency.value = 0.07;
+        lfoGain.gain.value = 190;
+        musicLfo.connect(lfoGain);
+        lfoGain.connect(padFilter.frequency);
+        musicLfo.start(now);
+
+        padFilter.connect(musicGain);
+        musicGain.connect(masterGain);
+
+        const freqs = COSMIC_CHORDS[chordIndex % COSMIC_CHORDS.length];
+        musicOscs = [];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+          osc.detune.setValueAtTime((idx - 1.5) * 4.5, now);
+          osc.connect(padFilter);
+          osc.start(now);
+          musicOscs.push(osc);
+        });
+
+        // Pergeseran akor ambient pelan setiap 7.5 detik
+        chordTimer = setInterval(() => {
+          if (!musicPlaying || !ctx || musicOscs.length === 0) return;
+          chordIndex = (chordIndex + 1) % COSMIC_CHORDS.length;
+          const nextChord = COSMIC_CHORDS[chordIndex];
+          const t = ctx.currentTime;
+          musicOscs.forEach((osc, i) => {
+            osc.frequency.setTargetAtTime(nextChord[i], t, 1.6);
+          });
+        }, 7500);
+
+        return true;
+      }
+
+      function getMuted() {
+        return isMuted;
+      }
+
+      return {
+        init,
+        playStarConnect,
+        playConstellationComplete,
+        playCameraShutter,
+        playPhenomenonAlert,
+        playFilterSwitch,
+        toggleMute,
+        toggleCosmicMusic,
+        getMuted
+      };
+    })();
+
+    // =========================================================================
+    // === RENDERER ===
+    // =========================================================================
+
+    const Renderer = (() => {
+      let milkyWayCanvas = null;
+
+      // Pre-render jalur kabut Galaksi Bima Sakti ke offscreen canvas agar mulus 60fps
+      function createMilkyWayLayer() {
+        const off = document.createElement('canvas');
+        off.width = CONFIG.WORLD_WIDTH;
+        off.height = CONFIG.WORLD_HEIGHT;
+        const octx = off.getContext('2d');
+
+        // Lintasan diagonal lembut melintasi langit malam
+        octx.save();
+        octx.translate(CONFIG.WORLD_WIDTH * 0.5, CONFIG.WORLD_HEIGHT * 0.48);
+        octx.rotate(-0.32);
+
+        const puffs = 58;
+        for (let i = 0; i < puffs; i++) {
+          const t = i / (puffs - 1) - 0.5;
+          const x = t * CONFIG.WORLD_WIDTH * 1.15 + (Math.random() - 0.5) * 140;
+          const y = Math.sin(t * Math.PI * 2.2) * 85 + (Math.random() - 0.5) * 110;
+          const r = 130 + Math.random() * 190;
+
+          const grad = octx.createRadialGradient(x, y, 8, x, y, r);
+          const hue = i % 3 === 0 ? '139, 92, 246' : (i % 3 === 1 ? '56, 189, 248' : '232, 121, 249');
+          const alpha = 0.035 + Math.random() * 0.035;
+          grad.addColorStop(0, `rgba(${hue}, ${alpha})`);
+          grad.addColorStop(0.55, `rgba(99, 102, 241, ${alpha * 0.45})`);
+          grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+
+          octx.fillStyle = grad;
+          octx.beginPath();
+          octx.arc(x, y, r, 0, Math.PI * 2);
+          octx.fill();
+        }
+
+        // Debu bintang halus di sepanjang pita Bima Sakti
+        for (let i = 0; i < 650; i++) {
+          const x = (Math.random() - 0.5) * CONFIG.WORLD_WIDTH * 1.2;
+          const spread = (Math.random() + Math.random() - 1) * 170;
+          const y = Math.sin((x / CONFIG.WORLD_WIDTH) * Math.PI * 2) * 80 + spread;
+          const size = 0.5 + Math.random() * 1.1;
+          octx.fillStyle = `rgba(224, 231, 255, ${0.15 + Math.random() * 0.35})`;
+          octx.beginPath();
+          octx.arc(x, y, size, 0, Math.PI * 2);
+          octx.fill();
+        }
+
+        octx.restore();
+        milkyWayCanvas = off;
+      }
+
+      // Latar langit malam gradasi biru-ungu tua + Bima Sakti
+      function drawSkyBackdrop(ctx, w, h, cam) {
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#040718');
+        grad.addColorStop(0.45, '#0b102d');
+        grad.addColorStop(0.78, '#17153b');
+        grad.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        if (milkyWayCanvas) {
+          ctx.save();
+          ctx.globalAlpha = 0.9;
+          ctx.drawImage(milkyWayCanvas, w / 2 - cam.x, h / 2 - cam.y);
+          ctx.restore();
+        }
+      }
+
+      // Ratusan bintang berkelap-kelip
+      function drawBackgroundStars(ctx, w, h, cam, stars, time, scale) {
+        const halfW = w / 2;
+        const halfH = h / 2;
+
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const sx = (s.x - cam.x) * scale + halfW;
+          const sy = (s.y - cam.y) * scale + halfH;
+          if (sx < -10 || sx > w + 10 || sy < -10 || sy > h + 10) continue;
+
+          const twinkle = 0.58 + 0.42 * Math.sin(time * s.speed + s.phase);
+          const r = s.radius * (scale > 1 ? Math.min(1.6, 0.8 + scale * 0.25) : 1);
+
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = s.baseAlpha * twinkle;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Bintang jatuh acak (ambient shooting stars)
+      function drawShootingStars(ctx, w, h, cam, meteors, scale) {
+        const halfW = w / 2;
+        const halfH = h / 2;
+
+        for (const m of meteors) {
+          const sx = (m.x - cam.x) * scale + halfW;
+          const sy = (m.y - cam.y) * scale + halfH;
+          const tx = sx - m.vx * m.tail * scale;
+          const ty = sy - m.vy * m.tail * scale;
+
+          const grad = ctx.createLinearGradient(sx, sy, tx, ty);
+          grad.addColorStop(0, `rgba(255, 251, 235, ${m.life})`);
+          grad.addColorStop(0.4, `rgba(147, 197, 253, ${m.life * 0.65})`);
+          grad.addColorStop(1, 'rgba(99, 102, 241, 0)');
+
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = scale > 1 ? 2.2 : 1.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+        }
+      }
+
+      // Gambar objek langit: mode rendah (langit luar) vs mode detail tinggi (dalam lensa teleskop)
+      function drawCelestialObjects(ctx, w, h, cam, time, scale, isMagnified, lensFilter = 'normal', isBloodMoon = false) {
+        const halfW = w / 2;
+        const halfH = h / 2;
+
+        for (const obj of CELESTIAL_OBJECTS) {
+          // Objek khusus Filter Nebula hanya terlihat jelas saat Filter Nebula aktif di dalam lensa
+          if (obj.requiresFilter) {
+            if (!isMagnified || lensFilter !== obj.requiresFilter) {
+              if (!isMagnified) {
+                const fx = (obj.x - cam.x) * scale + halfW;
+                const fy = (obj.y - cam.y) * scale + halfH;
+                if (fx > -60 && fx < w + 60 && fy > -60 && fy < h + 60) {
+                  const faint = ctx.createRadialGradient(fx, fy, 0, fx, fy, 14);
+                  faint.addColorStop(0, 'rgba(232, 121, 249, 0.14)');
+                  faint.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                  ctx.fillStyle = faint;
+                  ctx.beginPath();
+                  ctx.arc(fx, fy, 14, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
+              continue;
+            }
+          }
+
+          const sx = (obj.x - cam.x) * scale + halfW;
+          const sy = (obj.y - cam.y) * scale + halfH;
+
+          if (sx < -260 || sx > w + 260 || sy < -260 || sy > h + 260) continue;
+
+          if (!isMagnified) {
+            // Tampilan mata telanjang di langit panorama (titik bercahaya lembut)
+            const r = obj.id === 'moon' ? 14 : (obj.id === 'orion_nebula' ? 12 : 5.5);
+            const moonGlow = (obj.id === 'moon' && isBloodMoon) ? 'rgba(220, 38, 38, 0.55)' : obj.glowColor;
+            const moonAccent = (obj.id === 'moon' && isBloodMoon) ? '#dc2626' : obj.accentColor;
+            const halo = ctx.createRadialGradient(sx, sy, 1, sx, sy, r * 3.4);
+            halo.addColorStop(0, moonGlow);
+            halo.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(sx, sy, r * 3.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = moonAccent;
+            ctx.beginPath();
+            ctx.arc(sx, sy, obj.id === 'moon' ? 10 : 3.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Label kecil halus
+            ctx.font = '500 10px Inter, sans-serif';
+            ctx.fillStyle = (obj.id === 'moon' && isBloodMoon) ? 'rgba(252, 165, 165, 0.85)' : 'rgba(224, 231, 255, 0.55)';
+            ctx.textAlign = 'center';
+            ctx.fillText((obj.id === 'moon' && isBloodMoon) ? 'Blood Moon' : obj.name.split(' ')[0], sx, sy + (obj.id === 'moon' ? 22 : 16));
+          } else {
+            // Tampilan detail tinggi di dalam Lensa Teleskop
+            const r = obj.baseRadius * scale;
+            ctx.save();
+            ctx.translate(sx, sy);
+
+            if (obj.id === 'moon') {
+              drawDetailedMoon(ctx, r, isBloodMoon);
+            } else if (obj.id === 'saturn') {
+              drawDetailedSaturn(ctx, r);
+            } else if (obj.id === 'jupiter') {
+              drawDetailedJupiter(ctx, r, time);
+            } else if (obj.id === 'mars') {
+              drawDetailedMars(ctx, r);
+            } else if (obj.id === 'orion_nebula') {
+              drawDetailedOrionNebula(ctx, r, time);
+            } else if (obj.id === 'andromeda') {
+              drawDetailedAndromeda(ctx, r, time);
+            } else if (obj.id === 'ring_nebula') {
+              drawDetailedRingNebula(ctx, r, time);
+            }
+
+            ctx.restore();
+          }
+        }
+      }
+
+      // Detail Bulan dengan tekstur kawah, fase halus, & mode Gerhana Bulan Merah (Blood Moon)
+      function drawDetailedMoon(ctx, r, isBloodMoon = false) {
+        // Cahaya halo lembut (atau korona tembaga tipis saat Gerhana Bulan Merah)
+        const glow = ctx.createRadialGradient(0, 0, r * 0.85, 0, 0, r * (isBloodMoon ? 1.85 : 1.65));
+        if (isBloodMoon) {
+          glow.addColorStop(0, 'rgba(239, 68, 68, 0.52)');
+          glow.addColorStop(0.35, 'rgba(234, 88, 12, 0.25)');
+          glow.addColorStop(1, 'rgba(127, 29, 29, 0)');
+        } else {
+          glow.addColorStop(0, 'rgba(254, 243, 199, 0.32)');
+          glow.addColorStop(1, 'rgba(254, 243, 199, 0)');
+        }
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (isBloodMoon ? 1.85 : 1.65), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Klip cakram Bulan
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Permukaan dasar Bulan
+        const surface = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r * 1.1);
+        if (isBloodMoon) {
+          surface.addColorStop(0, '#fb923c');
+          surface.addColorStop(0.45, '#b91c1c');
+          surface.addColorStop(0.82, '#7f1d1d');
+          surface.addColorStop(1, '#3b0707');
+        } else {
+          surface.addColorStop(0, '#fffbeb');
+          surface.addColorStop(0.55, '#e2e8f0');
+          surface.addColorStop(1, '#94a3b8');
+        }
+        ctx.fillStyle = surface;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Lautan lava gelap (Maria)
+        const maria = [
+          { x: -0.28, y: -0.22, rx: 0.34, ry: 0.24, rot: 0.2 },
+          { x: 0.18, y: -0.18, rx: 0.26, ry: 0.2, rot: -0.3 },
+          { x: -0.08, y: 0.25, rx: 0.3, ry: 0.18, rot: 0.1 },
+          { x: 0.34, y: 0.22, rx: 0.2, ry: 0.16, rot: 0.4 }
+        ];
+        ctx.fillStyle = 'rgba(100, 116, 139, 0.32)';
+        maria.forEach(m => {
+          ctx.beginPath();
+          ctx.ellipse(m.x * r, m.y * r, m.rx * r, m.ry * r, m.rot, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Kawah-kawah detail dengan bayangan dalam & bibir terang
+        const craters = [
+          { x: -0.42, y: 0.12, cr: 0.16 },
+          { x: 0.12, y: -0.45, cr: 0.13 },
+          { x: 0.24, y: 0.42, cr: 0.15 },
+          { x: -0.15, y: -0.05, cr: 0.1 },
+          { x: 0.45, y: -0.08, cr: 0.09 },
+          { x: -0.35, y: -0.48, cr: 0.08 },
+          { x: -0.02, y: 0.56, cr: 0.11 },
+          { x: 0.06, y: 0.12, cr: 0.06 }
+        ];
+        craters.forEach(c => {
+          const cx = c.x * r;
+          const cy = c.y * r;
+          const cr = c.cr * r;
+
+          ctx.fillStyle = 'rgba(71, 85, 105, 0.36)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.lineWidth = Math.max(1, r * 0.015);
+          ctx.beginPath();
+          ctx.arc(cx + cr * 0.1, cy + cr * 0.1, cr * 0.92, -0.6, 1.9);
+          ctx.stroke();
+        });
+
+        // Bayangan fase sabit lembut di sisi kanan
+        const shadow = ctx.createRadialGradient(-r * 0.55, -r * 0.1, r * 0.5, r * 0.55, 0, r * 1.25);
+        shadow.addColorStop(0, 'rgba(15, 23, 42, 0)');
+        shadow.addColorStop(0.68, isBloodMoon ? 'rgba(69, 10, 10, 0.28)' : 'rgba(15, 23, 42, 0.18)');
+        shadow.addColorStop(1, isBloodMoon ? 'rgba(28, 5, 5, 0.8)' : 'rgba(2, 6, 23, 0.72)');
+        ctx.fillStyle = shadow;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+
+        ctx.restore();
+
+        // Cincin korona tipis tembaga di pinggir cakram saat Blood Moon
+        if (isBloodMoon) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.65)';
+          ctx.lineWidth = Math.max(1.5, r * 0.035);
+          ctx.shadowColor = 'rgba(239, 68, 68, 0.85)';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.01, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Detail Planet Saturnus dengan cincin berlapis dan bayangan planet pada cincin
+      function drawDetailedSaturn(ctx, r) {
+        ctx.save();
+        ctx.rotate(-0.34);
+
+        // Halo hangat lembut
+        const halo = ctx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 2.5);
+        halo.addColorStop(0, 'rgba(251, 191, 36, 0.22)');
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bagian belakang cincin (di atas/belakang bola planet)
+        drawSaturnRingArc(ctx, r, Math.PI, Math.PI * 2);
+
+        // Bola Planet Saturnus
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        const body = ctx.createLinearGradient(0, -r, 0, r);
+        body.addColorStop(0, '#fef3c7');
+        body.addColorStop(0.28, '#eab308');
+        body.addColorStop(0.5, '#fde68a');
+        body.addColorStop(0.75, '#ca8a04');
+        body.addColorStop(1, '#78350f');
+        ctx.fillStyle = body;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Garis sabuk atmosfer halus
+        ctx.fillStyle = 'rgba(120, 53, 15, 0.22)';
+        ctx.fillRect(-r, -r * 0.35, r * 2, r * 0.14);
+        ctx.fillRect(-r, r * 0.16, r * 2, r * 0.18);
+
+        // Bayangan 3D bola planet
+        const shade = ctx.createRadialGradient(-r * 0.35, -r * 0.3, r * 0.2, 0, 0, r * 1.1);
+        shade.addColorStop(0, 'rgba(255,255,255,0.12)');
+        shade.addColorStop(0.72, 'rgba(15,23,42,0.15)');
+        shade.addColorStop(1, 'rgba(2,6,23,0.72)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+        ctx.restore();
+
+        // Bayangan planet jatuh di sisi kanan belakang cincin
+        ctx.save();
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.58)';
+        ctx.beginPath();
+        ctx.ellipse(r * 0.95, -r * 0.26, r * 0.65, r * 0.22, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Bagian depan cincin (melintas di depan bola planet)
+        drawSaturnRingArc(ctx, r, 0, Math.PI);
+
+        ctx.restore();
+      }
+
+      function drawSaturnRingArc(ctx, r, startAngle, endAngle) {
+        const rings = [
+          { rad: 2.25, w: 0.24, color: 'rgba(253, 230, 138, 0.72)' }, // Cincin A
+          { rad: 1.98, w: 0.08, color: 'rgba(15, 23, 42, 0.72)' },    // Celah Cassini
+          { rad: 1.72, w: 0.34, color: 'rgba(254, 243, 199, 0.88)' }, // Cincin B (terang)
+          { rad: 1.38, w: 0.18, color: 'rgba(217, 119, 6, 0.42)' }    // Cincin C
+        ];
+        rings.forEach(ring => {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * ring.rad, r * ring.rad * 0.34, 0, startAngle, endAngle);
+          ctx.strokeStyle = ring.color;
+          ctx.lineWidth = r * ring.w;
+          ctx.stroke();
+        });
+      }
+
+      // Detail Planet Jupiter dengan sabuk awan & 4 bulan Galileo mengorbit
+      function drawDetailedJupiter(ctx, r, time) {
+        const halo = ctx.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.9);
+        halo.addColorStop(0, 'rgba(253, 186, 116, 0.26)');
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4 Bulan Galileo (Io, Europa, Ganymede, Callisto) sejajar di ekuator miring
+        ctx.save();
+        ctx.rotate(-0.18);
+        const moons = [
+          { dist: 1.75, speed: 0.35, size: 0.085, color: '#fef08a' },
+          { dist: 2.25, speed: 0.24, size: 0.075, color: '#e0f2fe' },
+          { dist: 2.85, speed: 0.16, size: 0.1, color: '#fed7aa' },
+          { dist: 3.45, speed: 0.11, size: 0.08, color: '#cbd5e1' }
+        ];
+        moons.forEach((m, idx) => {
+          const mx = Math.cos(time * m.speed + idx * 1.7) * r * m.dist;
+          const my = Math.sin(time * m.speed + idx * 1.7) * r * 0.14;
+          ctx.fillStyle = m.color;
+          ctx.beginPath();
+          ctx.arc(mx, my, Math.max(1.8, r * m.size), 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Bola Planet Jupiter
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        const base = ctx.createLinearGradient(0, -r, 0, r);
+        base.addColorStop(0, '#9a3412');
+        base.addColorStop(0.18, '#fed7aa');
+        base.addColorStop(0.32, '#c2410c');
+        base.addColorStop(0.48, '#fff7ed');
+        base.addColorStop(0.62, '#ea580c');
+        base.addColorStop(0.78, '#fde68a');
+        base.addColorStop(1, '#7c2d12');
+        ctx.fillStyle = base;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Bintik Merah Besar (Great Red Spot)
+        ctx.fillStyle = 'rgba(185, 28, 28, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(r * 0.26, r * 0.24, r * 0.24, r * 0.13, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(254, 215, 170, 0.65)';
+        ctx.lineWidth = Math.max(1, r * 0.025);
+        ctx.stroke();
+
+        // Bayangan tepi 3D
+        const shade = ctx.createRadialGradient(-r * 0.35, -r * 0.25, r * 0.2, 0, 0, r * 1.05);
+        shade.addColorStop(0, 'rgba(255,255,255,0.12)');
+        shade.addColorStop(0.7, 'rgba(15,23,42,0.15)');
+        shade.addColorStop(1, 'rgba(2,6,23,0.75)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+
+        ctx.restore();
+      }
+
+      // Detail Planet Mars berwarna merah berkarat + tudung es kutub
+      function drawDetailedMars(ctx, r) {
+        const glow = ctx.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.9);
+        glow.addColorStop(0, 'rgba(248, 113, 113, 0.32)');
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.3, r * 0.1, 0, 0, r * 1.1);
+        grad.addColorStop(0, '#fca5a5');
+        grad.addColorStop(0.42, '#dc2626');
+        grad.addColorStop(0.8, '#991b1b');
+        grad.addColorStop(1, '#450a0a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Area dataran gelap (Syrtis Major & Valles Marineris)
+        ctx.fillStyle = 'rgba(69, 10, 10, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.15, r * 0.12, r * 0.44, r * 0.2, -0.25, 0, Math.PI * 2);
+        ctx.ellipse(r * 0.3, -r * 0.2, r * 0.25, r * 0.15, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tudung es kutub utara kecil
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.88, r * 0.35, r * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Detail Nebula Orion (M42) magenta-biru bercahaya
+      function drawDetailedOrionNebula(ctx, r, time) {
+        const pulse = 1 + 0.03 * Math.sin(time * 1.8);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+
+        const clouds = [
+          { x: 0, y: 0, rad: r * 1.8 * pulse, c1: 'rgba(232, 121, 249, 0.65)', c2: 'rgba(126, 34, 206, 0.22)' },
+          { x: -r * 0.45, y: -r * 0.25, rad: r * 1.35, c1: 'rgba(56, 189, 248, 0.55)', c2: 'rgba(30, 64, 175, 0.18)' },
+          { x: r * 0.4, y: r * 0.3, rad: r * 1.2, c1: 'rgba(244, 114, 182, 0.52)', c2: 'rgba(157, 23, 77, 0.15)' },
+          { x: 0, y: -r * 0.1, rad: r * 0.72 * pulse, c1: 'rgba(255, 255, 255, 0.88)', c2: 'rgba(192, 132, 252, 0.35)' }
+        ];
+
+        clouds.forEach(c => {
+          const g = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.rad);
+          g.addColorStop(0, c.c1);
+          g.addColorStop(0.55, c.c2);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.rad, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Gugus Trapezium (4 bintang muda terang di inti nebula)
+        const trap = [
+          [-0.12, -0.08], [0.1, -0.12], [0.14, 0.08], [-0.08, 0.12]
+        ];
+        ctx.fillStyle = '#ffffff';
+        trap.forEach(([tx, ty]) => {
+          ctx.beginPath();
+          ctx.arc(tx * r, ty * r, Math.max(1.5, r * 0.055), 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      // Detail Galaksi Andromeda (M31) — spiral bercahaya beresolusi tinggi (Filter Nebula)
+      function drawDetailedAndromeda(ctx, r, time) {
+        ctx.save();
+        ctx.rotate(-0.52);
+        ctx.globalCompositeOperation = 'screen';
+
+        const outer = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 2.3);
+        outer.addColorStop(0, 'rgba(255, 247, 237, 0.92)');
+        outer.addColorStop(0.22, 'rgba(244, 114, 182, 0.58)');
+        outer.addColorStop(0.55, 'rgba(139, 92, 246, 0.28)');
+        outer.addColorStop(1, 'rgba(15, 23, 42, 0)');
+
+        ctx.save();
+        ctx.scale(1.0, 0.36);
+        ctx.fillStyle = outer;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lengan spiral bercahaya berlapis
+        for (let arm = 0; arm < 2; arm++) {
+          ctx.beginPath();
+          for (let i = 0; i <= 48; i++) {
+            const t = i / 48;
+            const angle = t * Math.PI * 2.6 + arm * Math.PI + time * 0.03;
+            const rad = t * r * 2.05;
+            const px = Math.cos(angle) * rad;
+            const py = Math.sin(angle) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = arm === 0 ? 'rgba(251, 207, 232, 0.42)' : 'rgba(196, 181, 253, 0.36)';
+          ctx.lineWidth = Math.max(2, r * 0.16);
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        // Inti galaksi super terang
+        const core = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 0.65);
+        core.addColorStop(0, '#ffffff');
+        core.addColorStop(0.45, 'rgba(254, 240, 138, 0.85)');
+        core.addColorStop(1, 'rgba(244, 114, 182, 0)');
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Galaksi satelit kecil M32 & M110 di dekatnya
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.65)';
+        ctx.beginPath();
+        ctx.arc(r * 0.55, r * 0.58, r * 0.12, 0, Math.PI * 2);
+        ctx.arc(-r * 0.85, -r * 0.62, r * 0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Detail Nebula Cincin (M57 / Ring Nebula) — cincin gas kosmik berwarna kontras tinggi
+      function drawDetailedRingNebula(ctx, r, time) {
+        const pulse = 1 + 0.025 * Math.sin(time * 2.0);
+        ctx.save();
+        ctx.rotate(0.32);
+        ctx.globalCompositeOperation = 'screen';
+
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+        ctx.lineWidth = r * 0.34;
+        ctx.shadowColor = 'rgba(232, 121, 249, 0.8)';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.05 * pulse, r * 0.82 * pulse, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.shadowBlur = 10;
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+        ctx.lineWidth = r * 0.22;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.88 * pulse, r * 0.68 * pulse, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const inner = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 0.72);
+        inner.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+        inner.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = inner;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.72, r * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = '#ffffff';
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(1.8, r * 0.06), 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Render Fenomena Langit Langka (Komet, ISS, atau Hujan Meteor)
+      function drawRarePhenomenon(ctx, w, h, cam, phen, time, scale, isMagnified, lensFilter = 'normal') {
+        if (!phen) return;
+        const halfW = w / 2;
+        const halfH = h / 2;
+        const sx = (phen.x - cam.x) * scale + halfW;
+        const sy = (phen.y - cam.y) * scale + halfH;
+
+        if (phen.id === 'comet') {
+          if (sx < -360 || sx > w + 360 || sy < -360 || sy > h + 360) return;
+          const tailAngle = Math.atan2(-phen.vy, -phen.vx);
+          const len = (isMagnified ? 95 : 55) * scale;
+
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(tailAngle);
+
+          const dustGrad = ctx.createLinearGradient(0, 0, len, 0);
+          dustGrad.addColorStop(0, lensFilter === 'infrared' ? 'rgba(251, 191, 36, 0.85)' : 'rgba(224, 242, 254, 0.75)');
+          dustGrad.addColorStop(0.5, 'rgba(125, 211, 252, 0.28)');
+          dustGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = dustGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, -3 * scale);
+          ctx.lineTo(len, -16 * scale);
+          ctx.lineTo(len, 16 * scale);
+          ctx.lineTo(0, 3 * scale);
+          ctx.closePath();
+          ctx.fill();
+
+          const ionGrad = ctx.createLinearGradient(0, 0, len * 1.25, 0);
+          ionGrad.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
+          ionGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.strokeStyle = ionGrad;
+          ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(len * 1.25, -4 * scale);
+          ctx.stroke();
+
+          const coreR = (isMagnified ? 7.5 : 4.2) * scale;
+          const coma = ctx.createRadialGradient(0, 0, 1, 0, 0, coreR * (lensFilter === 'infrared' ? 4.2 : 2.8));
+          coma.addColorStop(0, '#ffffff');
+          coma.addColorStop(0.35, lensFilter === 'infrared' ? 'rgba(251, 146, 60, 0.9)' : 'rgba(125, 211, 252, 0.8)');
+          coma.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = coma;
+          ctx.beginPath();
+          ctx.arc(0, 0, coreR * 4.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(2, coreR * 0.48), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (phen.id === 'iss') {
+          if (sx < -200 || sx > w + 200 || sy < -200 || sy > h + 200) return;
+          ctx.save();
+          ctx.translate(sx, sy);
+
+          if (!isMagnified || scale < 1.8) {
+            const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 16);
+            glow.addColorStop(0, '#ffffff');
+            glow.addColorStop(0.4, 'rgba(254, 240, 138, 0.65)');
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const s = scale * 4.2;
+            ctx.rotate(Math.atan2(phen.vy, phen.vx) + 0.35);
+
+            const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, s * 4.5);
+            aura.addColorStop(0, 'rgba(254, 243, 199, 0.35)');
+            aura.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(0, 0, s * 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Rangka utama horizontal perak
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = Math.max(1.5, s * 0.22);
+            ctx.beginPath();
+            ctx.moveTo(-s * 3.1, 0);
+            ctx.lineTo(s * 3.1, 0);
+            ctx.stroke();
+
+            // 8 Sayap Panel Surya Emas
+            const panelOffsets = [-2.55, -1.75, 1.75, 2.55];
+            panelOffsets.forEach(px => {
+              ctx.fillStyle = '#f59e0b';
+              ctx.strokeStyle = '#fef08a';
+              ctx.lineWidth = 0.8;
+              ctx.fillRect(px * s - s * 0.26, -s * 2.15, s * 0.52, s * 1.85);
+              ctx.strokeRect(px * s - s * 0.26, -s * 2.15, s * 0.52, s * 1.85);
+              ctx.fillRect(px * s - s * 0.26, s * 0.3, s * 0.52, s * 1.85);
+              ctx.strokeRect(px * s - s * 0.26, s * 0.3, s * 0.52, s * 1.85);
+            });
+
+            // Modul habitat putih-perak di pusat
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-s * 0.45, -s * 1.15, s * 0.9, s * 2.3);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(-s * 0.95, -s * 0.35, s * 1.9, s * 0.7);
+
+            const blink = 0.5 + 0.5 * Math.sin(time * 8);
+            ctx.fillStyle = `rgba(56, 189, 248, ${blink})`;
+            ctx.beginPath();
+            ctx.arc(0, -s * 1.15, Math.max(1.4, s * 0.16), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        } else if (phen.id === 'meteor_shower') {
+          if (sx > -260 && sx < w + 260 && sy > -260 && sy < h + 260) {
+            const radGlow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 80 * scale);
+            radGlow.addColorStop(0, 'rgba(125, 211, 252, 0.22)');
+            radGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = radGlow;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 80 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (Array.isArray(phen.streaks)) {
+            phen.streaks.forEach(m => {
+              const mx = (m.x - cam.x) * scale + halfW;
+              const my = (m.y - cam.y) * scale + halfH;
+              const tx = mx - m.vx * m.tail * scale;
+              const ty = my - m.vy * m.tail * scale;
+
+              const g = ctx.createLinearGradient(mx, my, tx, ty);
+              g.addColorStop(0, `rgba(255, 255, 255, ${m.life})`);
+              g.addColorStop(0.35, `rgba(125, 211, 252, ${m.life * 0.85})`);
+              g.addColorStop(1, 'rgba(167, 139, 250, 0)');
+
+              ctx.strokeStyle = g;
+              ctx.lineWidth = isMagnified ? 2.6 : 1.9;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(mx, my);
+              ctx.lineTo(tx, ty);
+              ctx.stroke();
+            });
+          }
+        } else if (phen.id === 'aurora') {
+          // Tirai cahaya Aurora Borealis hijau-ungu bergelombang lembut di cakrawala
+          if (sx < -520 * scale || sx > w + 520 * scale || sy < -420 * scale || sy > h + 420 * scale) return;
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const curtains = 28;
+          const spanW = 460 * scale;
+          const curtainH = 210 * scale;
+
+          for (let i = 0; i < curtains; i++) {
+            const frac = i / (curtains - 1) - 0.5;
+            const wave = Math.sin(time * 0.9 + frac * 6.5) * 26 * scale + Math.cos(time * 0.55 + frac * 11) * 12 * scale;
+            const bx = sx + frac * spanW;
+            const by = sy + wave;
+            const colH = curtainH * (0.68 + 0.32 * Math.sin(time * 1.2 + i * 0.6));
+            const colW = (spanW / curtains) * 2.1;
+
+            const g = ctx.createLinearGradient(bx, by + colH * 0.35, bx, by - colH * 0.85);
+            g.addColorStop(0, 'rgba(16, 185, 129, 0)');
+            g.addColorStop(0.28, 'rgba(52, 211, 153, 0.36)');
+            g.addColorStop(0.62, 'rgba(56, 189, 248, 0.24)');
+            g.addColorStop(0.86, 'rgba(168, 85, 247, 0.22)');
+            g.addColorStop(1, 'rgba(139, 92, 246, 0)');
+
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.ellipse(bx, by - colH * 0.2, colW * 0.55, colH * 0.65, 0.08 * Math.sin(time + i), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      // Pendar panas bintang raksasa pada mode Filter Inframerah
+      function drawInfraredThermalStars(ctx, w, h, cam, scale) {
+        const halfW = w / 2;
+        const halfH = h / 2;
+        const giantStars = [
+          { x: 1415, y: 585, heat: 1.0 },
+          { x: 1615, y: 895, heat: 0.9 },
+          { x: 2015, y: 910, heat: 1.05 },
+          { x: 2450, y: 345, heat: 0.85 },
+          { x: 1125, y: 1110, heat: 0.8 }
+        ];
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        giantStars.forEach(gs => {
+          const sx = (gs.x - cam.x) * scale + halfW;
+          const sy = (gs.y - cam.y) * scale + halfH;
+          if (sx < -120 || sx > w + 120 || sy < -120 || sy > h + 120) return;
+          const r = 24 * gs.heat * scale;
+          const grad = ctx.createRadialGradient(sx, sy, 1, sx, sy, r);
+          grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+          grad.addColorStop(0.3, 'rgba(251, 191, 36, 0.72)');
+          grad.addColorStop(0.65, 'rgba(234, 88, 12, 0.35)');
+          grad.addColorStop(1, 'rgba(126, 34, 206, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      // Render 5 Rasi Bintang, garis penghubung, garis drag aktif, & siluet ilustrasi
+      function drawConstellations(ctx, w, h, cam, state, time, scale) {
+        const halfW = w / 2;
+        const halfH = h / 2;
+
+        for (const c of CONSTELLATIONS) {
+          const prog = state.constellationProgress[c.id];
+          const cx = (c.center.x - cam.x) * scale + halfW;
+          const cy = (c.center.y - cam.y) * scale + halfH;
+          if (cx < -450 || cx > w + 450 || cy < -450 || cy > h + 450) continue;
+
+          // 1. Siluet ilustrasi indah saat rasi bintang selesai terhubung
+          if (prog.silhouetteAlpha > 0.01) {
+            drawConstellationSilhouette(ctx, c, cam, halfW, halfH, scale, prog.silhouetteAlpha);
+          }
+
+          // 2. Garis panduan sangat samar untuk bintang yang belum terhubung
+          ctx.save();
+          ctx.setLineDash([4, 6]);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+          ctx.lineWidth = 1;
+          c.edges.forEach(([a, b]) => {
+            const key = edgeKey(a, b);
+            if (prog.connected.has(key)) return;
+            const sa = c.stars[a];
+            const sb = c.stars[b];
+            ctx.beginPath();
+            ctx.moveTo((sa.x - cam.x) * scale + halfW, (sa.y - cam.y) * scale + halfH);
+            ctx.lineTo((sb.x - cam.x) * scale + halfW, (sb.y - cam.y) * scale + halfH);
+            ctx.stroke();
+          });
+          ctx.restore();
+
+          // 3. Garis cahaya biru-emas untuk pasangan bintang yang sudah terkunci
+          c.edges.forEach(([a, b]) => {
+            const key = edgeKey(a, b);
+            if (!prog.connected.has(key)) return;
+            const sa = c.stars[a];
+            const sb = c.stars[b];
+            const x1 = (sa.x - cam.x) * scale + halfW;
+            const y1 = (sa.y - cam.y) * scale + halfH;
+            const x2 = (sb.x - cam.x) * scale + halfW;
+            const y2 = (sb.y - cam.y) * scale + halfH;
+
+            const g = ctx.createLinearGradient(x1, y1, x2, y2);
+            g.addColorStop(0, '#38bdf8');
+            g.addColorStop(0.5, '#fde047');
+            g.addColorStop(1, '#38bdf8');
+
+            ctx.save();
+            ctx.strokeStyle = g;
+            ctx.lineWidth = scale > 1 ? 2.8 : 2.1;
+            ctx.shadowColor = 'rgba(250, 204, 21, 0.75)';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            ctx.restore();
+          });
+
+          // 4. Bintang-bintang utama rasi (interaktif untuk ditarik)
+          c.stars.forEach((st, idx) => {
+            const sx = (st.x - cam.x) * scale + halfW;
+            const sy = (st.y - cam.y) * scale + halfH;
+            const pulse = 0.85 + 0.15 * Math.sin(time * 2.5 + idx);
+            const r = (3.4 * st.mag) * (scale > 1 ? 1.25 : 1) * pulse;
+
+            const glow = ctx.createRadialGradient(sx, sy, 1, sx, sy, r * 3.8);
+            glow.addColorStop(0, st.color);
+            glow.addColorStop(0.45, 'rgba(147, 197, 253, 0.35)');
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(sx, sy, r * 3.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(sx, sy, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cincin interaktif halus di sekitar bintang rasi
+            ctx.strokeStyle = prog.completed ? 'rgba(253, 224, 71, 0.45)' : 'rgba(125, 211, 252, 0.4)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(sx, sy, r * 2.1, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          // Nama rasi saat selesai terhubung
+          if (prog.completed) {
+            ctx.font = '600 12px Cinzel, serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = `rgba(254, 240, 138, ${Math.min(0.92, prog.silhouetteAlpha + 0.35)})`;
+            ctx.fillText(c.name, cx, cy - 28 * Math.min(1.5, scale));
+          }
+        }
+
+        // 5. Garis seret cahaya aktif milik pemain
+        if (state.tracing.active && state.tracing.startStar) {
+          const sx = (state.tracing.startStar.x - cam.x) * scale + halfW;
+          const sy = (state.tracing.startStar.y - cam.y) * scale + halfH;
+          const ex = (state.tracing.worldX - cam.x) * scale + halfW;
+          const ey = (state.tracing.worldY - cam.y) * scale + halfH;
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.9)';
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([6, 4]);
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Siluet ilustrasi artistik tipis saat rasi selesai terhubung
+      function drawConstellationSilhouette(ctx, c, cam, halfW, halfH, scale, alpha) {
+        const cx = (c.center.x - cam.x) * scale + halfW;
+        const cy = (c.center.y - cam.y) * scale + halfH;
+        const s = scale;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.strokeStyle = '#93c5fd';
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.lineWidth = 1.6;
+
+        ctx.beginPath();
+        if (c.silhouetteType === 'orion') {
+          // Busur & perisai pemburu di sekitar Orion
+          ctx.arc(100 * s, -45 * s, 95 * s, -1.1, 1.1);
+          ctx.moveTo(-95 * s, -140 * s);
+          ctx.lineTo(0, -195 * s);
+          ctx.lineTo(85 * s, -135 * s);
+          ctx.moveTo(0, 20 * s);
+          ctx.lineTo(0, 145 * s);
+        } else if (c.silhouetteType === 'ursa_major') {
+          // Siluet punggung & ekor beruang besar
+          ctx.ellipse(25 * s, 25 * s, 165 * s, 85 * s, -0.08, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (c.silhouetteType === 'crux') {
+          // Belah ketupat bercahaya Salib Selatan
+          ctx.moveTo(0, -115 * s);
+          ctx.lineTo(90 * s, -10 * s);
+          ctx.lineTo(0, 115 * s);
+          ctx.lineTo(-90 * s, -10 * s);
+          ctx.closePath();
+          ctx.fill();
+        } else if (c.silhouetteType === 'scorpius') {
+          // Lengkungan capit & sengat kalajengking
+          ctx.arc(35 * s, 25 * s, 125 * s, 0.2, 2.7);
+          ctx.moveTo(-115 * s, -125 * s);
+          ctx.quadraticCurveTo(-150 * s, -155 * s, -105 * s, -165 * s);
+        } else if (c.silhouetteType === 'cygnus') {
+          // Bentangan sayap angsa anggun
+          ctx.moveTo(0, -130 * s);
+          ctx.quadraticCurveTo(155 * s, -55 * s, 165 * s, -25 * s);
+          ctx.quadraticCurveTo(60 * s, 10 * s, 0, 140 * s);
+          ctx.quadraticCurveTo(-60 * s, 10 * s, -165 * s, 15 * s);
+          ctx.quadraticCurveTo(-155 * s, -45 * s, 0, -130 * s);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Siluet bukit & kubah observatorium di bagian bawah layar (paralaks halus)
+      function drawHorizonSilhouette(ctx, w, h, cam) {
+        const parallaxX = ((cam.x / CONFIG.WORLD_WIDTH) - 0.5) * 140;
+        const baseY = h;
+
+        ctx.save();
+
+        // Bukit belakang lembut
+        ctx.fillStyle = '#090d24';
+        ctx.beginPath();
+        ctx.moveTo(0, baseY);
+        ctx.lineTo(0, baseY - 78);
+        ctx.quadraticCurveTo(w * 0.25 - parallaxX * 0.4, baseY - 125, w * 0.52 - parallaxX * 0.4, baseY - 82);
+        ctx.quadraticCurveTo(w * 0.8 - parallaxX * 0.4, baseY - 42, w, baseY - 96);
+        ctx.lineTo(w, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Bukit depan lebih gelap
+        ctx.fillStyle = '#050816';
+        ctx.beginPath();
+        ctx.moveTo(0, baseY);
+        ctx.lineTo(0, baseY - 48);
+        ctx.quadraticCurveTo(w * 0.22 - parallaxX * 0.8, baseY - 88, w * 0.48 - parallaxX * 0.8, baseY - 56);
+        ctx.quadraticCurveTo(w * 0.78 - parallaxX * 0.8, baseY - 24, w, baseY - 62);
+        ctx.lineTo(w, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Kubah Observatorium di sebelah kiri-bawah bukit
+        const domeX = w * 0.16 - parallaxX * 0.75;
+        const domeY = baseY - 62;
+        ctx.fillStyle = '#070b1e';
+        ctx.strokeStyle = 'rgba(129, 140, 248, 0.22)';
+        ctx.lineWidth = 1.2;
+
+        // Dinding dasar observatorium
+        ctx.beginPath();
+        ctx.rect(domeX - 30, domeY, 60, 32);
+        ctx.fill();
+        ctx.stroke();
+
+        // Kubah setengah lingkaran
+        ctx.beginPath();
+        ctx.arc(domeX, domeY, 30, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+
+        // Celah teleskop kubah & jendela hangat kecil
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(domeX + 4, domeY - 29);
+        ctx.lineTo(domeX + 24, domeY - 46);
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
+        ctx.fillRect(domeX - 14, domeY + 10, 7, 9);
+        ctx.fillRect(domeX + 7, domeY + 10, 7, 9);
+
+        ctx.restore();
+      }
+
+      // Lensa Teleskop Pembesar menggunakan ctx.clip() + Crosshair + Koordinat Azimuth & Altitude
+      function drawTelescopeEyepiece(ctx, w, h, cam, state, stars, meteors, time) {
+        const cx = w / 2;
+        const cy = h / 2;
+        const radius = state.lensRadius;
+        const zoom = state.zoom;
+        const filterMode = state.lensFilter;
+
+        // 1. Render isi pembesaran di dalam lingkaran lensa (ctx.clip())
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Latar belakang lensa sesuai Filter Optik aktif
+        const lensBg = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
+        if (filterMode === 'nebula') {
+          lensBg.addColorStop(0, '#1e0826');
+          lensBg.addColorStop(0.75, '#13051b');
+          lensBg.addColorStop(1, '#09020e');
+        } else if (filterMode === 'infrared') {
+          lensBg.addColorStop(0, '#1e1036');
+          lensBg.addColorStop(0.75, '#120824');
+          lensBg.addColorStop(1, '#070312');
+        } else {
+          lensBg.addColorStop(0, '#070c24');
+          lensBg.addColorStop(0.75, '#05091b');
+          lensBg.addColorStop(1, '#02040d');
+        }
+        ctx.fillStyle = lensBg;
+        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+        // Terapkan efek Blur Fokus Lensa + Spektrum Optik pada objek di dalam lensa
+        ctx.save();
+        const filters = [];
+        if (state.focusBlur > 0.15) {
+          filters.push(`blur(${state.focusBlur.toFixed(1)}px)`);
+        }
+        if (filterMode === 'nebula') {
+          filters.push('contrast(1.22) saturate(1.45)');
+        } else if (filterMode === 'infrared') {
+          filters.push('contrast(1.25) saturate(1.55) sepia(0.35) hue-rotate(-18deg)');
+        }
+        ctx.filter = filters.length ? filters.join(' ') : 'none';
+
+        if (milkyWayCanvas) {
+          ctx.save();
+          ctx.globalAlpha = filterMode === 'nebula' ? 1.0 : 0.85;
+          ctx.translate(cx, cy);
+          ctx.scale(zoom, zoom);
+          ctx.drawImage(milkyWayCanvas, -cam.x, -cam.y);
+          ctx.restore();
+        }
+
+        drawBackgroundStars(ctx, w, h, cam, stars, time, zoom);
+        drawShootingStars(ctx, w, h, cam, meteors, zoom);
+        drawConstellations(ctx, w, h, cam, state, time, zoom);
+        const isBloodMoon = state.activePhenomenon && state.activePhenomenon.id === 'blood_moon';
+        drawCelestialObjects(ctx, w, h, cam, time, zoom, true, filterMode, isBloodMoon);
+        drawRarePhenomenon(ctx, w, h, cam, state.activePhenomenon, time, zoom, true, filterMode);
+        if (filterMode === 'infrared') {
+          drawInfraredThermalStars(ctx, w, h, cam, zoom);
+        }
+        ctx.restore(); // Reset ctx.filter agar crosshair tetap tajam
+
+        // Lapisan rona optik tipis sesuai filter aktif
+        if (filterMode === 'nebula') {
+          ctx.fillStyle = 'rgba(219, 39, 119, 0.11)';
+          ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+        } else if (filterMode === 'infrared') {
+          const irTint = ctx.createRadialGradient(cx, cy, 10, cx, cy, radius);
+          irTint.addColorStop(0, 'rgba(251, 191, 36, 0.08)');
+          irTint.addColorStop(1, 'rgba(107, 33, 168, 0.18)');
+          ctx.fillStyle = irTint;
+          ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+        }
+
+        // Efek kilatan lembut saat memotret objek
+        if (state.flashAlpha > 0.01) {
+          ctx.fillStyle = `rgba(255, 251, 235, ${state.flashAlpha})`;
+          ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+        }
+
+        // Vinyet optik halus di tepi dalam lensa
+        const vignette = ctx.createRadialGradient(cx, cy, radius * 0.68, cx, cy, radius);
+        vignette.addColorStop(0, 'rgba(0,0,0,0)');
+        vignette.addColorStop(1, 'rgba(2, 6, 23, 0.72)');
+        ctx.fillStyle = vignette;
+        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+        // Garis bidik tipis (Crosshair)
+        const targetLocked = Boolean(state.lockedTarget);
+        const crossColor = targetLocked
+          ? (state.isFocusOptimal ? 'rgba(134, 239, 172, 0.75)' : 'rgba(253, 224, 71, 0.65)')
+          : 'rgba(148, 163, 184, 0.38)';
+
+        ctx.strokeStyle = crossColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        // Horizontal
+        ctx.moveTo(cx - radius * 0.85, cy);
+        ctx.lineTo(cx - 18, cy);
+        ctx.moveTo(cx + 18, cy);
+        ctx.lineTo(cx + radius * 0.85, cy);
+        // Vertikal
+        ctx.moveTo(cx, cy - radius * 0.85);
+        ctx.lineTo(cx, cy - 18);
+        ctx.moveTo(cx, cy + 18);
+        ctx.lineTo(cx, cy + radius * 0.85);
+        ctx.stroke();
+
+        // Lingkaran retikel pusat
+        ctx.beginPath();
+        ctx.arc(cx, cy, targetLocked ? 22 : 16, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore(); // Akhiri ctx.clip()
+
+        // 2. Bingkai logam teleskop bergaya elegan
+        ctx.save();
+        ctx.strokeStyle = targetLocked && state.isFocusOptimal
+          ? 'rgba(134, 239, 172, 0.75)'
+          : 'rgba(129, 140, 248, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = targetLocked && state.isFocusOptimal
+          ? 'rgba(74, 222, 128, 0.4)'
+          : 'rgba(56, 189, 248, 0.25)';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Cincin skala derajat halus di luar bingkai
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 9, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let deg = 0; deg < 360; deg += 15) {
+          const rad = (deg * Math.PI) / 180;
+          const inner = radius + 4;
+          const outer = deg % 45 === 0 ? radius + 14 : radius + 9;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(rad) * inner, cy + Math.sin(rad) * inner);
+          ctx.lineTo(cx + Math.cos(rad) * outer, cy + Math.sin(rad) * outer);
+          ctx.stroke();
+        }
+
+        // 3. Teks Koordinat Azimuth & Altitude + Status Target & Filter
+        const az = ((cam.x / CONFIG.WORLD_WIDTH) * 360).toFixed(1);
+        const alt = (85 - (cam.y / CONFIG.WORLD_HEIGHT) * 75).toFixed(1);
+        const filterLabel = filterMode === 'nebula' ? 'H-ALPHA' : (filterMode === 'infrared' ? 'INFRAMERAH' : 'OPTIK');
+
+        ctx.font = '500 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(199, 210, 254, 0.88)';
+        ctx.fillText(`AZ ${az}°  •  ALT +${alt}°  •  ${zoom.toFixed(1)}x  •  ${filterLabel}`, cx, cy + radius + 28);
+
+        if (state.lockedTarget) {
+          const alreadySaved = state.journal.has(state.lockedTarget.id);
+          const focusTag = state.isFocusOptimal ? 'FOKUS OPTIMAL' : 'ATUR FOKUS';
+          const tagText = alreadySaved
+            ? `✓ ${state.lockedTarget.name} • ${focusTag}`
+            : `◎ ${state.lockedTarget.name} • ${focusTag}`;
+          ctx.font = '600 12px Inter, sans-serif';
+          ctx.fillStyle = state.isFocusOptimal ? (alreadySaved ? '#86efac' : '#fde047') : '#fca5a5';
+          ctx.fillText(tagText, cx, cy - radius - 16);
+        }
+
+        ctx.restore();
+      }
+
+      // Penunjuk arah halus di tepi lensa untuk objek belum terpotret & fenomena aktif
+      function drawSkyGuidePointers(ctx, w, h, cam, state) {
+        if (!state.showGuide && !state.activePhenomenon) return;
+        const cx = w / 2;
+        const cy = h / 2;
+        const ringR = state.lensRadius + 26;
+
+        const targets = [];
+        if (state.showGuide) {
+          CELESTIAL_OBJECTS.forEach(o => targets.push({ id: o.id, x: o.x, y: o.y, color: o.accentColor }));
+          CONSTELLATIONS.forEach(c => targets.push({ id: c.id, x: c.center.x, y: c.center.y, color: '#93c5fd' }));
+        }
+        if (state.activePhenomenon) {
+          targets.push({
+            id: '__active_phen__',
+            x: state.activePhenomenon.x,
+            y: state.activePhenomenon.y,
+            color: '#22d3ee',
+            isPhenomenon: true
+          });
+        }
+
+        for (const t of targets) {
+          if (!t.isPhenomenon && state.journal.has(t.id)) continue;
+          const dx = t.x - cam.x;
+          const dy = t.y - cam.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 110) continue;
+
+          const angle = Math.atan2(dy, dx);
+          const px = cx + Math.cos(angle) * ringR;
+          const py = cy + Math.sin(angle) * ringR;
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(angle);
+          ctx.fillStyle = t.color;
+          ctx.globalAlpha = t.isPhenomenon ? 0.95 : 0.55;
+          ctx.beginPath();
+          const sz = t.isPhenomenon ? 8 : 6;
+          ctx.moveTo(sz, 0);
+          ctx.lineTo(-4, -sz * 0.6);
+          ctx.lineTo(-4, sz * 0.6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Render Peta Langit Mini (All-Sky Mini-Map)
+      function drawMiniMap(mctx, mw, mh, cam, state, time) {
+        if (!mctx) return;
+        const sx = mw / CONFIG.WORLD_WIDTH;
+        const sy = mh / CONFIG.WORLD_HEIGHT;
+
+        // Latar malam peta mini
+        const bg = mctx.createLinearGradient(0, 0, 0, mh);
+        bg.addColorStop(0, '#040718');
+        bg.addColorStop(1, '#151438');
+        mctx.fillStyle = bg;
+        mctx.fillRect(0, 0, mw, mh);
+
+        // Pita Bima Sakti diagonal samar
+        mctx.save();
+        mctx.strokeStyle = 'rgba(139, 92, 246, 0.22)';
+        mctx.lineWidth = 14;
+        mctx.beginPath();
+        mctx.moveTo(0, mh * 0.72);
+        mctx.lineTo(mw, mh * 0.25);
+        mctx.stroke();
+        mctx.restore();
+
+        // Garis rasi bintang yang sudah selesai terhubung
+        for (const c of CONSTELLATIONS) {
+          const prog = state.constellationProgress[c.id];
+          if (!prog || !prog.completed) continue;
+          mctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+          mctx.lineWidth = 1.1;
+          c.edges.forEach(([a, b]) => {
+            const sa = c.stars[a];
+            const sb = c.stars[b];
+            mctx.beginPath();
+            mctx.moveTo(sa.x * sx, sa.y * sy);
+            mctx.lineTo(sb.x * sx, sb.y * sy);
+            mctx.stroke();
+          });
+        }
+
+        // Titik objek langit (planet, bulan, nebula, galaksi)
+        for (const obj of CELESTIAL_OBJECTS) {
+          const captured = state.journal.has(obj.id);
+          mctx.fillStyle = captured ? '#86efac' : obj.accentColor;
+          mctx.globalAlpha = captured ? 0.9 : 0.65;
+          mctx.beginPath();
+          mctx.arc(obj.x * sx, obj.y * sy, obj.id === 'moon' ? 2.4 : 1.7, 0, Math.PI * 2);
+          mctx.fill();
+        }
+        mctx.globalAlpha = 1;
+
+        // Titik berkedip jika sedang ada Fenomena Langit Langka aktif
+        if (state.activePhenomenon) {
+          const p = state.activePhenomenon;
+          const pulse = 0.5 + 0.5 * Math.sin(time * 7);
+          const px = p.x * sx;
+          const py = p.y * sy;
+          mctx.strokeStyle = `rgba(34, 211, 238, ${0.35 + pulse * 0.65})`;
+          mctx.lineWidth = 1.2;
+          mctx.beginPath();
+          mctx.arc(px, py, 3 + pulse * 3.5, 0, Math.PI * 2);
+          mctx.stroke();
+
+          mctx.fillStyle = p.id === 'blood_moon' ? '#f87171' : (p.id === 'aurora' ? '#34d399' : '#22d3ee');
+          mctx.beginPath();
+          mctx.arc(px, py, 2.2, 0, Math.PI * 2);
+          mctx.fill();
+        }
+
+        // Kotak persegi penunjuk area bidikan teleskop saat ini
+        const viewW = Math.max(12, (state.lensRadius * 2 / state.zoom) * sx);
+        const viewH = Math.max(10, (state.lensRadius * 2 / state.zoom) * sy);
+        const cx = cam.x * sx;
+        const cy = cam.y * sy;
+
+        mctx.strokeStyle = 'rgba(251, 191, 36, 0.92)';
+        mctx.lineWidth = 1.2;
+        mctx.strokeRect(cx - viewW / 2, cy - viewH / 2, viewW, viewH);
+
+        mctx.fillStyle = '#fde047';
+        mctx.beginPath();
+        mctx.arc(cx, cy, 1.4, 0, Math.PI * 2);
+        mctx.fill();
+      }
+
+      return {
+        createMilkyWayLayer,
+        drawSkyBackdrop,
+        drawBackgroundStars,
+        drawShootingStars,
+        drawCelestialObjects,
+        drawRarePhenomenon,
+        drawConstellations,
+        drawHorizonSilhouette,
+        drawTelescopeEyepiece,
+        drawSkyGuidePointers,
+        drawMiniMap
+      };
+    })();
+
+    // Helper kunci unik pasangan indeks bintang
+    function edgeKey(a, b) {
+      return a < b ? `${a}-${b}` : `${b}-${a}`;
+    }
+
+    // =========================================================================
+    // === LOGIKA GAME ===
+    // =========================================================================
+
+    const ObservatoryGame = (() => {
+      const canvas = document.getElementById('skyCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // Elemen UI
+      const zoomSlider = document.getElementById('zoomSlider');
+      const zoomValue = document.getElementById('zoomValue');
+      const btnZoomIn = document.getElementById('btnZoomIn');
+      const btnZoomOut = document.getElementById('btnZoomOut');
+      const focusSlider = document.getElementById('focusSlider');
+      const focusStatus = document.getElementById('focusStatus');
+      const filterButtons = document.querySelectorAll('.filter-btn');
+      const btnPhenomenon = document.getElementById('btnPhenomenon');
+      const btnMusic = document.getElementById('btnMusic');
+      const rankBadge = document.getElementById('rankBadge');
+      const minimapCanvas = document.getElementById('minimapCanvas');
+      const minimapCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
+      const minimapBody = document.getElementById('minimapBody');
+      const btnToggleMinimap = document.getElementById('btnToggleMinimap');
+      const missionProgress = document.getElementById('missionProgress');
+      const missionText = document.getElementById('missionText');
+      const missionBody = document.getElementById('missionBody');
+      const btnToggleMission = document.getElementById('btnToggleMission');
+      const btnCapture = document.getElementById('btnCapture');
+      const captureLabel = document.getElementById('captureLabel');
+      const btnGuide = document.getElementById('btnGuide');
+      const btnMute = document.getElementById('btnMute');
+      const iconSoundOn = document.getElementById('iconSoundOn');
+      const iconSoundOff = document.getElementById('iconSoundOff');
+      const btnJournal = document.getElementById('btnJournal');
+      const journalBadge = document.getElementById('journalBadge');
+      const journalModal = document.getElementById('journalModal');
+      const btnCloseJournal = document.getElementById('btnCloseJournal');
+      const journalGrid = document.getElementById('journalGrid');
+      const journalSummary = document.getElementById('journalSummary');
+      const btnAskReset = document.getElementById('btnAskReset');
+      const resetConfirmBar = document.getElementById('resetConfirmBar');
+      const btnResetYes = document.getElementById('btnResetYes');
+      const btnResetNo = document.getElementById('btnResetNo');
+      const toastContainer = document.getElementById('toastContainer');
+
+      const state = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        // Mulai kamera dekat Bulan & Orion agar langsung memukau
+        cam: { x: 1320, y: 650, vx: 0, vy: 0 },
+        zoom: CONFIG.DEFAULT_ZOOM,
+        focus: CONFIG.DEFAULT_FOCUS,
+        focusBlur: 0,
+        isFocusOptimal: true,
+        lensFilter: 'normal', // 'normal' | 'nebula' | 'infrared'
+        lensRadius: 160,
+        showGuide: true,
+        flashAlpha: 0,
+        lockedTarget: null,
+        activePhenomenon: null,
+        nextPhenomenonTime: 26,
+        phenomenonCycleIndex: 0,
+        keys: {},
+        dragging: { active: false, lastX: 0, lastY: 0 },
+        tracing: {
+          active: false,
+          constellationId: null,
+          startIndex: -1,
+          startStar: null,
+          worldX: 0,
+          worldY: 0
+        },
+        constellationProgress: {},
+        journal: new Set(),
+        photos: {}, // { [targetId]: dataURL } hasil tangkapan lensa asli
+        photoMeta: {}, // { [targetId]: { az, alt, dateStr, filterLabel } }
+        currentRankIndex: 0,
+        stars: [],
+        meteors: [],
+        nextMeteorTime: 3.5,
+        lastTime: 0,
+        elapsed: 0
+      };
+
+      const TOTAL_DISCOVERABLES = CELESTIAL_OBJECTS.length + CONSTELLATIONS.length + RARE_PHENOMENA.length;
+
+      // Inisialisasi progres rasi bintang
+      function initConstellationProgress() {
+        CONSTELLATIONS.forEach(c => {
+          state.constellationProgress[c.id] = {
+            connected: new Set(),
+            completed: false,
+            silhouetteAlpha: 0
+          };
+        });
+      }
+
+      // Muat progres & foto dari localStorage
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+
+          if (Array.isArray(parsed.journal)) {
+            parsed.journal.forEach(id => state.journal.add(id));
+          }
+          if (parsed.photos && typeof parsed.photos === 'object') {
+            state.photos = parsed.photos;
+          }
+          if (parsed.photoMeta && typeof parsed.photoMeta === 'object') {
+            state.photoMeta = parsed.photoMeta;
+          }
+          if (Array.isArray(parsed.completedConstellations)) {
+            parsed.completedConstellations.forEach(cid => {
+              const c = CONSTELLATIONS.find(item => item.id === cid);
+              const prog = state.constellationProgress[cid];
+              if (c && prog) {
+                c.edges.forEach(([a, b]) => prog.connected.add(edgeKey(a, b)));
+                prog.completed = true;
+                prog.silhouetteAlpha = 0.85;
+              }
+            });
+          }
+        } catch (err) {
+          console.warn('Gagal memuat localStorage:', err);
+        }
+      }
+
+      // Simpan progres & foto ke localStorage
+      function saveProgress() {
+        try {
+          const completedConstellations = CONSTELLATIONS
+            .filter(c => state.constellationProgress[c.id].completed)
+            .map(c => c.id);
+
+          localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify({
+            journal: Array.from(state.journal),
+            completedConstellations,
+            photos: state.photos,
+            photoMeta: state.photoMeta
+          }));
+        } catch (err) {
+          console.warn('Gagal menyimpan localStorage (kemungkinan kuota penuh):', err);
+        }
+      }
+
+      // Bangkitkan bintang latar secara acak merata di seluruh peta langit
+      function generateStars() {
+        const colors = ['#ffffff', '#e0f2fe', '#fef3c7', '#c7d2fe', '#fbcfe8'];
+        state.stars = [];
+        for (let i = 0; i < CONFIG.STAR_COUNT; i++) {
+          state.stars.push({
+            x: Math.random() * CONFIG.WORLD_WIDTH,
+            y: Math.random() * CONFIG.WORLD_HEIGHT,
+            radius: 0.6 + Math.random() * 1.7,
+            baseAlpha: 0.35 + Math.random() * 0.65,
+            speed: 0.9 + Math.random() * 2.6,
+            phase: Math.random() * Math.PI * 2,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
+
+      // Notifikasi Toast melayang
+      function showToast(message, tone = 'info') {
+        const el = document.createElement('div');
+        const styles = {
+          info: 'border-indigo-300/35 text-indigo-100',
+          gold: 'border-amber-300/60 text-amber-100',
+          magic: 'border-cyan-300/60 text-cyan-100'
+        };
+        el.className = `glass-panel px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium border shadow-xl transition-all duration-300 opacity-0 -translate-y-2 text-center ${styles[tone] || styles.info}`;
+        el.textContent = message;
+        toastContainer.appendChild(el);
+
+        requestAnimationFrame(() => {
+          el.classList.remove('opacity-0', '-translate-y-2');
+        });
+
+        setTimeout(() => {
+          el.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => el.remove(), 320);
+        }, 3600);
+      }
+
+      // Atur ukuran kanvas responsif & ukuran lensa teleskop
+      function handleResize() {
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+        const minSide = Math.min(state.width, state.height);
+        state.lensRadius = Math.max(110, Math.min(188, Math.floor(minSide * 0.27)));
+      }
+
+      // Konversi koordinat layar (mouse/sentuhan) ke koordinat dunia langit
+      function screenToWorld(clientX, clientY) {
+        const cx = state.width / 2;
+        const cy = state.height / 2;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        const inLens = Math.hypot(dx, dy) <= state.lensRadius;
+        const scale = inLens ? state.zoom : 1.0;
+
+        return {
+          x: state.cam.x + dx / scale,
+          y: state.cam.y + dy / scale,
+          inLens,
+          scale
+        };
+      }
+
+      // Cari apakah klik/sentuhan mengenai bintang utama sebuah rasi
+      function findConstellationStarAt(clientX, clientY) {
+        const world = screenToWorld(clientX, clientY);
+        const hitThreshold = 26 / world.scale;
+
+        for (const c of CONSTELLATIONS) {
+          for (let i = 0; i < c.stars.length; i++) {
+            const st = c.stars[i];
+            if (Math.hypot(st.x - world.x, st.y - world.y) <= hitThreshold) {
+              return { constellation: c, starIndex: i, star: st, world };
+            }
+          }
+        }
+        return null;
+      }
+
+      // Perbarui nilai Zoom
+      function setZoom(val) {
+        const clamped = Math.max(CONFIG.MIN_ZOOM, Math.min(CONFIG.MAX_ZOOM, Number(val)));
+        state.zoom = Math.round(clamped * 10) / 10;
+        zoomSlider.value = state.zoom.toFixed(1);
+        zoomValue.textContent = `${state.zoom.toFixed(1)}x`;
+      }
+
+      // Perbarui angka lencana Jurnal
+      function updateJournalBadge() {
+        journalBadge.textContent = `${state.journal.size}/${TOTAL_DISCOVERABLES}`;
+      }
+
+      // Perbarui lencana Gelar Pangkat Astronom otomatis
+      function updateRankUI(notifyOnUpgrade = false) {
+        const count = state.journal.size;
+        let nextIdx = 0;
+        for (let i = 0; i < ASTRONOMER_RANKS.length; i++) {
+          if (count >= ASTRONOMER_RANKS[i].min) nextIdx = i;
+        }
+        const rank = ASTRONOMER_RANKS[nextIdx];
+        rankBadge.textContent = `${rank.icon} ${rank.title}`;
+
+        if (notifyOnUpgrade && nextIdx > state.currentRankIndex) {
+          showToast(`🎖️ Naik Pangkat! Gelar barumu: ${rank.icon} ${rank.title}`, 'gold');
+        }
+        state.currentRankIndex = nextIdx;
+      }
+
+      // Cek apakah ada objek langit, fenomena langka, atau rasi bintang selesai di tengah lensa
+      function updateLockedTarget() {
+        let found = null;
+
+        // 1. Cek Fenomena Langit Langka yang sedang aktif
+        if (state.activePhenomenon) {
+          const p = state.activePhenomenon;
+          if (Math.hypot(p.x - state.cam.x, p.y - state.cam.y) <= p.captureRadius) {
+            found = p;
+          }
+        }
+
+        // 2. Cek planet, Bulan, Galaksi, dan Nebula
+        if (!found) {
+          for (const obj of CELESTIAL_OBJECTS) {
+            if (obj.requiresFilter && state.lensFilter !== obj.requiresFilter) continue;
+            if (Math.hypot(obj.x - state.cam.x, obj.y - state.cam.y) <= obj.captureRadius) {
+              found = obj;
+              break;
+            }
+          }
+        }
+
+        // 3. Cek rasi bintang yang SUDAH terhubung lengkap
+        if (!found) {
+          for (const c of CONSTELLATIONS) {
+            if (!state.constellationProgress[c.id].completed) continue;
+            if (Math.hypot(c.center.x - state.cam.x, c.center.y - state.cam.y) <= c.captureRadius) {
+              found = c;
+              break;
+            }
+          }
+        }
+
+        const prevId = state.lockedTarget ? state.lockedTarget.id : null;
+        const nextId = found ? found.id : null;
+        state.lockedTarget = found;
+
+        const prevOptimal = state.isFocusOptimal;
+        updateFocusState();
+
+        if (prevId !== nextId || prevOptimal !== state.isFocusOptimal) {
+          syncCaptureButtonUI();
+        }
+      }
+
+      // Hitung ketajaman fokus lensa terhadap target terkunci
+      function updateFocusState() {
+        const target = state.lockedTarget;
+        if (target) {
+          const optimal = OPTIMAL_FOCUS_MAP[target.id] ?? 50;
+          const diff = Math.abs(state.focus - optimal);
+          state.isFocusOptimal = diff <= CONFIG.FOCUS_TOLERANCE;
+          state.focusBlur = state.isFocusOptimal ? 0 : Math.min(6.5, (diff - CONFIG.FOCUS_TOLERANCE) * 0.14);
+
+          if (state.isFocusOptimal) {
+            focusStatus.textContent = 'FOKUS OPTIMAL';
+            focusStatus.className = 'text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/50 min-w-[96px] text-center';
+          } else {
+            focusStatus.textContent = `Kabur (${state.focus}%)`;
+            focusStatus.className = 'text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 min-w-[96px] text-center';
+          }
+        } else {
+          const diff = Math.abs(state.focus - 50);
+          state.isFocusOptimal = false;
+          state.focusBlur = Math.min(3.5, diff * 0.065);
+          focusStatus.textContent = `${state.focus}%`;
+          focusStatus.className = 'text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800/80 text-indigo-200/80 border border-indigo-300/20 min-w-[96px] text-center';
+        }
+      }
+
+      // Perbarui tampilan tombol Potret Objek (Spasi) — wajib fokus optimal!
+      function syncCaptureButtonUI() {
+        const target = state.lockedTarget;
+        if (target && state.isFocusOptimal) {
+          const saved = state.journal.has(target.id);
+          btnCapture.disabled = false;
+          btnCapture.className = saved
+            ? 'rounded-xl px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-200 bg-emerald-500/25 text-emerald-100 border border-emerald-300/50 hover:bg-emerald-500/35 active:scale-95 cursor-pointer'
+            : 'rounded-xl px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-200 bg-gradient-to-r from-amber-400 to-sky-300 text-slate-950 border border-amber-200 hover:brightness-110 active:scale-95 cursor-pointer capture-ready';
+          captureLabel.textContent = saved
+            ? `Potret Ulang: ${target.name}`
+            : `Potret: ${target.name} (Spasi)`;
+        } else if (target && !state.isFocusOptimal) {
+          btnCapture.disabled = true;
+          btnCapture.className = 'rounded-xl px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-200 bg-amber-950/60 text-amber-200/80 border border-amber-400/35 cursor-not-allowed';
+          captureLabel.textContent = 'Atur Fokus Lensa...';
+        } else {
+          btnCapture.disabled = true;
+          btnCapture.className = 'rounded-xl px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-200 bg-slate-800/70 text-slate-400 border border-slate-600/40 cursor-not-allowed';
+          captureLabel.textContent = 'Potret Objek (Spasi)';
+        }
+      }
+
+      // Tangkap foto asli area lingkaran lensa teleskop via toDataURL
+      function captureLensSnapshot() {
+        try {
+          const size = 160;
+          const snap = document.createElement('canvas');
+          snap.width = size;
+          snap.height = size;
+          const sctx = snap.getContext('2d');
+
+          const r = state.lensRadius * state.dpr;
+          const sx = (state.width / 2) * state.dpr - r;
+          const sy = (state.height / 2) * state.dpr - r;
+
+          sctx.save();
+          sctx.beginPath();
+          sctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+          sctx.clip();
+          sctx.drawImage(canvas, sx, sy, r * 2, r * 2, 0, 0, size, size);
+          sctx.restore();
+
+          return snap.toDataURL('image/jpeg', 0.78);
+        } catch (err) {
+          console.warn('Gagal mengambil tangkapan lensa:', err);
+          return null;
+        }
+      }
+
+      // Aksi memotret objek ke Jurnal Astronomi
+      function captureTarget() {
+        if (!state.lockedTarget || !state.isFocusOptimal) return;
+        AudioEngine.init();
+        AudioEngine.playCameraShutter();
+
+        const target = state.lockedTarget;
+        const photoData = captureLensSnapshot();
+        if (photoData) {
+          state.photos[target.id] = photoData;
+        }
+
+        // Simpan metadata koordinat & tanggal untuk Kartu Pos Astronomi
+        const az = ((state.cam.x / CONFIG.WORLD_WIDTH) * 360).toFixed(1);
+        const alt = (85 - (state.cam.y / CONFIG.WORLD_HEIGHT) * 75).toFixed(1);
+        const filterLabel = state.lensFilter === 'nebula' ? 'Nebula H-Alpha' : (state.lensFilter === 'infrared' ? 'Inframerah' : 'Optik Normal');
+        const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        state.photoMeta[target.id] = { az, alt, dateStr, filterLabel };
+
+        state.flashAlpha = 0.85;
+
+        const isNew = !state.journal.has(target.id);
+        state.journal.add(target.id);
+        saveProgress();
+        updateJournalBadge();
+        updateRankUI(true);
+        updateMissionUI();
+        syncCaptureButtonUI();
+
+        if (isNew) {
+          showToast(`📸 ${target.name} & fotonya masuk ke Jurnal Astronomi!`, 'gold');
+        } else {
+          showToast(`📸 Foto terbaru ${target.name} disimpan ke Jurnal.`, 'info');
+        }
+      }
+
+      // Munculkan Fenomena Langit Langka (Komet, ISS, atau Hujan Meteor)
+      function spawnPhenomenon(forcedIndex = null) {
+        const idx = forcedIndex !== null
+          ? forcedIndex % RARE_PHENOMENA.length
+          : state.phenomenonCycleIndex % RARE_PHENOMENA.length;
+        state.phenomenonCycleIndex = (idx + 1) % RARE_PHENOMENA.length;
+
+        const template = RARE_PHENOMENA[idx];
+        const startX = Math.max(380, Math.min(CONFIG.WORLD_WIDTH - 380, state.cam.x + (Math.random() > 0.5 ? -340 : 340)));
+        const startY = Math.max(300, Math.min(CONFIG.WORLD_HEIGHT - 340, state.cam.y + (Math.random() - 0.5) * 240));
+        const dirX = startX < state.cam.x ? 1 : -1;
+
+        let phen = null;
+        if (template.id === 'comet') {
+          phen = {
+            ...template,
+            x: startX,
+            y: startY,
+            vx: dirX * 26,
+            vy: (Math.random() - 0.5) * 14,
+            duration: 30
+          };
+        } else if (template.id === 'iss') {
+          phen = {
+            ...template,
+            x: startX,
+            y: startY,
+            vx: dirX * 46,
+            vy: -12,
+            duration: 24
+          };
+        } else if (template.id === 'aurora') {
+          // Tirai cahaya Aurora Borealis di dekat cakrawala atas bukit
+          phen = {
+            ...template,
+            x: Math.max(600, Math.min(CONFIG.WORLD_WIDTH - 600, state.cam.x + (Math.random() - 0.5) * 320)),
+            y: 1090,
+            vx: 0,
+            vy: 0,
+            duration: 32
+          };
+        } else if (template.id === 'blood_moon') {
+          // Gerhana Bulan Merah tepat di koordinat Bulan (AZ 134°, ALT +59°)
+          const moonObj = CELESTIAL_OBJECTS.find(o => o.id === 'moon');
+          phen = {
+            ...template,
+            x: moonObj ? moonObj.x : 1120,
+            y: moonObj ? moonObj.y : 520,
+            vx: 0,
+            vy: 0,
+            duration: 32
+          };
+        } else {
+          phen = {
+            ...template,
+            x: Math.max(450, Math.min(CONFIG.WORLD_WIDTH - 450, state.cam.x + (Math.random() - 0.5) * 440)),
+            y: Math.max(280, Math.min(CONFIG.WORLD_HEIGHT - 360, state.cam.y + (Math.random() - 0.5) * 260)),
+            vx: 0,
+            vy: 0,
+            streaks: [],
+            streakTimer: 0,
+            duration: 28
+          };
+        }
+
+        state.activePhenomenon = phen;
+        state.nextPhenomenonTime = CONFIG.PHENOMENON_INTERVAL;
+        AudioEngine.playPhenomenonAlert();
+
+        const az = ((phen.x / CONFIG.WORLD_WIDTH) * 360).toFixed(0);
+        const alt = (85 - (phen.y / CONFIG.WORLD_HEIGHT) * 75).toFixed(0);
+        showToast(`${phen.emoji} ${phen.name} muncul di sekitar AZ ${az}°, ALT +${alt}°!`, 'magic');
+      }
+
+      // Perbarui pergerakan & durasi Fenomena Langit Langka
+      function updatePhenomenon(dt) {
+        if (!state.activePhenomenon) {
+          state.nextPhenomenonTime -= dt;
+          if (state.nextPhenomenonTime <= 0) {
+            spawnPhenomenon();
+          }
+          return;
+        }
+
+        const p = state.activePhenomenon;
+        p.x += (p.vx || 0) * dt;
+        p.y += (p.vy || 0) * dt;
+        p.duration -= dt;
+
+        // Bangkitkan rentetan meteor berkilau untuk Hujan Meteor
+        if (p.id === 'meteor_shower') {
+          p.streakTimer -= dt;
+          if (p.streakTimer <= 0) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 220 + Math.random() * 190;
+            p.streaks.push({
+              x: p.x + (Math.random() - 0.5) * 50,
+              y: p.y + (Math.random() - 0.5) * 50,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              tail: 0.14 + Math.random() * 0.1,
+              life: 1.0
+            });
+            p.streakTimer = 0.16 + Math.random() * 0.22;
+          }
+
+          for (let i = p.streaks.length - 1; i >= 0; i--) {
+            const m = p.streaks[i];
+            m.x += m.vx * dt;
+            m.y += m.vy * dt;
+            m.life -= dt * 1.45;
+            if (m.life <= 0) p.streaks.splice(i, 1);
+          }
+        }
+
+        // Hentikan fenomena jika durasi habis atau keluar batas langit
+        if (
+          p.duration <= 0 ||
+          p.x < 120 || p.x > CONFIG.WORLD_WIDTH - 120 ||
+          p.y < 100 || p.y > CONFIG.WORLD_HEIGHT - 100
+        ) {
+          state.activePhenomenon = null;
+          state.nextPhenomenonTime = CONFIG.PHENOMENON_INTERVAL;
+        }
+      }
+
+      // Ganti Filter Spektrum Optik Lensa (Normal / Nebula H-Alpha / Inframerah)
+      function setLensFilter(mode) {
+        if (!['normal', 'nebula', 'infrared'].includes(mode)) return;
+        AudioEngine.init();
+        if (state.lensFilter !== mode) {
+          AudioEngine.playFilterSwitch();
+        }
+        state.lensFilter = mode;
+
+        filterButtons.forEach(btn => {
+          const active = btn.dataset.filter === mode;
+          if (btn.dataset.filter === 'normal') {
+            btn.className = active
+              ? 'filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-indigo-500/40 text-amber-100 border border-indigo-300/50 shadow-sm'
+              : 'filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition text-indigo-200/80 hover:bg-indigo-900/40 border border-transparent';
+          } else if (btn.dataset.filter === 'nebula') {
+            btn.className = active
+              ? 'filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-fuchsia-500/40 text-fuchsia-100 border border-fuchsia-300/60 shadow-sm'
+              : 'filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition text-fuchsia-200/80 hover:bg-fuchsia-900/40 border border-transparent';
+          } else {
+            btn.className = active
+              ? 'filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-amber-500/40 text-amber-100 border border-amber-300/60 shadow-sm'
+              : 'filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition text-amber-200/80 hover:bg-amber-900/40 border border-transparent';
+          }
+        });
+
+        const msg = mode === 'nebula'
+          ? '🔬 Filter Nebula (H-Alpha) aktif — Galaksi Andromeda & Nebula Cincin kini tampak!'
+          : (mode === 'infrared'
+            ? '🔥 Filter Inframerah aktif — Memindai panas bintang raksasa & inti komet.'
+            : '🔭 Filter Optik Normal aktif.');
+        showToast(msg, 'info');
+      }
+
+      // Perbarui Papan Misi Pengamatan Berbasis Koordinat
+      function updateMissionUI() {
+        let completedCount = 0;
+        let currentMission = null;
+
+        for (const m of OBSERVATION_MISSIONS) {
+          const done = Array.isArray(m.targetId)
+            ? m.targetId.some(id => state.journal.has(id))
+            : state.journal.has(m.targetId);
+          if (done) {
+            completedCount++;
+          } else if (!currentMission) {
+            currentMission = m;
+          }
+        }
+
+        if (currentMission) {
+          missionProgress.textContent = `${completedCount + 1}/${OBSERVATION_MISSIONS.length}`;
+          missionText.textContent = currentMission.text;
+        } else {
+          missionProgress.textContent = `${OBSERVATION_MISSIONS.length}/${OBSERVATION_MISSIONS.length}`;
+          missionText.textContent = '🎉 Semua Misi Pengamatan selesai! Lanjutkan melengkapi seluruh Jurnal Astronomi.';
+        }
+      }
+
+      // Cek koneksi garis cahaya antar-bintang saat menyeret rasi bintang
+      function tryConnectConstellationEdge(clientX, clientY) {
+        const world = screenToWorld(clientX, clientY);
+        state.tracing.worldX = world.x;
+        state.tracing.worldY = world.y;
+
+        const c = CONSTELLATIONS.find(item => item.id === state.tracing.constellationId);
+        if (!c) return;
+        const prog = state.constellationProgress[c.id];
+        if (!prog || prog.completed) return;
+
+        const hitRadius = 28 / world.scale;
+        for (let i = 0; i < c.stars.length; i++) {
+          if (i === state.tracing.startIndex) continue;
+          const st = c.stars[i];
+          if (Math.hypot(st.x - world.x, st.y - world.y) > hitRadius) continue;
+
+          const key = edgeKey(state.tracing.startIndex, i);
+          const isValidEdge = c.edges.some(([a, b]) => edgeKey(a, b) === key);
+
+          if (isValidEdge && !prog.connected.has(key)) {
+            prog.connected.add(key);
+            AudioEngine.playStarConnect(prog.connected.size - 1);
+
+            // Lanjutkan titik seret dari bintang tujuan agar mudah menyambung beruntun
+            state.tracing.startIndex = i;
+            state.tracing.startStar = st;
+
+            if (prog.connected.size === c.edges.length) {
+              prog.completed = true;
+              state.tracing.active = false;
+              canvas.classList.remove('tracing');
+              AudioEngine.playConstellationComplete();
+              saveProgress();
+              showToast(`✨ ${c.name} selesai terhubung! Arahkan lensa ke tengah rasi untuk memotret.`, 'gold');
+            }
+            break;
+          }
+        }
+      }
+
+      // Render dan unduh Kartu Pos Astronomi (PNG) dari hasil foto lensa pemain
+      function downloadPostcard(item) {
+        const photoUrl = state.photos[item.id];
+        if (!photoUrl) return;
+
+        const meta = state.photoMeta[item.id] || {
+          az: ((item.x || item.center?.x || 1500) / CONFIG.WORLD_WIDTH * 360).toFixed(1),
+          alt: (85 - ((item.y || item.center?.y || 750) / CONFIG.WORLD_HEIGHT * 75)).toFixed(1),
+          dateStr: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
+          filterLabel: 'Optik Normal'
+        };
+        const rank = ASTRONOMER_RANKS[state.currentRankIndex] || ASTRONOMER_RANKS[0];
+
+        const img = new Image();
+        img.onload = () => {
+          const pc = document.createElement('canvas');
+          pc.width = 820;
+          pc.height = 480;
+          const pctx = pc.getContext('2d');
+
+          // Latar kartu pos malam berbintang
+          const bg = pctx.createLinearGradient(0, 0, pc.width, pc.height);
+          bg.addColorStop(0, '#070b1e');
+          bg.addColorStop(0.55, '#13163b');
+          bg.addColorStop(1, '#1e1b4b');
+          pctx.fillStyle = bg;
+          pctx.fillRect(0, 0, pc.width, pc.height);
+
+          // Bintang latar dekoratif kartu pos
+          for (let i = 0; i < 85; i++) {
+            pctx.fillStyle = `rgba(224, 231, 255, ${0.2 + (i % 5) * 0.14})`;
+            pctx.beginPath();
+            pctx.arc((i * 97) % pc.width, (i * 53) % pc.height, 0.8 + (i % 3) * 0.5, 0, Math.PI * 2);
+            pctx.fill();
+          }
+
+          // Bingkai emas elegan ganda
+          pctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+          pctx.lineWidth = 2;
+          pctx.strokeRect(18, 18, pc.width - 36, pc.height - 36);
+          pctx.strokeStyle = 'rgba(129, 140, 248, 0.25)';
+          pctx.lineWidth = 1;
+          pctx.strokeRect(26, 26, pc.width - 52, pc.height - 52);
+
+          // Sisi kiri: Foto lingkaran bidikan lensa asli
+          const photoCx = 205;
+          const photoCy = 240;
+          const photoR = 142;
+
+          pctx.save();
+          pctx.beginPath();
+          pctx.arc(photoCx, photoCy, photoR, 0, Math.PI * 2);
+          pctx.clip();
+          pctx.drawImage(img, photoCx - photoR, photoCy - photoR, photoR * 2, photoR * 2);
+          pctx.restore();
+
+          pctx.strokeStyle = '#fbbf24';
+          pctx.lineWidth = 4;
+          pctx.beginPath();
+          pctx.arc(photoCx, photoCy, photoR + 2, 0, Math.PI * 2);
+          pctx.stroke();
+
+          pctx.strokeStyle = 'rgba(199, 210, 254, 0.35)';
+          pctx.lineWidth = 1;
+          pctx.beginPath();
+          pctx.arc(photoCx, photoCy, photoR + 12, 0, Math.PI * 2);
+          pctx.stroke();
+
+          // Sisi kanan: Tipografi & data astronomi
+          const tx = 390;
+          pctx.fillStyle = '#38bdf8';
+          pctx.font = '600 12px Inter, sans-serif';
+          pctx.fillText('OBSERVATORIUM MALAM  •  KARTU POS ASTRONOMI', tx, 82);
+
+          pctx.fillStyle = '#fef3c7';
+          pctx.font = '700 28px Cinzel, Georgia, serif';
+          pctx.fillText(item.name, tx, 124, 385);
+
+          pctx.fillStyle = '#a5b4fc';
+          pctx.font = '500 14px Inter, sans-serif';
+          pctx.fillText(item.category.toUpperCase(), tx, 150);
+
+          // Garis pemisah halus
+          pctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+          pctx.beginPath();
+          pctx.moveTo(tx, 170);
+          pctx.lineTo(768, 170);
+          pctx.stroke();
+
+          // Kotak koordinat bidikan
+          pctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+          pctx.fillRect(tx, 186, 378, 44);
+          pctx.strokeStyle = 'rgba(129, 140, 248, 0.35)';
+          pctx.strokeRect(tx, 186, 378, 44);
+
+          pctx.fillStyle = '#fde68a';
+          pctx.font = '600 13px Inter, sans-serif';
+          pctx.fillText(`AZ ${meta.az}°   •   ALT +${meta.alt}°   •   ${meta.filterLabel}`, tx + 14, 213);
+
+          // Fakta singkat (word-wrap otomatis)
+          pctx.fillStyle = '#e2e8f0';
+          pctx.font = '400 14px Inter, sans-serif';
+          const words = item.fact.split(' ');
+          let line = '';
+          let y = 262;
+          for (const w of words) {
+            const test = line ? `${line} ${w}` : w;
+            if (pctx.measureText(test).width > 376) {
+              pctx.fillText(line, tx, y);
+              line = w;
+              y += 22;
+            } else {
+              line = test;
+            }
+          }
+          if (line) pctx.fillText(line, tx, y);
+
+          // Stempel tanggal & Gelar Astronom di sudut kanan bawah
+          const stampX = 708;
+          const stampY = 398;
+          pctx.save();
+          pctx.translate(stampX, stampY);
+          pctx.rotate(-0.14);
+          pctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+          pctx.lineWidth = 2;
+          pctx.beginPath();
+          pctx.arc(0, 0, 44, 0, Math.PI * 2);
+          pctx.stroke();
+          pctx.setLineDash([3, 3]);
+          pctx.beginPath();
+          pctx.arc(0, 0, 38, 0, Math.PI * 2);
+          pctx.stroke();
+          pctx.setLineDash([]);
+          pctx.fillStyle = '#fde68a';
+          pctx.textAlign = 'center';
+          pctx.font = '700 9px Inter, sans-serif';
+          pctx.fillText('TERVERIFIKASI', 0, -10);
+          pctx.font = '600 11px Inter, sans-serif';
+          pctx.fillText(meta.dateStr, 0, 6);
+          pctx.font = '500 8px Inter, sans-serif';
+          pctx.fillStyle = '#93c5fd';
+          pctx.fillText('STARGAZING', 0, 20);
+          pctx.restore();
+
+          pctx.fillStyle = 'rgba(199, 210, 254, 0.85)';
+          pctx.font = '500 12px Inter, sans-serif';
+          pctx.fillText(`Pengamat: ${rank.icon} ${rank.title}`, tx, 422);
+
+          // Picu unduhan PNG
+          const link = document.createElement('a');
+          link.download = `kartu-pos-${item.id}.png`;
+          link.href = pc.toDataURL('image/png');
+          link.click();
+          showToast(`📩 Kartu Pos "${item.name}" berhasil diunduh (PNG)!`, 'gold');
+        };
+        img.src = photoUrl;
+      }
+
+      // Render isi modal Jurnal Astronomi
+      function renderJournalModal() {
+        const allItems = [...CELESTIAL_OBJECTS, ...CONSTELLATIONS, ...RARE_PHENOMENA];
+        journalSummary.textContent = `Terdokumentasi: ${state.journal.size} dari ${TOTAL_DISCOVERABLES} keajaiban langit malam.`;
+        journalGrid.innerHTML = '';
+
+        allItems.forEach(item => {
+          const discovered = state.journal.has(item.id);
+          const photoUrl = state.photos[item.id];
+          const card = document.createElement('div');
+          card.className = discovered
+            ? 'rounded-2xl p-4 bg-indigo-950/55 border border-amber-300/30 flex flex-col gap-2.5 shadow-md'
+            : 'rounded-2xl p-4 bg-slate-900/50 border border-indigo-300/15 flex flex-col gap-2 opacity-80';
+
+          const thumbnailHTML = discovered && photoUrl
+            ? `<img src="${photoUrl}" alt="Foto ${item.name}" class="w-14 h-14 rounded-full object-cover border-2 border-amber-300/60 shadow-lg shrink-0 bg-slate-950" />`
+            : `<div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl shrink-0 ${discovered ? 'bg-amber-400/15 border border-amber-300/30' : 'bg-slate-800/80 border border-slate-700'}">${discovered ? item.emoji : '❓'}</div>`;
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="flex items-center gap-3">
+                ${thumbnailHTML}
+                <div>
+                  <h3 class="font-display text-sm sm:text-base font-bold ${discovered ? 'text-amber-100' : 'text-slate-300'}">
+                    ${discovered ? item.name : 'Objek Belum Terpotret'}
+                  </h3>
+                  <span class="text-[11px] uppercase tracking-wider ${discovered ? 'text-sky-300' : 'text-slate-500'}">
+                    ${item.category}
+                  </span>
+                </div>
+              </div>
+              ${discovered ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">Tercatat</span>' : ''}
+            </div>
+            <p class="text-xs leading-relaxed ${discovered ? 'text-indigo-100/90' : 'text-slate-400 italic'}">
+              ${discovered ? item.fact : `Petunjuk: ${item.hint}`}
+            </p>
+            ${discovered && photoUrl ? `
+              <button data-postcard="${item.id}" class="mt-auto self-start px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-300/35 transition flex items-center gap-1.5 active:scale-95">
+                <span>📩</span> Unduh Kartu Pos (PNG)
+              </button>
+            ` : ''}
+          `;
+
+          if (discovered && photoUrl) {
+            const btn = card.querySelector(`[data-postcard="${item.id}"]`);
+            if (btn) btn.addEventListener('click', () => downloadPostcard(item));
+          }
+          journalGrid.appendChild(card);
+        });
+      }
+
+      // Ikat semua event input (Mouse, Touch, Keyboard, UI)
+      function bindEvents() {
+        window.addEventListener('resize', handleResize);
+
+        // Pointer Down (Mouse & Sentuhan)
+        canvas.addEventListener('pointerdown', e => {
+          AudioEngine.init();
+          canvas.setPointerCapture(e.pointerId);
+
+          const hit = findConstellationStarAt(e.clientX, e.clientY);
+          if (hit && !state.constellationProgress[hit.constellation.id].completed) {
+            state.tracing.active = true;
+            state.tracing.constellationId = hit.constellation.id;
+            state.tracing.startIndex = hit.starIndex;
+            state.tracing.startStar = hit.star;
+            state.tracing.worldX = hit.world.x;
+            state.tracing.worldY = hit.world.y;
+            canvas.classList.add('tracing');
+            return;
+          }
+
+          state.dragging.active = true;
+          state.dragging.lastX = e.clientX;
+          state.dragging.lastY = e.clientY;
+          canvas.classList.add('dragging');
+        });
+
+        // Pointer Move
+        canvas.addEventListener('pointermove', e => {
+          if (state.tracing.active) {
+            tryConnectConstellationEdge(e.clientX, e.clientY);
+            return;
+          }
+
+          if (state.dragging.active) {
+            const dx = e.clientX - state.dragging.lastX;
+            const dy = e.clientY - state.dragging.lastY;
+            state.dragging.lastX = e.clientX;
+            state.dragging.lastY = e.clientY;
+
+            // Geser langit halus
+            state.cam.x -= dx;
+            state.cam.y -= dy;
+            clampCamera();
+          }
+        });
+
+        // Pointer Up / Cancel
+        function stopPointer() {
+          state.dragging.active = false;
+          state.tracing.active = false;
+          canvas.classList.remove('dragging', 'tracing');
+        }
+        canvas.addEventListener('pointerup', stopPointer);
+        canvas.addEventListener('pointercancel', stopPointer);
+
+        // Zoom via scroll mouse
+        canvas.addEventListener('wheel', e => {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.2 : -0.2;
+          setZoom(state.zoom + delta);
+        }, { passive: false });
+
+        // Keyboard: Panah / WASD untuk pan, Spasi untuk Potret
+        window.addEventListener('keydown', e => {
+          if (!journalModal.classList.contains('hidden')) {
+            if (e.key === 'Escape') closeJournal();
+            return;
+          }
+          if (e.code === 'Space') {
+            e.preventDefault();
+            captureTarget();
+            return;
+          }
+          state.keys[e.code] = true;
+        });
+
+        window.addEventListener('keyup', e => {
+          state.keys[e.code] = false;
+        });
+
+        // Kontrol Zoom UI
+        zoomSlider.addEventListener('input', e => setZoom(e.target.value));
+        btnZoomIn.addEventListener('click', () => setZoom(state.zoom + 0.3));
+        btnZoomOut.addEventListener('click', () => setZoom(state.zoom - 0.3));
+
+        // Kontrol Fokus Lensa UI
+        focusSlider.addEventListener('input', e => {
+          state.focus = Number(e.target.value);
+          const prevOptimal = state.isFocusOptimal;
+          updateFocusState();
+          if (prevOptimal !== state.isFocusOptimal) {
+            syncCaptureButtonUI();
+          }
+        });
+
+        // Kontrol 3 Filter Spektrum Optik
+        filterButtons.forEach(btn => {
+          btn.addEventListener('click', () => setLensFilter(btn.dataset.filter));
+        });
+
+        // Tombol Pemicu Cepat Fenomena Langit Langka
+        btnPhenomenon.addEventListener('click', () => {
+          AudioEngine.init();
+          spawnPhenomenon();
+        });
+
+        // Tombol Toggle Musik Kosmik (Web Audio Pad Synth)
+        btnMusic.addEventListener('click', () => {
+          const active = AudioEngine.toggleCosmicMusic();
+          btnMusic.classList.toggle('opacity-80', !active);
+          btnMusic.classList.toggle('border-purple-300/80', active);
+          btnMusic.classList.toggle('bg-purple-800/40', active);
+          showToast(active ? '🎵 Musik Kosmik aktif.' : '🎵 Musik Kosmik dimatikan.', 'info');
+        });
+
+        // Minimize/Maximize Peta Langit Mini & klik untuk arahkan teleskop
+        btnToggleMinimap.addEventListener('click', () => {
+          const isHidden = minimapBody.classList.toggle('hidden');
+          btnToggleMinimap.textContent = isHidden ? '+' : '−';
+        });
+
+        if (minimapCanvas) {
+          minimapCanvas.addEventListener('click', e => {
+            const rect = minimapCanvas.getBoundingClientRect();
+            const nx = (e.clientX - rect.left) / rect.width;
+            const ny = (e.clientY - rect.top) / rect.height;
+            state.cam.x = nx * CONFIG.WORLD_WIDTH;
+            state.cam.y = ny * CONFIG.WORLD_HEIGHT;
+            clampCamera();
+          });
+        }
+
+        // Minimize/Maximize Kartu Misi Pengamatan
+        btnToggleMission.addEventListener('click', () => {
+          const isHidden = missionBody.classList.toggle('hidden');
+          btnToggleMission.textContent = isHidden ? '+' : '−';
+        });
+
+        // Tombol Potret
+        btnCapture.addEventListener('click', captureTarget);
+
+        // Toggle Pemandu Langit
+        btnGuide.addEventListener('click', () => {
+          state.showGuide = !state.showGuide;
+          btnGuide.classList.toggle('opacity-60', !state.showGuide);
+          showToast(state.showGuide ? '🧭 Pemandu arah langit aktif.' : '🧭 Pemandu arah disembunyikan.', 'info');
+        });
+
+        // Toggle Audio Mute
+        btnMute.addEventListener('click', () => {
+          AudioEngine.init();
+          const muted = AudioEngine.toggleMute();
+          iconSoundOn.classList.toggle('hidden', muted);
+          iconSoundOff.classList.toggle('hidden', !muted);
+        });
+
+        // Modal Jurnal Astronomi
+        function openJournal() {
+          AudioEngine.init();
+          renderJournalModal();
+          resetConfirmBar.classList.add('hidden');
+          resetConfirmBar.classList.remove('flex');
+          journalModal.classList.remove('hidden');
+          journalModal.classList.add('flex');
+        }
+        function closeJournal() {
+          journalModal.classList.add('hidden');
+          journalModal.classList.remove('flex');
+        }
+
+        btnJournal.addEventListener('click', openJournal);
+        btnCloseJournal.addEventListener('click', closeJournal);
+        journalModal.addEventListener('click', e => {
+          if (e.target === journalModal) closeJournal();
+        });
+
+        // Konfirmasi Reset Jurnal Inline
+        btnAskReset.addEventListener('click', () => {
+          resetConfirmBar.classList.remove('hidden');
+          resetConfirmBar.classList.add('flex');
+        });
+        btnResetNo.addEventListener('click', () => {
+          resetConfirmBar.classList.add('hidden');
+          resetConfirmBar.classList.remove('flex');
+        });
+        btnResetYes.addEventListener('click', () => {
+          state.journal.clear();
+          state.photos = {};
+          state.photoMeta = {};
+          state.currentRankIndex = 0;
+          initConstellationProgress();
+          localStorage.removeItem(CONFIG.STORAGE_KEY);
+          updateJournalBadge();
+          updateRankUI(false);
+          updateMissionUI();
+          syncCaptureButtonUI();
+          renderJournalModal();
+          resetConfirmBar.classList.add('hidden');
+          resetConfirmBar.classList.remove('flex');
+          showToast('Jurnal Astronomi telah direset.', 'info');
+        });
+      }
+
+      // Batasi kamera agar tetap berada di dalam peta langit malam
+      function clampCamera() {
+        const marginX = 220;
+        const marginY = 180;
+        state.cam.x = Math.max(marginX, Math.min(CONFIG.WORLD_WIDTH - marginX, state.cam.x));
+        state.cam.y = Math.max(marginY, Math.min(CONFIG.WORLD_HEIGHT - marginY, state.cam.y));
+      }
+
+      // Update logika setiap frame
+      function update(dt) {
+        state.elapsed += dt;
+
+        // Navigasi tombol Panah / WASD
+        let mx = 0;
+        let my = 0;
+        if (state.keys['ArrowLeft'] || state.keys['KeyA']) mx -= 1;
+        if (state.keys['ArrowRight'] || state.keys['KeyD']) mx += 1;
+        if (state.keys['ArrowUp'] || state.keys['KeyW']) my -= 1;
+        if (state.keys['ArrowDown'] || state.keys['KeyS']) my += 1;
+
+        if (mx !== 0 || my !== 0) {
+          const len = Math.hypot(mx, my);
+          state.cam.x += (mx / len) * CONFIG.PAN_SPEED * dt;
+          state.cam.y += (my / len) * CONFIG.PAN_SPEED * dt;
+          clampCamera();
+        }
+
+        // Animasi pudar kilatan kamera
+        if (state.flashAlpha > 0) {
+          state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.4);
+        }
+
+        // Animasi kemunculan siluet rasi bintang yang baru selesai
+        for (const c of CONSTELLATIONS) {
+          const prog = state.constellationProgress[c.id];
+          if (prog.completed && prog.silhouetteAlpha < 0.9) {
+            prog.silhouetteAlpha = Math.min(0.9, prog.silhouetteAlpha + dt * 0.55);
+          }
+        }
+
+        // Bintang jatuh acak berkala
+        state.nextMeteorTime -= dt;
+        if (state.nextMeteorTime <= 0) {
+          state.meteors.push({
+            x: 300 + Math.random() * (CONFIG.WORLD_WIDTH - 600),
+            y: 120 + Math.random() * (CONFIG.WORLD_HEIGHT * 0.5),
+            vx: 260 + Math.random() * 180,
+            vy: 140 + Math.random() * 110,
+            tail: 0.16 + Math.random() * 0.1,
+            life: 1.0
+          });
+          state.nextMeteorTime = 4.5 + Math.random() * 7.5;
+        }
+
+        for (let i = state.meteors.length - 1; i >= 0; i--) {
+          const m = state.meteors[i];
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          m.life -= dt * 1.15;
+          if (m.life <= 0) state.meteors.splice(i, 1);
+        }
+
+        // Update Fenomena Langit Langka
+        updatePhenomenon(dt);
+
+        // Cek target bidikan lensa teleskop & status fokus
+        updateLockedTarget();
+      }
+
+      // Render keseluruhan frame 60fps
+      function render() {
+        const w = state.width;
+        const h = state.height;
+        const t = state.elapsed;
+
+        // 1. Langit panorama luas (1x)
+        Renderer.drawSkyBackdrop(ctx, w, h, state.cam);
+        Renderer.drawBackgroundStars(ctx, w, h, state.cam, state.stars, t, 1.0);
+        Renderer.drawShootingStars(ctx, w, h, state.cam, state.meteors, 1.0);
+        Renderer.drawConstellations(ctx, w, h, state.cam, state, t, 1.0);
+        const isBloodMoon = state.activePhenomenon && state.activePhenomenon.id === 'blood_moon';
+        Renderer.drawCelestialObjects(ctx, w, h, state.cam, t, 1.0, false, state.lensFilter, isBloodMoon);
+        Renderer.drawRarePhenomenon(ctx, w, h, state.cam, state.activePhenomenon, t, 1.0, false, state.lensFilter);
+
+        // 2. Siluet bukit & kubah observatorium di bagian bawah
+        Renderer.drawHorizonSilhouette(ctx, w, h, state.cam);
+
+        // 3. Penunjuk arah pemandu langit & fenomena aktif
+        Renderer.drawSkyGuidePointers(ctx, w, h, state.cam, state);
+
+        // 4. Lensa Teleskop Pembesar di tengah layar (ctx.clip())
+        Renderer.drawTelescopeEyepiece(ctx, w, h, state.cam, state, state.stars, state.meteors, t);
+
+        // 5. Peta Langit Mini di sudut kanan atas
+        if (minimapCtx && !minimapBody.classList.contains('hidden')) {
+          Renderer.drawMiniMap(minimapCtx, minimapCanvas.width, minimapCanvas.height, state.cam, state, t);
+        }
+      }
+
+      function gameLoop(timestamp) {
+        if (!state.lastTime) state.lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000);
+        state.lastTime = timestamp;
+
+        update(dt);
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      function start() {
+        initConstellationProgress();
+        loadProgress();
+        generateStars();
+        Renderer.createMilkyWayLayer();
+        handleResize();
+        setZoom(CONFIG.DEFAULT_ZOOM);
+        updateJournalBadge();
+        updateRankUI(false);
+        updateMissionUI();
+        updateFocusState();
+        syncCaptureButtonUI();
+        bindEvents();
+        requestAnimationFrame(gameLoop);
+      }
+
+      return { start };
+    })();
+
+    // Mulai simulasi saat halaman siap
+    window.addEventListener('load', () => {
+      ObservatoryGame.start();
+    });
+  </script>
+</body>
+</html>

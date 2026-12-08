@@ -1,0 +1,4111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panggung Mode Nusantara &amp; Dunia — 2D Fashion Catwalk Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif']
+          },
+          colors: {
+            studio: {
+              bg: '#121016',
+              panel: '#1a1721',
+              card: '#252030',
+              border: '#352e45',
+              gold: '#d4af37',
+              goldLight: '#f3d98b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #121016;
+      color: #f5f2eb;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #16131c; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #3b334d; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #5a4e73; }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="min-h-screen flex flex-col bg-studio-bg text-stone-100 select-none">
+
+  <!-- Header Studio -->
+  <header class="w-full border-b border-studio-border bg-studio-panel/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-900/30 shrink-0">
+          <svg class="w-5 h-5 text-stone-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5L12 3z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-serif text-base sm:text-xl font-bold tracking-wide text-studio-goldLight leading-tight truncate">
+            Panggung Mode Nusantara &amp; Dunia
+          </h1>
+          <p class="text-[10px] sm:text-xs text-stone-400 tracking-wider uppercase truncate">
+            2D Fashion Catwalk Studio &bull; Nusantara, Mancanegara &amp; Modern
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="modeBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-studio-card border border-studio-border text-studio-goldLight">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Mode Ruang Ganti
+        </span>
+        <button
+          id="btnOpenLookbook"
+          type="button"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-gold/40 text-xs font-semibold text-studio-goldLight transition active:scale-95 cursor-pointer"
+          title="Buka Galeri Lookbook Pribadi"
+        >
+          <span>&#128214;</span>
+          <span class="hidden sm:inline">Galeri Lookbook</span>
+          <span id="lookbookCountBadge" class="px-1.5 py-0.5 rounded-full bg-studio-gold/20 text-[10px] font-bold text-studio-goldLight">0</span>
+        </button>
+        <button
+          id="btnMute"
+          type="button"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-medium text-stone-200 transition active:scale-95 cursor-pointer"
+          title="Aktifkan / Matikan Suara"
+        >
+          <span id="muteIcon">&#128266;</span>
+          <span id="muteLabel" class="hidden sm:inline">Suara Aktif</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-4 lg:gap-5">
+
+    <!-- Area Panggung & Cermin Canvas -->
+    <section class="flex-1 flex flex-col gap-3 min-w-0">
+      <!-- Bar Pemilih Tema Panggung -->
+      <div id="themeSelectorBar" class="w-full rounded-2xl bg-studio-panel border border-studio-border p-2.5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-studio-goldLight shrink-0">
+              Tema Panggung
+            </span>
+            <span id="activeThemeLabel" class="text-[11px] text-stone-400 truncate">Pesona Batik &amp; Wastra Nusantara</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="trophyBadge" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-studio-bg/80 border border-amber-500/30 text-[10px] font-semibold text-amber-300" title="Total Tantangan Selesai">
+              &#127942; <span id="challengeCountText">0</span>
+            </span>
+            <button
+              id="btnRandomChallenge"
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500/25 to-rose-500/25 hover:from-amber-500/40 hover:to-rose-500/40 border border-amber-400/50 text-[11px] font-semibold text-amber-200 transition active:scale-95 cursor-pointer"
+            >
+              &#127919; Tantangan Acak
+            </button>
+          </div>
+        </div>
+        <div id="themeButtonsContainer" class="flex gap-1.5 overflow-x-auto custom-scroll pb-1"></div>
+      </div>
+
+      <!-- Kanvas Utama -->
+      <div id="canvasContainer" class="relative w-full h-[54vh] sm:h-[62vh] lg:h-[72vh] rounded-2xl overflow-hidden border border-studio-border bg-stone-950 shadow-2xl shadow-black/60">
+        <canvas id="studioCanvas"></canvas>
+
+        <!-- Kartu Misi Tantangan Desainer (Pojok Atas Kiri) -->
+        <div id="challengeCard" class="hidden absolute top-3 left-3 max-w-[270px] sm:max-w-xs z-20 rounded-xl bg-stone-950/88 backdrop-blur-md border border-amber-400/60 p-2.5 shadow-xl">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-300">
+              <span>&#127919;</span>
+              <span id="challengeTitle">Tantangan Gaya</span>
+            </div>
+            <button id="btnClearChallenge" type="button" class="text-stone-400 hover:text-white text-xs leading-none cursor-pointer px-1" title="Tutup Tantangan">&times;</button>
+          </div>
+          <p id="challengeDesc" class="text-[11px] text-stone-200 mt-1 leading-snug"></p>
+          <div class="mt-1.5 text-[10px] text-amber-200/80 font-medium">Target: Raih minimal &#9733;&#9733;&#9733;&#9733; (4 Bintang)</div>
+        </div>
+
+        <!-- HUD Info Pose saat Mode Catwalk -->
+        <div id="catwalkHud" class="hidden absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+          <div class="px-3.5 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-studio-gold/40 text-xs font-medium text-studio-goldLight shadow-lg">
+            <span id="catwalkStatusText">Model Memasuki Runway...</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] text-stone-300">
+            60 FPS Studio
+          </div>
+        </div>
+
+        <!-- Kartu Hasil Skor Juri (Muncul setelah 3 Juri Mengangkat Papan Nilai) -->
+        <div id="scoreSummaryCard" class="hidden absolute top-14 right-3 z-20 w-[230px] sm:w-[260px] rounded-2xl bg-stone-950/90 backdrop-blur-md border border-studio-gold/60 p-3 shadow-2xl">
+          <div class="flex items-center justify-between border-b border-white/10 pb-2">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Skor Akhir Juri</div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="scoreTotalVal" class="font-serif text-2xl font-bold text-studio-goldLight">92</span>
+                <span class="text-xs text-stone-400">/ 100</span>
+              </div>
+            </div>
+            <div id="scoreStarsDisplay" class="text-base tracking-tight text-amber-400"></div>
+          </div>
+          <div id="scoreBadgesRow" class="flex flex-wrap gap-1 mt-2"></div>
+          <div id="scoreBreakdown" class="mt-2 space-y-1 text-[11px] text-stone-300"></div>
+          <div class="mt-3 pt-2 border-t border-white/10 grid grid-cols-2 gap-1.5">
+            <button
+              id="btnSaveLookbookCatwalk"
+              type="button"
+              class="py-1.5 px-2 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-gold/40 text-[10px] font-semibold text-studio-goldLight transition active:scale-95 cursor-pointer"
+            >
+              &#128190; Simpan
+            </button>
+            <button
+              id="btnPrintMagazineCatwalk"
+              type="button"
+              class="py-1.5 px-2 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-400 hover:brightness-110 text-stone-950 text-[10px] font-bold transition active:scale-95 cursor-pointer"
+            >
+              &#128248; Majalah PNG
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi di Luar Canvas -->
+      <div id="actionBarDressing" class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <button
+          id="btnRandomize"
+          type="button"
+          class="px-4 py-3 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-sm font-medium text-stone-200 transition active:scale-95 shadow-md cursor-pointer"
+        >
+          &#10024; Acak Gaya
+        </button>
+        <button
+          id="btnSaveLookbookDressing"
+          type="button"
+          class="px-4 py-3 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-gold/40 text-sm font-semibold text-studio-goldLight transition active:scale-95 shadow-md cursor-pointer"
+        >
+          &#128190; Simpan ke Lookbook
+        </button>
+        <button
+          id="btnStartCatwalk"
+          type="button"
+          class="px-7 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:brightness-110 text-stone-950 text-sm sm:text-base font-bold tracking-wide shadow-lg shadow-amber-500/25 border border-amber-200/60 transition active:scale-95 cursor-pointer"
+        >
+          &#127775; Mulai Catwalk!
+        </button>
+      </div>
+
+      <!-- Tombol Aksi Mode Catwalk -->
+      <div id="actionBarCatwalk" class="hidden flex flex-wrap items-center justify-center gap-2.5 pt-1">
+        <button
+          id="btnPose1"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-xs sm:text-sm font-medium text-stone-200 transition active:scale-95 cursor-pointer"
+        >
+          Pose 1: Percaya Diri
+        </button>
+        <button
+          id="btnPose2"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-xs sm:text-sm font-medium text-stone-200 transition active:scale-95 cursor-pointer"
+        >
+          Pose 2: Anggun
+        </button>
+        <button
+          id="btnPose3"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-xs sm:text-sm font-medium text-stone-200 transition active:scale-95 cursor-pointer"
+        >
+          Pose 3: Elegan
+        </button>
+        <button
+          id="btnStageEffect"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-fuchsia-600/25 hover:bg-fuchsia-600/40 border border-fuchsia-400/50 text-xs sm:text-sm font-semibold text-fuchsia-200 transition active:scale-95 cursor-pointer"
+        >
+          &#10024; Efek Panggung (Spasi)
+        </button>
+        <button
+          id="btnJudgeNow"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-xs sm:text-sm font-semibold text-emerald-200 transition active:scale-95 cursor-pointer"
+        >
+          &#127942; Nilai Sekarang
+        </button>
+        <button
+          id="btnReplayWalk"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs sm:text-sm font-semibold text-amber-200 transition active:scale-95 cursor-pointer"
+        >
+          &#8635; Ulangi Jalan
+        </button>
+        <button
+          id="btnBackDressing"
+          type="button"
+          class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:brightness-110 text-white text-xs sm:text-sm font-bold shadow-lg transition active:scale-95 cursor-pointer"
+        >
+          &#8592; Kembali ke Ruang Ganti
+        </button>
+      </div>
+    </section>
+
+    <!-- Panel Kontrol Ruang Ganti (Sisi Kanan) -->
+    <aside id="editorPanel" class="w-full lg:w-[400px] xl:w-[420px] shrink-0 rounded-2xl bg-studio-panel border border-studio-border flex flex-col overflow-hidden shadow-xl max-h-[80vh] lg:max-h-[82vh]">
+      <!-- Navigasi 3 Tab -->
+      <div class="grid grid-cols-3 p-1.5 bg-studio-bg/70 border-b border-studio-border gap-1.5 shrink-0">
+        <button
+          id="tabBtnModel"
+          type="button"
+          class="py-2.5 px-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-studio-card text-studio-goldLight border border-studio-gold/40 shadow"
+        >
+          Edit Model
+        </button>
+        <button
+          id="tabBtnWardrobe"
+          type="button"
+          class="py-2.5 px-2 rounded-xl text-xs font-semibold transition cursor-pointer text-stone-400 hover:text-stone-200 border border-transparent"
+        >
+          Ganti Busana
+        </button>
+        <button
+          id="tabBtnAccessory"
+          type="button"
+          class="py-2.5 px-2 rounded-xl text-xs font-semibold transition cursor-pointer text-stone-400 hover:text-stone-200 border border-transparent"
+        >
+          Aksesoris
+        </button>
+      </div>
+
+      <!-- Konten Tab Scrollable -->
+      <div class="p-4 overflow-y-auto custom-scroll flex-1 space-y-5">
+
+        <!-- TAB 1: EDIT MODEL -->
+        <div id="tabContentModel" class="space-y-5">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Gender Model</label>
+            <div class="grid grid-cols-2 gap-2.5" id="genderContainer"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Warna Kulit (6 Pilihan)</label>
+            <div class="grid grid-cols-6 gap-2" id="skinToneContainer"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Gaya Rambut (6 Pilihan)</label>
+            <div class="grid grid-cols-2 gap-2" id="hairStyleContainer"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Warna Rambut (6 Pilihan)</label>
+            <div class="grid grid-cols-6 gap-2" id="hairColorContainer"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Ekspresi Wajah</label>
+            <div class="grid grid-cols-3 gap-2" id="expressionContainer"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: GANTI BUSANA (MIX & MATCH + STUDIO KAIN CUSTOM) -->
+        <div id="tabContentWardrobe" class="hidden space-y-5">
+          <!-- Filter Kategori Budaya -->
+          <div class="flex items-center justify-between gap-2 bg-studio-bg/60 border border-studio-border rounded-xl p-1.5">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-stone-400 pl-2 shrink-0">Filter:</span>
+            <div id="wardrobeFilterContainer" class="grid grid-cols-4 gap-1 flex-1"></div>
+          </div>
+
+          <!-- Studio Warna & Motif Kain Custom -->
+          <div class="rounded-xl bg-studio-bg/75 border border-studio-gold/30 p-3 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-studio-goldLight tracking-wide">
+                &#127912; Kustomisasi Kain
+              </span>
+              <div class="grid grid-cols-2 gap-1 bg-studio-panel p-0.5 rounded-lg border border-studio-border">
+                <button
+                  id="btnCustomTop"
+                  type="button"
+                  class="px-2.5 py-1 rounded-md text-[10px] font-semibold transition cursor-pointer bg-studio-gold text-studio-bg"
+                >
+                  Edit Atasan
+                </button>
+                <button
+                  id="btnCustomBottom"
+                  type="button"
+                  class="px-2.5 py-1 rounded-md text-[10px] font-semibold transition cursor-pointer text-stone-400 hover:text-stone-200"
+                >
+                  Edit Bawahan
+                </button>
+              </div>
+            </div>
+
+            <!-- 10 Warna Kain + Reset -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-stone-400">Warna Kain</span>
+                <button
+                  id="btnResetCustomColor"
+                  type="button"
+                  class="text-[10px] font-medium text-studio-goldLight hover:underline cursor-pointer"
+                >
+                  Warna Bawaan
+                </button>
+              </div>
+              <div id="customColorContainer" class="grid grid-cols-10 gap-1.5"></div>
+            </div>
+
+            <!-- 6 Motif Kain Prosedural -->
+            <div>
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-stone-400 mb-1.5">Motif Kain Prosedural</span>
+              <div id="customPatternContainer" class="grid grid-cols-3 gap-1.5"></div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Atasan (Nusantara, Dunia &amp; Modern)</label>
+            <div class="grid grid-cols-2 gap-2" id="topsContainer"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Bawahan (Kain, Rok &amp; Celana)</label>
+            <div class="grid grid-cols-2 gap-2" id="bottomsContainer"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Sepatu, Selop, Geta &amp; Urban</label>
+            <div class="grid grid-cols-3 gap-2" id="shoesContainer"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: AKSESORIS -->
+        <div id="tabContentAccessory" class="hidden space-y-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Aksesoris Kepala, Leher &amp; Gaya</label>
+            <div class="grid grid-cols-1 gap-2" id="accessoriesContainer"></div>
+          </div>
+          <div class="rounded-xl bg-studio-bg/60 border border-studio-border/80 p-3 text-[11px] text-stone-400 leading-relaxed">
+            Beberapa aksesoris seperti <span class="text-studio-goldLight">Mahkota Hwagwan / Topi Gat</span>, <span class="text-studio-goldLight">Tiara / Top Hat</span>, dan <span class="text-studio-goldLight">Kalung Berlian / Jam Tangan</span> otomatis menyesuaikan gender model!
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal Galeri Lookbook Pribadi (Tahap 6) -->
+  <div id="lookbookModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-3xl max-h-[86vh] rounded-2xl bg-studio-panel border border-studio-gold/40 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-studio-border flex items-center justify-between gap-3 bg-studio-bg/60">
+        <div>
+          <h2 class="font-serif text-lg font-bold text-studio-goldLight flex items-center gap-2">
+            <span>&#128214;</span> Galeri Lookbook Pribadi
+          </h2>
+          <p class="text-[11px] text-stone-400">Simpan hingga 8 koleksi busana terbaikmu, muat ulang kapan saja, atau cetak sebagai sampul majalah PNG.</p>
+        </div>
+        <button
+          id="btnCloseLookbook"
+          type="button"
+          class="w-9 h-9 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-stone-300 hover:text-white text-lg flex items-center justify-center transition cursor-pointer"
+          title="Tutup Galeri"
+        >
+          &times;
+        </button>
+      </div>
+      <div id="lookbookGrid" class="p-4 overflow-y-auto custom-scroll grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Studio -->
+  <div id="studioToast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-stone-950/95 border border-studio-gold/60 text-xs sm:text-sm font-medium text-studio-goldLight shadow-2xl backdrop-blur-md"></div>
+
+  <script>
+    // =========================================================================
+    // === DATA & KONFIGURASI ===
+    // =========================================================================
+
+    const MODEL_PRESETS = {
+      genders: [
+        { id: 'female', name: 'Wanita', icon: '&#9792;' },
+        { id: 'male', name: 'Pria', icon: '&#9794;' }
+      ],
+      skinTones: [
+        { id: 'porcelain', name: 'Kuning Langsat Cerah', base: '#f7dec8', shadow: '#dfb89b', blush: 'rgba(232,126,126,0.22)' },
+        { id: 'warm_ivory', name: 'Kuning Langsat', base: '#efd0b1', shadow: '#d2a57e', blush: 'rgba(225,118,118,0.22)' },
+        { id: 'golden_tan', name: 'Sawo Cerah', base: '#deb18a', shadow: '#ba865c', blush: 'rgba(210,104,104,0.20)' },
+        { id: 'sawo_matang', name: 'Sawo Matang', base: '#c48d65', shadow: '#9c6742', blush: 'rgba(190,88,88,0.18)' },
+        { id: 'bronze', name: 'Perunggu Hangat', base: '#9e6946', shadow: '#774a2c', blush: 'rgba(170,74,74,0.16)' },
+        { id: 'deep_espresso', name: 'Cokelat Eksotis', base: '#754930', shadow: '#522f1c', blush: 'rgba(145,60,60,0.15)' }
+      ],
+      hairStyles: [
+        { id: 'long_straight', name: 'Panjang Tergerai' },
+        { id: 'classic_bun', name: 'Sanggul Klasik' },
+        { id: 'modern_bob', name: 'Bob Modern' },
+        { id: 'long_wavy', name: 'Ikal Panjang' },
+        { id: 'neat_short', name: 'Cepak Rapi' },
+        { id: 'side_part', name: 'Belah Samping Pria' }
+      ],
+      hairColors: [
+        { id: 'jet_black', name: 'Hitam Pekat', base: '#19171d', highlight: '#454052' },
+        { id: 'dark_brown', name: 'Cokelat Tua', base: '#36231a', highlight: '#694736' },
+        { id: 'chestnut', name: 'Cokelat Kastanye', base: '#6e3d24', highlight: '#a36443' },
+        { id: 'honey_blonde', name: 'Pirang Madu', base: '#c99b53', highlight: '#f0ce89' },
+        { id: 'burgundy', name: 'Merah Anggur', base: '#5e1e2b', highlight: '#993b4f' },
+        { id: 'silver_ash', name: 'Abu Perak', base: '#8e929e', highlight: '#c9cdd9' }
+      ],
+      expressions: [
+        { id: 'friendly', name: 'Senyum Ramah' },
+        { id: 'confident', name: 'Percaya Diri' },
+        { id: 'graceful', name: 'Anggun' }
+      ]
+    };
+
+    const WARDROBE_ITEMS = {
+      tops: [
+        // --- 6 Template Nusantara (Tahap 2) ---
+        { id: 'kebaya_kutubaru', name: 'Kebaya Kutubaru Klasik', category: 'nusantara', style: 'kutubaru', pattern: 'bordir', color: '#7d1935', shadow: '#4f0c1f', accent: '#e8c156', sleeve: 'long', tag: 'Nusantara • Wanita' },
+        { id: 'kebaya_peplum', name: 'Kebaya Modern Peplum', category: 'nusantara', style: 'peplum', pattern: 'bordir', color: '#1b5e57', shadow: '#0e3834', accent: '#f0cf73', sleeve: 'long', tag: 'Nusantara • Wanita' },
+        { id: 'kemeja_batik', name: 'Kemeja Batik Lengan Panjang', category: 'nusantara', style: 'batik_shirt', pattern: 'parang', color: '#6b3e26', shadow: '#422313', accent: '#e6be6c', sleeve: 'long', tag: 'Nusantara • Unisex' },
+        { id: 'beskap_nusantara', name: 'Beskap & Jas Tutup', category: 'nusantara', style: 'beskap', color: '#1d1c24', shadow: '#0e0d12', accent: '#e5be53', sleeve: 'long', tag: 'Nusantara • Pria' },
+        { id: 'blus_merah_putih', name: 'Blus Merah Putih Ruffle', category: 'nusantara', style: 'ruffle_merdeka', color: '#c41e3a', shadow: '#851024', accent: '#f7f5f0', sleeve: 'long', tag: 'Merdeka • Wanita' },
+        { id: 'jaket_pejuang', name: 'Jaket Pejuang Merdeka', category: 'nusantara', style: 'pejuang', color: '#b59b72', shadow: '#806a48', accent: '#d62828', sleeve: 'long', tag: 'Merdeka • Unisex' },
+
+        // --- 6 Template Mancanegara (Tahap 3) ---
+        { id: 'kimono_haori', name: 'Kimono & Haori Jepang', category: 'mancanegara', style: 'kimono', pattern: 'sakura', color: '#b5284c', shadow: '#78142e', accent: '#f5d27a', obiColor: '#262133', sleeve: 'wide', tag: 'Jepang • Unisex' },
+        { id: 'jeogori_hanbok', name: 'Jeogori Hanbok Korea', category: 'mancanegara', style: 'jeogori', color: '#f2e8dc', shadow: '#cfc1b0', accent: '#d94c7a', sleeve: 'wide', tag: 'Korea • Unisex' },
+        { id: 'korset_eropa', name: 'Korset Gaun Renda Eropa', category: 'mancanegara', style: 'corset', pattern: 'bordir', color: '#243c73', shadow: '#132247', accent: '#f0d484', sleeve: 'puff', tag: 'Eropa • Wanita' },
+        { id: 'tuksedo_eropa', name: 'Jas Tuksedo Bangsawan', category: 'mancanegara', style: 'tuxedo', color: '#181a24', shadow: '#0c0d12', accent: '#e6c565', innerColor: '#f7f7fa', sleeve: 'long', tag: 'Eropa • Pria' },
+        { id: 'tunik_kaftan', name: 'Tunik & Kaftan Sulam Emas', category: 'mancanegara', style: 'kaftan', pattern: 'arabesque', color: '#134f4a', shadow: '#092e2b', accent: '#f0ca60', sleeve: 'wide', tag: 'Timur Tengah • Unisex' },
+        { id: 'jubah_bisht', name: 'Jubah Luaran Bisht / Abaya', category: 'mancanegara', style: 'bisht', color: '#1f1924', shadow: '#100c14', accent: '#e8c156', innerColor: '#f2ece1', sleeve: 'wide', tag: 'Timur Tengah • Unisex' },
+
+        // --- 4 Template Modern (Tahap 4) ---
+        { id: 'bomber_streetwear', name: 'Jaket Bomber Streetwear', category: 'modern', style: 'bomber', color: '#2e4036', shadow: '#1a2620', accent: '#e8a838', innerColor: '#18181c', sleeve: 'long', tag: 'Urban • Unisex' },
+        { id: 'cropped_hoodie', name: 'Cropped Hoodie / Blazer', category: 'modern', style: 'cropped_hoodie', color: '#34364a', shadow: '#1f202e', accent: '#42e3d5', innerColor: '#f4f4f8', sleeve: 'long', tag: 'Trendi • Unisex' },
+        { id: 'off_shoulder_satin', name: 'Gaun Off-Shoulder Satin', category: 'modern', style: 'off_shoulder', color: '#9e1938', shadow: '#610d20', accent: '#f5d782', sleeve: 'off_shoulder', tag: 'Gala • Wanita' },
+        { id: 'velvet_slim', name: 'Jas Velvet Slim-Fit', category: 'modern', style: 'velvet_slim', color: '#2d1838', shadow: '#180c21', accent: '#e8c766', innerColor: '#111014', sleeve: 'long', tag: 'Gala • Pria' },
+
+        // --- 4 Template Dasar (Tahap 1) ---
+        { id: 'kemeja_putih', name: 'Kemeja Putih Rapi', category: 'modern', style: 'shirt', color: '#f3f1ec', shadow: '#d2cec4', accent: '#c9a646', sleeve: 'long', tag: 'Dasar • Unisex' },
+        { id: 'blus_panjang', name: 'Blus Lengan Panjang', category: 'modern', style: 'blouse', color: '#d98c9a', shadow: '#b36271', accent: '#f6e0e4', sleeve: 'long', tag: 'Dasar • Wanita' },
+        { id: 'jaket_blazer', name: 'Jaket Blazer', category: 'modern', style: 'blazer', color: '#262b3d', shadow: '#151824', accent: '#e0bc5c', innerColor: '#f4f1ea', sleeve: 'long', tag: 'Dasar • Unisex' },
+        { id: 'kaos_kasual', name: 'Kaos Kasual', category: 'modern', style: 'tshirt', color: '#3b6b63', shadow: '#264a44', accent: '#80b5ac', sleeve: 'short', tag: 'Dasar • Unisex' }
+      ],
+
+      bottoms: [
+        // --- 5 Template Nusantara (Tahap 2) ---
+        { id: 'kain_lilit_batik', name: 'Kain Lilit Batik Panjang', category: 'nusantara', type: 'skirt', style: 'kain_lilit', pattern: 'kawung', color: '#5c331c', shadow: '#381c0d', accent: '#e3ba66', length: 0.96, flare: 1.04, tag: 'Nusantara • Wanita' },
+        { id: 'rok_span_batik', name: 'Rok Span Batik Midi', category: 'nusantara', type: 'skirt', style: 'span', pattern: 'parang', color: '#45281a', shadow: '#26140b', accent: '#e6c26e', length: 0.68, flare: 0.98, tag: 'Nusantara • Wanita' },
+        { id: 'celana_tenun_sarung', name: 'Celana Tenun / Sarung Lipat', category: 'nusantara', type: 'pants', style: 'sarung_pants', hasSarung: true, pattern: 'tenun', color: '#1e1d24', shadow: '#0e0d12', sarungColor: '#7a222d', sarungShadow: '#4a1118', accent: '#e8c156', length: 1.0, tag: 'Nusantara • Pria' },
+        { id: 'rok_lipit_merdeka', name: 'Rok Lipit Merah Putih', category: 'nusantara', type: 'skirt', style: 'pleat_merdeka', color: '#f5f3ee', shadow: '#d1ccc0', accent: '#c41e3a', length: 0.72, flare: 1.38, tag: 'Merdeka • Wanita' },
+        { id: 'celana_putih_formal', name: 'Celana Bahan Putih Formal', category: 'nusantara', type: 'pants', style: 'formal', color: '#f0eee9', shadow: '#cbc6bc', accent: '#c9a646', length: 1.0, tag: 'Merdeka • Unisex' },
+
+        // --- 4 Template Mancanegara (Tahap 3) ---
+        { id: 'hakama_jepang', name: 'Hakama Lipit Jepang', category: 'mancanegara', type: 'skirt', style: 'hakama', color: '#22283d', shadow: '#121624', accent: '#d9b86c', length: 0.96, flare: 1.48, tag: 'Jepang • Unisex' },
+        { id: 'chima_hanbok', name: 'Rok Chima Hanbok', category: 'mancanegara', type: 'skirt', style: 'chima', pattern: 'bordir', color: '#cf537c', shadow: '#8f2c4e', accent: '#f5d782', length: 0.98, flare: 1.72, tag: 'Korea • Wanita' },
+        { id: 'baji_hanbok', name: 'Celana Baji Hanbok', category: 'mancanegara', type: 'pants', style: 'baji', color: '#425373', shadow: '#26334a', accent: '#d9b86c', length: 1.0, tag: 'Korea • Pria' },
+        { id: 'ballgown_eropa', name: 'Rok Ballgown Berlapis', category: 'mancanegara', type: 'skirt', style: 'ballgown', pattern: 'bordir', color: '#254280', shadow: '#14264d', accent: '#f0d484', length: 0.99, flare: 1.82, tag: 'Eropa • Wanita' },
+
+        // --- 4 Template Modern (Tahap 4) ---
+        { id: 'cargo_streetwear', name: 'Celana Cargo Streetwear', category: 'modern', type: 'pants', style: 'cargo', color: '#3a3d36', shadow: '#232621', accent: '#8a9181', length: 1.0, tag: 'Urban • Unisex' },
+        { id: 'rok_lipit_mini', name: 'Rok Lipit Mini / A-Line', category: 'modern', type: 'skirt', style: 'mini_pleat', color: '#222430', shadow: '#12131a', accent: '#e0569c', length: 0.44, flare: 1.34, tag: 'Urban • Wanita' },
+        { id: 'rok_duyung_gala', name: 'Rok Duyung Gala (Mermaid)', category: 'modern', type: 'skirt', style: 'mermaid', color: '#8f1632', shadow: '#570a1c', accent: '#f5d782', length: 0.99, flare: 1.56, tag: 'Gala • Wanita' },
+        { id: 'celana_tailored_slim', name: 'Celana Tailored Slim', category: 'modern', type: 'pants', style: 'tailored_slim', color: '#1b1d26', shadow: '#0e1017', accent: '#c9a646', length: 1.0, tag: 'Gala • Pria' },
+
+        // --- 4 Template Dasar (Tahap 1) ---
+        { id: 'celana_bahan', name: 'Celana Panjang Bahan', category: 'modern', type: 'pants', style: 'formal', color: '#25262e', shadow: '#14151a', accent: '#444654', length: 1.0, tag: 'Dasar • Unisex' },
+        { id: 'rok_midi', name: 'Rok Midi Anggun', category: 'modern', type: 'skirt', style: 'midi', color: '#7a2538', shadow: '#4f1422', accent: '#d4af37', length: 0.68, flare: 1.24, tag: 'Dasar • Wanita' },
+        { id: 'celana_jeans', name: 'Celana Jeans', category: 'modern', type: 'pants', style: 'jeans', color: '#34557a', shadow: '#213a57', accent: '#759cc7', length: 1.0, tag: 'Dasar • Unisex' },
+        { id: 'rok_panjang', name: 'Rok Panjang', category: 'modern', type: 'skirt', style: 'long', color: '#2d3a4b', shadow: '#1a2330', accent: '#c9a646', length: 0.95, flare: 1.36, tag: 'Dasar • Wanita' }
+      ],
+
+      shoes: [
+        { id: 'selop_ukir', name: 'Selop Emas', category: 'nusantara', type: 'selop', color: '#241512', accent: '#e8c156', sole: '#120a08', heel: 0.09 },
+        { id: 'pantofel_klasik', name: 'Pantofel Kulit', category: 'nusantara', type: 'formal', color: '#291c15', accent: '#7a5844', sole: '#120c09', heel: 0.04 },
+        { id: 'heels_merah', name: 'Heels Merah', category: 'nusantara', type: 'heels', color: '#b5142c', accent: '#f2cc63', sole: '#590814', heel: 0.16 },
+        { id: 'geta_zori', name: 'Geta / Zori', category: 'mancanegara', type: 'geta', color: '#c49a6c', accent: '#c41e3a', sole: '#6b4728', heel: 0.10 },
+        { id: 'hak_kristal', name: 'Hak Kristal', category: 'mancanegara', type: 'crystal_heels', color: '#dcebf7', accent: '#ffffff', sole: '#89a8c4', heel: 0.16 },
+        { id: 'chunky_sneakers', name: 'Chunky Urban', category: 'modern', type: 'chunky_sneakers', color: '#242733', accent: '#3de0d2', sole: '#f5f6fa', heel: 0.06 },
+        { id: 'strappy_heels_silver', name: 'Strappy Perak', category: 'modern', type: 'strappy_heels', color: '#d9e0ea', accent: '#ffffff', sole: '#7e8896', heel: 0.16 },
+        { id: 'pantofel', name: 'Pantofel Hitam', category: 'modern', type: 'formal', color: '#1b191d', accent: '#4c4752', sole: '#0b0a0d', heel: 0.04 },
+        { id: 'hak_tinggi', name: 'Hak Tinggi', category: 'modern', type: 'heels', color: '#1e1b22', accent: '#d4af37', sole: '#0c0a0e', heel: 0.15 },
+        { id: 'sneakers', name: 'Sneakers Putih', category: 'modern', type: 'sneakers', color: '#f2f2f5', accent: '#cfd4de', sole: '#e1e5ed', heel: 0.04 }
+      ],
+
+      accessories: [
+        { id: 'none', name: 'Tanpa Aksesoris', category: 'all', desc: 'Tampilan bersih tanpa aksesoris tambahan', color: '#453e54' },
+        { id: 'sanggul_melati', name: 'Sanggul & Untaian Melati', category: 'nusantara', desc: 'Ronce bunga melati & tusuk konde emas (Wanita)', color: '#f5f2e9' },
+        { id: 'blangkon_peci', name: 'Blangkon / Peci Nusantara', category: 'nusantara', desc: 'Penutup kepala tradisional Nusantara (Pria)', color: '#5c3821' },
+        { id: 'selendang_bahu', name: 'Selendang Batik / Tenun Bahu', category: 'nusantara', desc: 'Kain wastra melintang anggun di bahu (Unisex)', color: '#9c2535' },
+        { id: 'bando_pin_merdeka', name: 'Bando / Pin Merah Putih', category: 'nusantara', desc: 'Aksen merah putih meriah di kepala & dada', color: '#d62828' },
+        { id: 'kipas_sakura', name: 'Kipas Lipat & Jepit Sakura', category: 'mancanegara', desc: 'Jepit bunga sakura & kipas lipat Jepang', color: '#f28ca6' },
+        { id: 'gat_hwagwan', name: 'Topi Gat / Mahkota Hwagwan', category: 'mancanegara', desc: 'Mahkota Hwagwan (Wanita) atau Topi Gat (Pria)', color: '#242126' },
+        { id: 'tiara_tophat', name: 'Tiara Berlian / Top Hat', category: 'mancanegara', desc: 'Tiara permata (Wanita) atau Top Hat (Pria)', color: '#e6d07a' },
+        { id: 'kerudung_ghutra', name: 'Kerudung Sifon / Sorban Ghutra', category: 'mancanegara', desc: 'Kerudung lis emas (Wanita) atau Ghutra & Agal (Pria)', color: '#e3be54' },
+        { id: 'shades_beanie', name: 'Kacamata Hitam / Topi Beanie', category: 'modern', desc: 'Kacamata fashion (Wanita) atau kacamata + beanie (Pria)', color: '#262936' },
+        { id: 'diamond_watch', name: 'Kalung Berlian / Jam Tangan', category: 'modern', desc: 'Kalung berlian gala (Wanita) atau jam tangan mewah (Pria)', color: '#e6f3ff' }
+      ]
+    };
+
+    const CUSTOM_FABRIC_COLORS = [
+      { id: 'crimson', name: 'Merah Rubi', base: '#a61c33', shadow: '#690e1d' },
+      { id: 'emerald', name: 'Hijau Zamrud', base: '#155e4c', shadow: '#0b382d' },
+      { id: 'royal_blue', name: 'Biru Safir', base: '#1f3f82', shadow: '#11244d' },
+      { id: 'gold_amber', name: 'Emas Amber', base: '#c9932c', shadow: '#875f14' },
+      { id: 'obsidian', name: 'Hitam Elegan', base: '#1e1f26', shadow: '#0e0f14' },
+      { id: 'ivory_pearl', name: 'Putih Mutiara', base: '#f2efe9', shadow: '#cbc5b8' },
+      { id: 'plum_velvet', name: 'Ungu Velvet', base: '#59235c', shadow: '#331136' },
+      { id: 'rose_blush', name: 'Merah Muda', base: '#d46a87', shadow: '#963e56' },
+      { id: 'teal_neon', name: 'Toska Urban', base: '#1c7c85', shadow: '#0e4c52' },
+      { id: 'terracotta', name: 'Soga Terakota', base: '#8c4427', shadow: '#572613' }
+    ];
+
+    const CUSTOM_FABRIC_PATTERNS = [
+      { id: 'default', name: 'Motif Bawaan' },
+      { id: 'none', name: 'Polos Halus' },
+      { id: 'kawung', name: 'Batik Kawung' },
+      { id: 'parang', name: 'Batik Parang' },
+      { id: 'stripes', name: 'Garis Modern' },
+      { id: 'glitter', name: 'Kilau Emas' }
+    ];
+
+    const STAGE_THEMES = {
+      batik_wastra: {
+        id: 'batik_wastra', name: 'Pesona Batik & Wastra Nusantara', shortName: 'Batik & Wastra', badgeColor: '#d49b37',
+        bgTop: '#1c120c', bgMid: '#362115', carpetColor: '#6e231c', carpetHighlight: '#9c362c', trimGold: '#e8bd5d',
+        spotlightColors: ['rgba(255, 206, 115, 0.22)', 'rgba(255, 232, 170, 0.16)', 'rgba(235, 165, 80, 0.18)'],
+        backdropGlow: '#6b3e19', curtainDark: '#2e180d', curtainMid: '#4d2a16'
+      },
+      kemerdekaan: {
+        id: 'kemerdekaan', name: 'Semangat Kemerdekaan', shortName: 'Kemerdekaan', badgeColor: '#d92638',
+        bgTop: '#1f0b10', bgMid: '#3d121c', carpetColor: '#a61425', carpetHighlight: '#d92338', trimGold: '#f7f5f0',
+        spotlightColors: ['rgba(255, 240, 240, 0.22)', 'rgba(255, 160, 170, 0.16)', 'rgba(255, 224, 150, 0.17)'],
+        backdropGlow: '#7a1221', curtainDark: '#470b15', curtainMid: '#8a1326'
+      },
+      jepang_sakura: {
+        id: 'jepang_sakura', name: 'Pesona Musim Semi Jepang', shortName: 'Jepang', badgeColor: '#f08ca8',
+        bgTop: '#1d1424', bgMid: '#382238', carpetColor: '#7d1e37', carpetHighlight: '#b03052', trimGold: '#f7c6d4',
+        spotlightColors: ['rgba(255, 205, 222, 0.22)', 'rgba(255, 235, 242, 0.16)', 'rgba(255, 185, 205, 0.18)'],
+        backdropGlow: '#6e2c49', curtainDark: '#2e1628', curtainMid: '#4f2442'
+      },
+      istana_korea: {
+        id: 'istana_korea', name: 'Istana Dinasti Korea', shortName: 'Korea', badgeColor: '#48a89c',
+        bgTop: '#101d21', bgMid: '#1f383d', carpetColor: '#8c2a42', carpetHighlight: '#bd4060', trimGold: '#e8d090',
+        spotlightColors: ['rgba(180, 240, 232, 0.19)', 'rgba(255, 225, 235, 0.16)', 'rgba(245, 228, 170, 0.17)'],
+        backdropGlow: '#205254', curtainDark: '#172e33', curtainMid: '#2b4f54'
+      },
+      gala_eropa: {
+        id: 'gala_eropa', name: 'Gala Klasik Eropa', shortName: 'Eropa', badgeColor: '#4b73c9',
+        bgTop: '#0d1426', bgMid: '#1a284a', carpetColor: '#1d3263', carpetHighlight: '#2f4e94', trimGold: '#ebd07c',
+        spotlightColors: ['rgba(215, 232, 255, 0.22)', 'rgba(255, 242, 195, 0.18)', 'rgba(180, 210, 255, 0.18)'],
+        backdropGlow: '#213a73', curtainDark: '#111d38', curtainMid: '#1e3261'
+      },
+      timur_tengah: {
+        id: 'timur_tengah', name: 'Kemegahan Timur Tengah', shortName: 'Timur Tengah', badgeColor: '#e6b84c',
+        bgTop: '#0b0e1f', bgMid: '#1a1e3d', carpetColor: '#591632', carpetHighlight: '#85224b', trimGold: '#f0c754',
+        spotlightColors: ['rgba(255, 215, 115, 0.20)', 'rgba(255, 238, 175, 0.16)', 'rgba(240, 185, 85, 0.18)'],
+        backdropGlow: '#6e4914', curtainDark: '#26142e', curtainMid: '#45224f'
+      },
+      urban_streetwear: {
+        id: 'urban_streetwear', name: 'Urban Streetwear', shortName: 'Urban', badgeColor: '#3de0d2',
+        bgTop: '#0a0d17', bgMid: '#151c2e', carpetColor: '#1a1e29', carpetHighlight: '#2b3245', trimGold: '#3de0d2',
+        spotlightColors: ['rgba(61, 224, 210, 0.22)', 'rgba(235, 68, 178, 0.19)', 'rgba(130, 195, 255, 0.17)'],
+        backdropGlow: '#174f63', curtainDark: '#121624', curtainMid: '#232a42'
+      },
+      red_carpet_gala: {
+        id: 'red_carpet_gala', name: 'Red Carpet Gala Malam', shortName: 'Red Carpet', badgeColor: '#e0243d',
+        bgTop: '#0c080d', bgMid: '#1f1018', carpetColor: '#8c0f22', carpetHighlight: '#c41832', trimGold: '#f2cc63',
+        spotlightColors: ['rgba(255, 224, 130, 0.22)', 'rgba(255, 248, 220, 0.18)', 'rgba(255, 185, 110, 0.18)'],
+        backdropGlow: '#781426', curtainDark: '#2e0912', curtainMid: '#591122'
+      }
+    };
+
+    // === DATA 3 JURI INTERAKTIF & TANTANGAN DESAINER (TAHAP 5) ===
+    const JUDGES_DATA = [
+      {
+        id: 'maestro_wastra',
+        name: 'Ibu Kartika',
+        role: 'Maestro Wastra',
+        skin: '#d9a882',
+        hair: '#221815',
+        outfit: '#7d1935',
+        accent: '#e8c156',
+        style: 'bun_glasses'
+      },
+      {
+        id: 'direktur_modern',
+        name: 'Raka Pratama',
+        role: 'Direktur Modern',
+        skin: '#c9936d',
+        hair: '#1c1b22',
+        outfit: '#1e2436',
+        accent: '#3de0d2',
+        style: 'male_shades'
+      },
+      {
+        id: 'kritikus_dunia',
+        name: 'Madame Claire',
+        role: 'Kritikus Dunia',
+        skin: '#f2d3ba',
+        hair: '#c9a66b',
+        outfit: '#263866',
+        accent: '#f5d27a',
+        style: 'bob_beret'
+      }
+    ];
+
+    const THEME_TARGET_MAP = {
+      batik_wastra: { category: 'nusantara', keywords: ['batik', 'kebaya', 'beskap', 'tenun', 'selop', 'sanggul', 'blangkon', 'selendang'] },
+      kemerdekaan: { category: 'nusantara', keywords: ['merdeka', 'merah', 'pejuang', 'putih', 'bando'] },
+      jepang_sakura: { category: 'mancanegara', keywords: ['kimono', 'hakama', 'geta', 'sakura', 'kipas'] },
+      istana_korea: { category: 'mancanegara', keywords: ['jeogori', 'hanbok', 'chima', 'baji', 'gat', 'hwagwan'] },
+      gala_eropa: { category: 'mancanegara', keywords: ['korset', 'eropa', 'tuksedo', 'ballgown', 'kristal', 'tiara', 'tophat'] },
+      timur_tengah: { category: 'mancanegara', keywords: ['kaftan', 'bisht', 'kerudung', 'ghutra'] },
+      urban_streetwear: { category: 'modern', keywords: ['bomber', 'hoodie', 'cargo', 'mini', 'chunky', 'sneakers', 'shades', 'beanie'] },
+      red_carpet_gala: { category: 'modern', keywords: ['off_shoulder', 'velvet', 'duyung', 'mermaid', 'tailored', 'strappy', 'diamond', 'heels'] }
+    };
+
+    const STYLE_CHALLENGES = [
+      {
+        id: 'fusion_wastra_urban',
+        themeId: 'urban_streetwear',
+        title: 'Wastra Meets Streetwear',
+        desc: 'Padukan Kebaya atau Batik dengan bawahan/aksesoris Urban Streetwear!',
+        checkBonus: (m, top, bot) => (top.category === 'nusantara' && bot.category === 'modern') || (bot.category === 'nusantara' && top.category === 'modern')
+      },
+      {
+        id: 'gala_emas_eropa',
+        themeId: 'gala_eropa',
+        title: 'Kilau Emas Ballroom',
+        desc: 'Tampil megah di Gala Eropa dengan motif Kilau Emas atau warna Emas Amber!',
+        checkBonus: (m) => m.customTopPattern === 'glitter' || m.customBottomPattern === 'glitter' || m.customTopColor === 'gold_amber' || m.customBottomColor === 'gold_amber'
+      },
+      {
+        id: 'merdeka_glamor',
+        themeId: 'kemerdekaan',
+        title: 'Pesona Merah Putih',
+        desc: 'Tampilkan semangat Kemerdekaan lengkap dengan aksesoris Nusantara!',
+        checkBonus: (m) => m.accessory !== 'none'
+      },
+      {
+        id: 'sakura_hanbok_fusion',
+        themeId: 'jepang_sakura',
+        title: 'Harmoni Asia Timur',
+        desc: 'Kenakan busana Jepang/Korea di panggung Sakura dengan kustomisasi warna kain!',
+        checkBonus: (m, top, bot) => top.category === 'mancanegara' && (m.customTopColor || m.customBottomColor)
+      },
+      {
+        id: 'red_carpet_vip',
+        themeId: 'red_carpet_gala',
+        title: 'Bintang Red Carpet',
+        desc: 'Tampil memukau di Red Carpet Gala dengan busana formal modern & aksesoris mewah!',
+        checkBonus: (m, top) => top.category === 'modern' && m.accessory !== 'none'
+      }
+    ];
+    // Penyimpanan Rekor Sesi & Galeri Lookbook (localStorage dengan fallback aman)
+    const LOOKBOOK_STORAGE_KEY = 'panggung_mode_lookbook_v1';
+    const RECORDS_STORAGE_KEY = 'panggung_mode_records_v1';
+    const MAX_LOOKBOOK_ITEMS = 8;
+
+    const studioRecords = {
+      themeStars: {},
+      challengesCompleted: 0
+    };
+
+    let lookbookEntries = [];
+
+    function loadPersistedData() {
+      try {
+        const rawRec = localStorage.getItem(RECORDS_STORAGE_KEY);
+        if (rawRec) {
+          const parsed = JSON.parse(rawRec);
+          if (parsed && typeof parsed === 'object') {
+            studioRecords.themeStars = parsed.themeStars || {};
+            studioRecords.challengesCompleted = parsed.challengesCompleted || 0;
+          }
+        }
+        const rawLb = localStorage.getItem(LOOKBOOK_STORAGE_KEY);
+        if (rawLb) {
+          const parsedLb = JSON.parse(rawLb);
+          if (Array.isArray(parsedLb)) lookbookEntries = parsedLb.slice(0, MAX_LOOKBOOK_ITEMS);
+        }
+      } catch (e) {}
+    }
+
+    function persistRecords() {
+      try {
+        localStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(studioRecords));
+      } catch (e) {}
+    }
+
+    function persistLookbook() {
+      try {
+        localStorage.setItem(LOOKBOOK_STORAGE_KEY, JSON.stringify(lookbookEntries));
+      } catch (e) {}
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('studioToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { el.classList.add('hidden'); }, 2600);
+    }
+
+    // =========================================================================
+    // === AUDIO ===
+    // =========================================================================
+
+    class StudioAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.beatTimer = null;
+        this.step = 0;
+      }
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      setMuted(m) {
+        this.muted = m;
+        if (m) this.stopRunwayMusic();
+      }
+      playClick(freq = 680) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.045);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        } catch (e) {}
+      }
+      playShutter() {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const len = Math.floor(this.ctx.sampleRate * 0.07);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+          }
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.frequency.value = 2400;
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          src.connect(flt);
+          flt.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+        } catch (e) {}
+      }
+      playBeatStep(step) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Kick pada ketukan 0, 2
+        if (step % 2 === 0) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(118, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+        // Hi-hat halus tiap ketukan
+        const len = Math.floor(this.ctx.sampleRate * 0.03);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.3));
+        const ns = this.ctx.createBufferSource();
+        ns.buffer = buf;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 6500;
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(step % 2 === 1 ? 0.05 : 0.025, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        ns.connect(hp);
+        hp.connect(ng);
+        ng.connect(this.ctx.destination);
+        ns.start(now);
+
+        // Bass synth groovy runway
+        const notes = [110, 110, 130.8, 146.8, 110, 110, 164.8, 146.8];
+        const oscB = this.ctx.createOscillator();
+        const gB = this.ctx.createGain();
+        oscB.type = 'triangle';
+        oscB.frequency.setValueAtTime(notes[step % notes.length], now);
+        gB.gain.setValueAtTime(0.06, now);
+        gB.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        oscB.connect(gB);
+        gB.connect(this.ctx.destination);
+        oscB.start(now);
+        oscB.stop(now + 0.23);
+      }
+      startRunwayMusic() {
+        this.stopRunwayMusic();
+        if (this.muted) return;
+        this.init();
+        this.step = 0;
+        this.playBeatStep(this.step++);
+        this.beatTimer = setInterval(() => {
+          if (!this.muted) this.playBeatStep(this.step++);
+        }, 250);
+      }
+      stopRunwayMusic() {
+        if (this.beatTimer) {
+          clearInterval(this.beatTimer);
+          this.beatTimer = null;
+        }
+      }
+      playDrumroll(duration = 1.15) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const hits = 18;
+          for (let i = 0; i < hits; i++) {
+            const t = now + (i / hits) * duration;
+            const vol = 0.03 + (i / hits) * 0.11;
+            const len = Math.floor(this.ctx.sampleRate * 0.04);
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let j = 0; j < len; j++) d[j] = (Math.random() * 2 - 1) * Math.exp(-j / (len * 0.35));
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            const flt = this.ctx.createBiquadFilter();
+            flt.type = 'bandpass';
+            flt.frequency.value = 950 + i * 35;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(vol, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(this.ctx.destination);
+            src.start(t);
+          }
+        } catch (e) {}
+      }
+      playApplause() {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          for (let i = 0; i < 14; i++) {
+            const t = now + i * 0.08 + Math.random() * 0.03;
+            const len = Math.floor(this.ctx.sampleRate * 0.09);
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let j = 0; j < len; j++) d[j] = (Math.random() * 2 - 1) * Math.exp(-j / (len * 0.4));
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            const flt = this.ctx.createBiquadFilter();
+            flt.type = 'bandpass';
+            flt.frequency.value = 1400 + Math.random() * 900;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.065 * (1 - i / 18), t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(this.ctx.destination);
+            src.start(t);
+          }
+        } catch (e) {}
+      }
+      playFanfare(isHighScore = true) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = isHighScore ? [523.25, 659.25, 783.99, 1046.5] : [440, 523.25, 659.25];
+          notes.forEach((freq, idx) => {
+            const t = now + idx * 0.11;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.11, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + (idx === notes.length - 1 ? 0.55 : 0.22));
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.58);
+          });
+        } catch (e) {}
+      }
+      playStageEffect() {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = [880, 1174.66, 1318.51, 1567.98];
+          notes.forEach((f, i) => {
+            const t = now + i * 0.045;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, t);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.12, t + 0.16);
+            g.gain.setValueAtTime(0.06, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.2);
+          });
+        } catch (e) {}
+      }
+    }
+
+    const audio = new StudioAudio();
+
+    // =========================================================================
+    // === RENDERER ===
+    // =========================================================================
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function resolveColorAndPattern(item, customColorId, customPatternId) {
+      const customCol = customColorId ? CUSTOM_FABRIC_COLORS.find(c => c.id === customColorId) : null;
+      const baseColor = customCol ? customCol.base : item.color;
+      const shadowColor = customCol ? customCol.shadow : item.shadow;
+      let pattern = item.pattern || 'none';
+      if (customPatternId && customPatternId !== 'default') {
+        pattern = customPatternId;
+      }
+      return { color: baseColor, shadow: shadowColor, pattern };
+    }
+
+    /**
+     * Dekorasi arsitektur khas tiap tema panggung (digunakan di Ruang Ganti maupun Catwalk).
+     */
+    function drawThemeDecorations(ctx, w, h, time, theme, isStage) {
+      ctx.save();
+      const id = theme.id;
+      const alpha = isStage ? 0.85 : 0.42;
+      ctx.globalAlpha = alpha;
+
+      if (id === 'batik_wastra') {
+        // Ornamen kayu jati & ukiran geometris keemasan
+        ctx.strokeStyle = 'rgba(232, 189, 93, 0.28)';
+        ctx.lineWidth = 1.5;
+        const step = 48;
+        for (let x = step; x < w; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h * 0.55);
+          ctx.stroke();
+        }
+        // Medali kawung emas di tengah atas
+        ctx.strokeStyle = 'rgba(232, 189, 93, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.19, Math.min(w, h) * 0.13, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (id === 'kemerdekaan') {
+        // Pita melengkung merah putih meriah di bagian atas
+        ctx.lineWidth = Math.max(8, h * 0.025);
+        ctx.strokeStyle = '#d92338';
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.08);
+        ctx.quadraticCurveTo(w * 0.25, h * 0.20, w * 0.5, h * 0.10);
+        ctx.quadraticCurveTo(w * 0.75, h * 0.20, w, h * 0.08);
+        ctx.stroke();
+        ctx.strokeStyle = '#f8f5f0';
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.115);
+        ctx.quadraticCurveTo(w * 0.25, h * 0.235, w * 0.5, h * 0.135);
+        ctx.quadraticCurveTo(w * 0.75, h * 0.235, w, h * 0.115);
+        ctx.stroke();
+      } else if (id === 'jepang_sakura') {
+        // Siluet Gerbang Torii di latar tengah
+        const tw = Math.min(w * 0.48, 280);
+        const tx = w * 0.5;
+        const topY = h * 0.12;
+        ctx.fillStyle = '#a81e30';
+        ctx.fillRect(tx - tw * 0.46, topY, tw * 0.92, 11);
+        ctx.fillRect(tx - tw * 0.36, topY + 20, tw * 0.72, 8);
+        ctx.fillRect(tx - tw * 0.28, topY + 8, 12, h * 0.36);
+        ctx.fillRect(tx + tw * 0.28 - 12, topY + 8, 12, h * 0.36);
+        // Lampion gantung lembut
+        [-0.36, 0.36].forEach(side => {
+          const lx = tx + w * side;
+          const ly = h * 0.20 + Math.sin(time * 2 + side) * 3;
+          ctx.fillStyle = '#ff9bb5';
+          ctx.beginPath();
+          ctx.ellipse(lx, ly, 12, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (id === 'istana_korea') {
+        // Pilar kayu Dancheong di sisi kiri & kanan
+        const pxList = [w * 0.12, w * 0.88];
+        pxList.forEach(px => {
+          ctx.fillStyle = '#7d2929';
+          ctx.fillRect(px - 14, 0, 28, h * 0.65);
+          ctx.fillStyle = '#2e8a7d';
+          ctx.fillRect(px - 18, h * 0.08, 36, 14);
+          ctx.fillStyle = '#e8c468';
+          ctx.fillRect(px - 18, h * 0.11, 36, 5);
+        });
+      } else if (id === 'gala_eropa') {
+        // Lengkungan ballroom & lampu gantung kristal
+        ctx.strokeStyle = 'rgba(235, 208, 124, 0.45)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.38, Math.min(w * 0.36, 220), Math.PI, 0);
+        ctx.stroke();
+        // Chandelier sederhana
+        const cx = w * 0.5, cy = h * 0.12;
+        ctx.fillStyle = 'rgba(255, 246, 204, 0.7)';
+        for (let i = -3; i <= 3; i++) {
+          ctx.beginPath();
+          ctx.arc(cx + i * 14, cy + Math.abs(i) * 3, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (id === 'timur_tengah') {
+        // Lengkungan runcing Timur Tengah & bintang
+        ctx.strokeStyle = 'rgba(240, 199, 84, 0.48)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.22, h * 0.55);
+        ctx.quadraticCurveTo(w * 0.22, h * 0.16, w * 0.5, h * 0.08);
+        ctx.quadraticCurveTo(w * 0.78, h * 0.16, w * 0.78, h * 0.55);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 232, 150, 0.75)';
+        for (let i = 0; i < 16; i++) {
+          const sx = ((i * 73) % 100) / 100 * w;
+          const sy = ((i * 41) % 38) / 100 * h + 10;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (id === 'urban_streetwear') {
+        // Garis neon cyan & magenta industrial
+        ctx.strokeStyle = 'rgba(61, 224, 210, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.08, h * 0.12);
+        ctx.lineTo(w * 0.34, h * 0.12);
+        ctx.lineTo(w * 0.38, h * 0.20);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(235, 68, 178, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.92, h * 0.16);
+        ctx.lineTo(w * 0.66, h * 0.16);
+        ctx.lineTo(w * 0.62, h * 0.24);
+        ctx.stroke();
+      } else if (id === 'red_carpet_gala') {
+        // Kilau bokeh emas hangat
+        for (let i = 0; i < 14; i++) {
+          const bx = ((i * 89 + 17) % 100) / 100 * w;
+          const by = ((i * 53 + 11) % 45) / 100 * h + 14;
+          const br = 8 + (i % 4) * 6;
+          const bg = ctx.createRadialGradient(bx, by, 1, bx, by, br);
+          bg.addColorStop(0, 'rgba(255, 228, 145, 0.45)');
+          bg.addColorStop(1, 'rgba(255, 228, 145, 0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Latar Ruang Ganti & Cermin Rias Berbingkai Emas.
+     */
+    function drawDressingRoom(ctx, w, h, time, theme) {
+      ctx.save();
+      // Dinding ruang rias
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, theme.bgTop);
+      bg.addColorStop(0.65, theme.bgMid);
+      bg.addColorStop(1, '#120f17');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      drawThemeDecorations(ctx, w, h, time, theme, false);
+
+      // Lantai kayu/karpet studio
+      const floorY = h * 0.80;
+      const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
+      floorGrad.addColorStop(0, '#2a202b');
+      floorGrad.addColorStop(1, '#120e16');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, floorY, w, h - floorY);
+
+      // Cermin rias melengkung di belakang model
+      const mw = Math.min(w * 0.62, 310);
+      const mh = h * 0.74;
+      const mx = w * 0.5 - mw * 0.5;
+      const my = h * 0.08;
+      const rad = mw * 0.48;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(mx, my + mh);
+      ctx.lineTo(mx, my + rad);
+      ctx.arc(w * 0.5, my + rad, mw * 0.5, Math.PI, 0);
+      ctx.lineTo(mx + mw, my + mh);
+      ctx.closePath();
+
+      const mirrorGrad = ctx.createRadialGradient(w * 0.5, my + mh * 0.35, 10, w * 0.5, my + mh * 0.5, mh * 0.75);
+      mirrorGrad.addColorStop(0, 'rgba(255, 248, 232, 0.16)');
+      mirrorGrad.addColorStop(0.6, 'rgba(195, 180, 210, 0.08)');
+      mirrorGrad.addColorStop(1, 'rgba(20, 16, 28, 0.45)');
+      ctx.fillStyle = mirrorGrad;
+      ctx.fill();
+
+      // Bingkai emas cermin
+      ctx.strokeStyle = theme.trimGold || '#d4af37';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Kilau diagonal halus pada kaca cermin
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.beginPath();
+      ctx.moveTo(mx - 20, my + mh * 0.32);
+      ctx.lineTo(mx + mw + 20, my + mh * 0.12);
+      ctx.lineTo(mx + mw + 20, my + mh * 0.22);
+      ctx.lineTo(mx - 20, my + mh * 0.42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Lampu bohlam vanity di pinggir cermin
+      const bulbs = 7;
+      for (let i = 0; i < bulbs; i++) {
+        const ang = Math.PI + (i / (bulbs - 1)) * Math.PI;
+        const bx = w * 0.5 + Math.cos(ang) * (mw * 0.5 + 8);
+        const by = my + rad + Math.sin(ang) * (mw * 0.5 + 8);
+        const glow = 0.78 + 0.22 * Math.sin(time * 3 + i);
+        const bgBulb = ctx.createRadialGradient(bx, by, 1, bx, by, 11);
+        bgBulb.addColorStop(0, `rgba(255, 245, 200, ${glow})`);
+        bgBulb.addColorStop(1, 'rgba(255, 215, 120, 0)');
+        ctx.fillStyle = bgBulb;
+        ctx.beginPath();
+        ctx.arc(bx, by, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff9e6';
+        ctx.beginPath();
+        ctx.arc(bx, by, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Karpet bundar tempat berdiri model
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h * 0.875, Math.min(w * 0.30, 145), 20, 0, 0, Math.PI * 2);
+      ctx.fillStyle = theme.carpetColor;
+      ctx.fill();
+      ctx.strokeStyle = theme.trimGold;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * Panggung Catwalk Perspektif dengan Karpet, Spotlights, Penonton & Kilatan Kamera.
+     */
+    function drawCatwalkStage(ctx, w, h, time, theme, flashes) {
+      ctx.save();
+      // Latar panggung atas
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, theme.bgTop);
+      bg.addColorStop(0.45, theme.bgMid);
+      bg.addColorStop(1, '#09070d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Pendaran cahaya belakang
+      const backGlow = ctx.createRadialGradient(w * 0.5, h * 0.32, 12, w * 0.5, h * 0.32, w * 0.45);
+      backGlow.addColorStop(0, theme.backdropGlow);
+      backGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = backGlow;
+      ctx.fillRect(0, 0, w, h * 0.65);
+
+      drawThemeDecorations(ctx, w, h, time, theme, true);
+
+      // Tirai panggung sisi kiri & kanan
+      const curtainW = w * 0.14;
+      [0, w - curtainW].forEach(cx => {
+        const cg = ctx.createLinearGradient(cx, 0, cx + curtainW, 0);
+        cg.addColorStop(0, theme.curtainDark);
+        cg.addColorStop(0.5, theme.curtainMid);
+        cg.addColorStop(1, theme.curtainDark);
+        ctx.fillStyle = cg;
+        ctx.fillRect(cx, 0, curtainW, h * 0.52);
+      });
+
+      // Runway Perspektif (Trapesium)
+      const horizonY = h * 0.39;
+      const topHalfW = Math.min(w * 0.10, 68);
+      const botHalfW = Math.min(w * 0.36, 265);
+      const cx = w * 0.5;
+
+      // Lantai dasar panggung di kanan-kiri karpet
+      ctx.fillStyle = '#110e17';
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // Badan karpet runway
+      ctx.beginPath();
+      ctx.moveTo(cx - topHalfW, horizonY);
+      ctx.lineTo(cx + topHalfW, horizonY);
+      ctx.lineTo(cx + botHalfW, h);
+      ctx.lineTo(cx - botHalfW, h);
+      ctx.closePath();
+      const carpetGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+      carpetGrad.addColorStop(0, theme.carpetColor);
+      carpetGrad.addColorStop(0.55, theme.carpetHighlight);
+      carpetGrad.addColorStop(1, theme.carpetColor);
+      ctx.fillStyle = carpetGrad;
+      ctx.fill();
+
+      // Garis tepi emas/neon runway
+      ctx.strokeStyle = theme.trimGold;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - topHalfW, horizonY);
+      ctx.lineTo(cx - botHalfW, h);
+      ctx.moveTo(cx + topHalfW, horizonY);
+      ctx.lineTo(cx + botHalfW, h);
+      ctx.stroke();
+
+      // Tiang & tali beludru khusus Red Carpet Gala
+      if (theme.id === 'red_carpet_gala') {
+        for (let i = 1; i <= 4; i++) {
+          const f = i / 4.4;
+          const py = lerp(horizonY, h * 0.88, f);
+          const half = lerp(topHalfW, botHalfW, f) + 12;
+          [-1, 1].forEach(side => {
+            const px = cx + side * half;
+            ctx.fillStyle = '#e8c156';
+            ctx.fillRect(px - 2, py - 24 * f, 4, 24 * f);
+            ctx.beginPath();
+            ctx.arc(px, py - 24 * f, 4 * f + 1, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+      }
+
+      // Siluet penonton di sisi kiri & kanan runway
+      ctx.fillStyle = 'rgba(8, 6, 12, 0.88)';
+      for (let side of [-1, 1]) {
+        for (let row = 0; row < 2; row++) {
+          for (let i = 0; i < 6; i++) {
+            const f = 0.22 + i * 0.13;
+            const py = lerp(horizonY + 12, h * 0.85, f) + row * 12;
+            const edgeX = cx + side * (lerp(topHalfW, botHalfW, f) + 26 + row * 28);
+            const r = 8 + f * 7;
+            ctx.beginPath();
+            ctx.arc(edgeX, py - r * 1.5, r * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(edgeX, py, r * 1.1, r * 1.3, 0, Math.PI, 0);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Sorot lampu panggung (Spotlights) dari atas
+      const beamSpecs = [
+        { x: w * 0.22, targetX: cx + Math.sin(time * 0.9) * 35, color: theme.spotlightColors[0] },
+        { x: w * 0.50, targetX: cx + Math.cos(time * 0.7) * 20, color: theme.spotlightColors[1] },
+        { x: w * 0.78, targetX: cx - Math.sin(time * 0.9) * 35, color: theme.spotlightColors[2] }
+      ];
+      beamSpecs.forEach(b => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(b.x - 10, 0);
+        ctx.lineTo(b.x + 10, 0);
+        ctx.lineTo(b.targetX + 95, h * 0.88);
+        ctx.lineTo(b.targetX - 95, h * 0.88);
+        ctx.closePath();
+        const sg = ctx.createLinearGradient(b.x, 0, b.targetX, h * 0.88);
+        sg.addColorStop(0, b.color);
+        sg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sg;
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Kilatan lampu kamera (Camera Flashes)
+      if (flashes && flashes.length) {
+        flashes.forEach(fl => {
+          const a = Math.max(0, fl.life / fl.maxLife);
+          const fg = ctx.createRadialGradient(fl.x, fl.y, 1, fl.x, fl.y, fl.radius);
+          fg.addColorStop(0, `rgba(255, 255, 255, ${a})`);
+          fg.addColorStop(0.35, `rgba(255, 245, 210, ${a * 0.6})`);
+          fg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(fl.x, fl.y, fl.radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Panel 3 Juri Interaktif di tepi depan-bawah panggung dengan animasi papan nilai membal & balon komentar.
+     */
+    function drawJudgesPanel(ctx, w, h, time, judging) {
+      ctx.save();
+      const deskH = Math.max(46, Math.min(58, h * 0.11));
+      const deskY = h - deskH;
+
+      // Meja juri elegan
+      const deskW = Math.min(w * 0.86, 520);
+      const deskX = w * 0.5 - deskW * 0.5;
+
+      // Gambar 3 juri duduk di belakang meja
+      JUDGES_DATA.forEach((j, idx) => {
+        const jx = deskX + deskW * ((idx + 0.5) / 3);
+        const jy = deskY + 4;
+        const bob = Math.sin(time * 2.5 + idx * 1.4) * 1.5;
+
+        ctx.save();
+        ctx.translate(jx, jy + bob);
+
+        // Bahu & busana juri
+        ctx.fillStyle = j.outfit;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 24, 18, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.strokeStyle = j.accent;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-7, -10);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(7, -10);
+        ctx.stroke();
+
+        // Leher & kepala juri
+        ctx.fillStyle = j.skin;
+        ctx.fillRect(-4, -18, 8, 8);
+        ctx.beginPath();
+        ctx.ellipse(0, -27, 11.5, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rambut & gaya khas tiap juri
+        ctx.fillStyle = j.hair;
+        if (j.style === 'bun_glasses') {
+          ctx.beginPath();
+          ctx.arc(0, -40, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(0, -30, 12, Math.PI, 0);
+          ctx.fill();
+          // Kacamata tipis
+          ctx.strokeStyle = '#e8c156';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(-8, -29, 6, 4);
+          ctx.strokeRect(2, -29, 6, 4);
+        } else if (j.style === 'male_shades') {
+          ctx.beginPath();
+          ctx.arc(0, -31, 12, Math.PI * 1.05, -0.05);
+          ctx.fill();
+          ctx.fillStyle = '#12151f';
+          ctx.fillRect(-9, -30, 7.5, 4.5);
+          ctx.fillRect(1.5, -30, 7.5, 4.5);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, -29, 13, Math.PI * 0.85, Math.PI * 2.15);
+          ctx.fill();
+          // Baret modis
+          ctx.fillStyle = '#263866';
+          ctx.beginPath();
+          ctx.ellipse(-2, -39, 12, 5, -0.18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Papan angka skor & balon komentar jika sudah dinilai
+        if (judging && judging.revealed && judging.result) {
+          const t = Math.max(0, Math.min(1, (judging.revealTimer - idx * 0.12) * 2.6));
+          // Elastic bounce ease
+          const bounce = t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
+          if (t > 0) {
+            const scoreVal = judging.result.judgeScores[idx];
+            const comment = judging.result.judgeComments[idx];
+            const cardY = -58 - bounce * 20;
+
+            // Gagang papan nilai
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(15, -14);
+            ctx.lineTo(15, cardY + 12);
+            ctx.stroke();
+
+            // Papan nilai putih-emas
+            ctx.beginPath();
+            ctx.roundRect(1, cardY - 14, 28, 26, 6);
+            ctx.fillStyle = '#fffdf7';
+            ctx.fill();
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#1a1524';
+            ctx.font = '700 14px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(String(scoreVal), 15, cardY + 4);
+
+            // Balon komentar singkat
+            ctx.font = '600 9.5px Inter, sans-serif';
+            const tw = Math.min(138, ctx.measureText(comment).width + 16);
+            ctx.beginPath();
+            ctx.roundRect(-tw * 0.5, cardY - 40, tw, 20, 8);
+            ctx.fillStyle = 'rgba(18, 14, 26, 0.90)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(232, 193, 86, 0.65)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8efd4';
+            ctx.fillText(comment, 0, cardY - 26.5, tw - 10);
+          }
+        }
+        ctx.restore();
+      });
+
+      // Depan Meja Juri
+      const deskGrad = ctx.createLinearGradient(0, deskY, 0, h);
+      deskGrad.addColorStop(0, '#2a2036');
+      deskGrad.addColorStop(1, '#120e1a');
+      ctx.beginPath();
+      ctx.roundRect(deskX, deskY, deskW, deskH + 8, [14, 14, 0, 0]);
+      ctx.fillStyle = deskGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232, 193, 86, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Label nama 3 Juri di meja
+      JUDGES_DATA.forEach((j, idx) => {
+        const jx = deskX + deskW * ((idx + 0.5) / 3);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f3d98b';
+        ctx.font = '700 10.5px Inter, sans-serif';
+        ctx.fillText(j.name, jx, deskY + 18);
+        ctx.fillStyle = '#a89eb8';
+        ctx.font = '500 9px Inter, sans-serif';
+        ctx.fillText(j.role, jx, deskY + 31);
+      });
+
+      ctx.restore();
+    }
+
+    /**
+     * Helper menggambar lengan / kaki sebagai satu tarikan kurva organik mulus (bukan kotak/pipa terpisah).
+     */
+    function traceSmoothLimbPath(ctx, p0, p1, p2, w0, w1, w2, calfBulge = 0) {
+      const a01 = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+      const a12 = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+      const aMid = Math.atan2(Math.sin(a01) + Math.sin(a12), Math.cos(a01) + Math.cos(a12));
+
+      const nx0 = -Math.sin(a01), ny0 = Math.cos(a01);
+      const nx1 = -Math.sin(aMid), ny1 = Math.cos(aMid);
+      const nx2 = -Math.sin(a12), ny2 = Math.cos(a12);
+
+      const L0 = { x: p0.x + nx0 * w0, y: p0.y + ny0 * w0 };
+      const R0 = { x: p0.x - nx0 * w0, y: p0.y - ny0 * w0 };
+      const L1 = { x: p1.x + nx1 * w1, y: p1.y + ny1 * w1 };
+      const R1 = { x: p1.x - nx1 * w1, y: p1.y - ny1 * w1 };
+      const L2 = { x: p2.x + nx2 * w2, y: p2.y + ny2 * w2 };
+      const R2 = { x: p2.x - nx2 * w2, y: p2.y - ny2 * w2 };
+
+      // Titik kontrol otot betis/lengan bawah
+      const midLX = lerp(L1.x, L2.x, 0.36) + nx2 * calfBulge;
+      const midLY = lerp(L1.y, L2.y, 0.36) + ny2 * calfBulge;
+      const midRX = lerp(R1.x, R2.x, 0.36) - nx2 * calfBulge;
+      const midRY = lerp(R1.y, R2.y, 0.36) - ny2 * calfBulge;
+
+      ctx.beginPath();
+      ctx.moveTo(L0.x, L0.y);
+      ctx.quadraticCurveTo(lerp(L0.x, L1.x, 0.5) + nx0 * w0 * 0.08, lerp(L0.y, L1.y, 0.5), L1.x, L1.y);
+      ctx.quadraticCurveTo(midLX, midLY, L2.x, L2.y);
+      ctx.lineTo(R2.x, R2.y);
+      ctx.quadraticCurveTo(midRX, midRY, R1.x, R1.y);
+      ctx.quadraticCurveTo(lerp(R0.x, R1.x, 0.5) - nx0 * w0 * 0.08, lerp(R0.y, R1.y, 0.5), R0.x, R0.y);
+      ctx.closePath();
+    }
+
+    /**
+     * Menggambar telapak tangan manusiawi (membulat, ibu jari di sisi dalam, jari merapat berujung lembut).
+     */
+    function drawHumanHand(ctx, x, y, angle, side, scale, skin, lineCol) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(side, 1); // side: -1 kiri, +1 kanan agar ibu jari selalu di sisi dalam
+
+      const s = scale;
+      ctx.beginPath();
+      // Pangkal pergelangan -> telapak luar -> ujung jari membulat -> ibu jari di sisi dalam
+      ctx.moveTo(-3.2 * s, 0);
+      ctx.quadraticCurveTo(-5.0 * s, 5.5 * s, -3.8 * s, 12.5 * s);
+      ctx.quadraticCurveTo(-2.6 * s, 18.2 * s, -0.4 * s, 18.4 * s);
+      ctx.quadraticCurveTo(1.8 * s, 18.0 * s, 2.4 * s, 12.2 * s);
+      // Ibu jari halus
+      ctx.quadraticCurveTo(4.8 * s, 10.6 * s, 5.3 * s, 7.6 * s);
+      ctx.quadraticCurveTo(5.2 * s, 4.8 * s, 3.0 * s, 3.2 * s);
+      ctx.lineTo(3.0 * s, 0);
+      ctx.closePath();
+
+      ctx.fillStyle = skin.base;
+      ctx.fill();
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = Math.max(0.8, 1.0 * s);
+      ctx.stroke();
+
+      // Garis pemisah jari halus
+      ctx.beginPath();
+      ctx.moveTo(-1.3 * s, 11.5 * s);
+      ctx.lineTo(-1.2 * s, 16.5 * s);
+      ctx.strokeStyle = skin.shadow;
+      ctx.lineWidth = Math.max(0.6, 0.7 * s);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * Menggambar sepatu berperspektif depan-serong sesuai template.
+     */
+    function drawShoe(ctx, x, y, angle, side, scale, shoe, lineCol) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      const s = scale;
+
+      ctx.beginPath();
+      if (shoe.type === 'heels' || shoe.type === 'crystal_heels' || shoe.type === 'strappy_heels') {
+        ctx.moveTo(-4.8 * s, -2 * s);
+        ctx.quadraticCurveTo(-6.2 * s, 7 * s, -4.4 * s, 14.5 * s);
+        ctx.quadraticCurveTo(0, 18.5 * s, 4.6 * s, 14.5 * s);
+        ctx.quadraticCurveTo(6.2 * s, 7 * s, 4.8 * s, -2 * s);
+        ctx.closePath();
+        ctx.fillStyle = shoe.color;
+        ctx.fill();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = Math.max(0.8, 1.0 * s);
+        ctx.stroke();
+
+        // Aksen tali/kristal
+        ctx.strokeStyle = shoe.accent;
+        ctx.lineWidth = Math.max(1.2, 1.6 * s);
+        ctx.beginPath();
+        ctx.moveTo(-4.5 * s, 3 * s);
+        ctx.quadraticCurveTo(0, 6 * s, 4.5 * s, 3 * s);
+        if (shoe.type === 'strappy_heels') {
+          ctx.moveTo(-4.2 * s, -1 * s);
+          ctx.lineTo(4.2 * s, 8 * s);
+          ctx.moveTo(4.2 * s, -1 * s);
+          ctx.lineTo(-4.2 * s, 8 * s);
+        }
+        ctx.stroke();
+      } else if (shoe.type === 'geta') {
+        ctx.roundRect(-6.5 * s, 0, 13 * s, 15.5 * s, 3 * s);
+        ctx.fillStyle = shoe.color;
+        ctx.fill();
+        ctx.strokeStyle = shoe.sole;
+        ctx.lineWidth = Math.max(1.0, 1.3 * s);
+        ctx.stroke();
+        // Tali huruf V (Hanao)
+        ctx.strokeStyle = shoe.accent;
+        ctx.lineWidth = Math.max(1.8, 2.2 * s);
+        ctx.beginPath();
+        ctx.moveTo(-5.5 * s, 5 * s);
+        ctx.lineTo(0, 10.5 * s);
+        ctx.lineTo(5.5 * s, 5 * s);
+        ctx.stroke();
+      } else if (shoe.type === 'sneakers' || shoe.type === 'chunky_sneakers') {
+        const wPad = shoe.type === 'chunky_sneakers' ? 7.6 * s : 6.4 * s;
+        ctx.beginPath();
+        ctx.roundRect(-wPad, -2 * s, wPad * 2, 16.5 * s, [4 * s, 4 * s, 6 * s, 6 * s]);
+        ctx.fillStyle = shoe.color;
+        ctx.fill();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = Math.max(0.9, 1.1 * s);
+        ctx.stroke();
+        // Sol tebal
+        ctx.fillStyle = shoe.sole;
+        ctx.fillRect(-wPad + 0.5, 11 * s, wPad * 2 - 1, 3.8 * s);
+        // Tali sepatu
+        ctx.strokeStyle = shoe.accent;
+        ctx.lineWidth = Math.max(1.1, 1.4 * s);
+        ctx.beginPath();
+        ctx.moveTo(-3.2 * s, 3 * s); ctx.lineTo(3.2 * s, 3 * s);
+        ctx.moveTo(-3.2 * s, 6.5 * s); ctx.lineTo(3.2 * s, 6.5 * s);
+        ctx.stroke();
+      } else {
+        // Selop Emas / Pantofel Kulit Klasik
+        ctx.moveTo(-5.5 * s, -2 * s);
+        ctx.quadraticCurveTo(-6.6 * s, 8 * s, -4.6 * s, 15.2 * s);
+        ctx.quadraticCurveTo(0, 18 * s, 4.6 * s, 15.2 * s);
+        ctx.quadraticCurveTo(6.6 * s, 8 * s, 5.5 * s, -2 * s);
+        ctx.closePath();
+        ctx.fillStyle = shoe.color;
+        ctx.fill();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = Math.max(0.9, 1.1 * s);
+        ctx.stroke();
+        if (shoe.type === 'selop') {
+          ctx.strokeStyle = shoe.accent;
+          ctx.lineWidth = Math.max(1.0, 1.3 * s);
+          ctx.beginPath();
+          ctx.arc(0, 9.5 * s, 3.2 * s, Math.PI, 0);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Lapisan belakang rambut & aksesoris kepala belakang (selalu terisolasi ctx.save/restore).
+     */
+    function drawHairBack(ctx, headX, headY, headW, headH, hairStyle, hairColor, hairSway, accessory, isFemale) {
+      ctx.save();
+      ctx.translate(headX, headY);
+
+      const sway = hairSway * 16;
+      ctx.fillStyle = hairColor.base;
+      ctx.strokeStyle = '#1a1210';
+      ctx.lineWidth = Math.max(0.8, headW * 0.028);
+
+      if (hairStyle === 'long_straight') {
+        ctx.beginPath();
+        ctx.moveTo(-headW * 0.56, -headH * 0.15);
+        ctx.quadraticCurveTo(-headW * 0.72, headH * 0.9, -headW * 0.62 + sway, headH * 2.25);
+        ctx.quadraticCurveTo(sway, headH * 2.45, headW * 0.62 + sway, headH * 2.25);
+        ctx.quadraticCurveTo(headW * 0.72, headH * 0.9, headW * 0.56, -headH * 0.15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (hairStyle === 'long_wavy') {
+        ctx.beginPath();
+        ctx.moveTo(-headW * 0.58, -headH * 0.12);
+        ctx.bezierCurveTo(-headW * 0.85, headH * 0.55, -headW * 0.52 + sway * 0.5, headH * 1.25, -headW * 0.70 + sway, headH * 2.25);
+        ctx.quadraticCurveTo(sway, headH * 2.52, headW * 0.70 + sway, headH * 2.25);
+        ctx.bezierCurveTo(headW * 0.52 + sway * 0.5, headH * 1.25, headW * 0.85, headH * 0.55, headW * 0.58, -headH * 0.12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (hairStyle === 'modern_bob') {
+        ctx.beginPath();
+        ctx.moveTo(-headW * 0.56, -headH * 0.15);
+        ctx.quadraticCurveTo(-headW * 0.70, headH * 0.45, -headW * 0.52 + sway * 0.4, headH * 0.92);
+        ctx.quadraticCurveTo(0, headH * 1.05, headW * 0.52 + sway * 0.4, headH * 0.92);
+        ctx.quadraticCurveTo(headW * 0.70, headH * 0.45, headW * 0.56, -headH * 0.15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (hairStyle === 'classic_bun') {
+        ctx.beginPath();
+        ctx.ellipse(0, -headH * 0.56, headW * 0.36, headH * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Aksesoris kepala belakang (Kerudung Sifon / Sorban Ghutra / Untaian Melati)
+      if (accessory === 'kerudung_ghutra') {
+        ctx.beginPath();
+        ctx.moveTo(-headW * 0.62, -headH * 0.35);
+        ctx.quadraticCurveTo(-headW * 0.86, headH * 0.7, -headW * 0.74 + sway * 0.6, headH * 1.95);
+        ctx.lineTo(headW * 0.74 + sway * 0.6, headH * 1.95);
+        ctx.quadraticCurveTo(headW * 0.86, headH * 0.7, headW * 0.62, -headH * 0.35);
+        ctx.closePath();
+        ctx.fillStyle = isFemale ? 'rgba(248, 240, 224, 0.88)' : '#f5f2eb';
+        ctx.fill();
+        ctx.strokeStyle = '#e8c156';
+        ctx.lineWidth = Math.max(1.2, headW * 0.045);
+        ctx.stroke();
+      } else if (accessory === 'sanggul_melati') {
+        // Sanggul tradisional + ronce melati menjuntai di sisi kanan
+        ctx.beginPath();
+        ctx.ellipse(0, -headH * 0.50, headW * 0.40, headH * 0.28, 0, 0, Math.PI * 2);
+        ctx.fillStyle = hairColor.base;
+        ctx.fill();
+        ctx.strokeStyle = '#e8c156';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        // Ronce melati putih
+        ctx.fillStyle = '#fffdf7';
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          ctx.arc(headW * 0.42 + sway * 0.25, headH * (0.05 + i * 0.24), headW * 0.075, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Menggambar kepala oval proporsional, wajah gaya webtoon/fashion modern, & mahkota rambut atas.
+     */
+    function drawHeadAndFace(ctx, headX, headY, headW, headH, skin, hairStyle, hairColor, expression, blink, isFemale, accessory) {
+      ctx.save();
+      ctx.translate(headX, headY);
+      const lineCol = '#3b2820';
+      const lw = Math.max(0.8, headW * 0.028);
+
+      // Telinga kiri & kanan
+      [-1, 1].forEach(side => {
+        ctx.beginPath();
+        ctx.ellipse(side * headW * 0.47, headH * 0.04, headW * 0.08, headH * 0.14, side * 0.12, 0, Math.PI * 2);
+        ctx.fillStyle = skin.shadow;
+        ctx.fill();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+      });
+
+      // Kontur wajah & rahang (tegas untuk Pria, lembut untuk Wanita)
+      const jawW = isFemale ? headW * 0.38 : headW * 0.43;
+      const chinY = headH * 0.50;
+      ctx.beginPath();
+      ctx.moveTo(0, -headH * 0.50);
+      ctx.bezierCurveTo(headW * 0.52, -headH * 0.48, headW * 0.50, headH * 0.06, jawW, headH * 0.26);
+      ctx.quadraticCurveTo(jawW * 0.55, chinY, 0, chinY);
+      ctx.quadraticCurveTo(-jawW * 0.55, chinY, -jawW, headH * 0.26);
+      ctx.bezierCurveTo(-headW * 0.50, headH * 0.06, -headW * 0.52, -headH * 0.48, 0, -headH * 0.50);
+      ctx.closePath();
+
+      const faceGrad = ctx.createRadialGradient(-headW * 0.1, -headH * 0.12, headW * 0.08, 0, headH * 0.05, headH * 0.68);
+      faceGrad.addColorStop(0, skin.base);
+      faceGrad.addColorStop(1, skin.shadow);
+      ctx.fillStyle = faceGrad;
+      ctx.fill();
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+
+      // Perona pipi lembut
+      [-1, 1].forEach(side => {
+        ctx.beginPath();
+        ctx.ellipse(side * headW * 0.25, headH * 0.14, headW * 0.13, headH * 0.06, 0, 0, Math.PI * 2);
+        ctx.fillStyle = skin.blush;
+        ctx.fill();
+      });
+
+      // Mata ekspresif (gradasi iris + kilau cahaya + berkedip)
+      const eyeY = -headH * 0.01;
+      const eyeDX = headW * 0.20;
+      const eyeW = headW * 0.115;
+      const eyeH = headH * 0.075 * (1 - blink * 0.92);
+
+      [-1, 1].forEach(side => {
+        const ex = side * eyeDX;
+        ctx.save();
+        // Lipatan kelopak mata
+        ctx.beginPath();
+        ctx.moveTo(ex - eyeW * 0.95, eyeY - headH * 0.065);
+        ctx.quadraticCurveTo(ex, eyeY - headH * 0.11, ex + eyeW * 0.95, eyeY - headH * 0.065);
+        ctx.strokeStyle = skin.shadow;
+        ctx.lineWidth = Math.max(0.6, lw * 0.75);
+        ctx.stroke();
+
+        if (blink > 0.72) {
+          ctx.beginPath();
+          ctx.moveTo(ex - eyeW, eyeY);
+          ctx.quadraticCurveTo(ex, eyeY + headH * 0.04, ex + eyeW, eyeY);
+          ctx.strokeStyle = '#241816';
+          ctx.lineWidth = Math.max(1.1, lw * 1.4);
+          ctx.stroke();
+        } else {
+          // Sklera putih
+          ctx.beginPath();
+          ctx.ellipse(ex, eyeY, eyeW, Math.max(1.2, eyeH), 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+
+          // Iris dengan gradasi
+          const ir = Math.min(eyeW * 0.68, headH * 0.066);
+          const irisGrad = ctx.createRadialGradient(ex, eyeY, ir * 0.2, ex, eyeY, ir);
+          irisGrad.addColorStop(0, '#4a3228');
+          irisGrad.addColorStop(1, '#1c1210');
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, ir, 0, Math.PI * 2);
+          ctx.fillStyle = irisGrad;
+          ctx.fill();
+
+          // Kilau mata ganda (eye highlight)
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex - ir * 0.34, eyeY - ir * 0.32, ir * 0.32, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(ex + ir * 0.28, eyeY + ir * 0.28, ir * 0.15, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bulu mata atas
+          ctx.beginPath();
+          ctx.moveTo(ex - eyeW * 1.05, eyeY + headH * 0.01);
+          ctx.quadraticCurveTo(ex, eyeY - Math.max(1.5, eyeH) * 1.25, ex + eyeW * 1.05, eyeY + headH * 0.01);
+          ctx.strokeStyle = '#1f1513';
+          ctx.lineWidth = Math.max(1.2, lw * (isFemale ? 1.65 : 1.3));
+          ctx.stroke();
+        }
+
+        // Alis ramah & natural
+        const browY = eyeY - headH * 0.135;
+        const browTilt = expression === 'confident' ? -0.025 * side : 0;
+        ctx.beginPath();
+        ctx.moveTo(ex - eyeW * 1.05, browY + browTilt * headH);
+        ctx.quadraticCurveTo(ex, browY - headH * 0.035, ex + eyeW * 1.05, browY - browTilt * headH);
+        ctx.strokeStyle = hairColor.base;
+        ctx.lineWidth = Math.max(1.1, lw * (isFemale ? 1.35 : 1.9));
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Hidung halus
+      ctx.beginPath();
+      ctx.moveTo(0, headH * 0.06);
+      ctx.quadraticCurveTo(headW * 0.035, headH * 0.145, -headW * 0.01, headH * 0.165);
+      ctx.strokeStyle = skin.shadow;
+      ctx.lineWidth = Math.max(0.8, lw * 0.95);
+      ctx.stroke();
+
+      // Bibir tersenyum percaya diri & natural
+      const mouthY = headH * 0.295;
+      const mouthW = headW * (expression === 'friendly' ? 0.16 : 0.135);
+      const smileLift = expression === 'friendly' ? -headH * 0.038 : expression === 'graceful' ? -headH * 0.022 : -headH * 0.026;
+
+      ctx.beginPath();
+      ctx.moveTo(-mouthW, mouthY + smileLift);
+      ctx.quadraticCurveTo(0, mouthY + headH * 0.045, mouthW, mouthY + smileLift);
+      ctx.strokeStyle = isFemale ? '#b8545c' : '#8f524a';
+      ctx.lineWidth = Math.max(1.2, lw * 1.45);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      if (isFemale) {
+        ctx.beginPath();
+        ctx.moveTo(-mouthW * 0.85, mouthY + smileLift * 0.6);
+        ctx.quadraticCurveTo(0, mouthY + headH * 0.075, mouthW * 0.85, mouthY + smileLift * 0.6);
+        ctx.fillStyle = 'rgba(204, 92, 104, 0.45)';
+        ctx.fill();
+      }
+
+      // Mahkota Rambut Depan (Menggembung penuh di atas puncak kepala y < -headH * 0.50)
+      ctx.save();
+      ctx.fillStyle = hairColor.base;
+      ctx.strokeStyle = '#1a1210';
+      ctx.lineWidth = lw;
+      const crownTop = -headH * 0.64;
+
+      ctx.beginPath();
+      if (hairStyle === 'neat_short') {
+        ctx.moveTo(-headW * 0.51, -headH * 0.08);
+        ctx.bezierCurveTo(-headW * 0.58, crownTop, headW * 0.58, crownTop, headW * 0.51, -headH * 0.08);
+        ctx.quadraticCurveTo(headW * 0.35, -headH * 0.32, 0, -headH * 0.34);
+        ctx.quadraticCurveTo(-headW * 0.35, -headH * 0.32, -headW * 0.51, -headH * 0.08);
+      } else if (hairStyle === 'side_part') {
+        ctx.moveTo(-headW * 0.52, -headH * 0.05);
+        ctx.bezierCurveTo(-headW * 0.60, crownTop - headH * 0.04, headW * 0.60, crownTop, headW * 0.52, -headH * 0.05);
+        ctx.quadraticCurveTo(headW * 0.30, -headH * 0.25, -headW * 0.16, -headH * 0.36);
+        ctx.quadraticCurveTo(-headW * 0.38, -headH * 0.22, -headW * 0.52, -headH * 0.05);
+      } else {
+        // Poni belah tengah/samping anggun untuk long_straight, long_wavy, modern_bob, classic_bun
+        ctx.moveTo(-headW * 0.53, headH * 0.04);
+        ctx.bezierCurveTo(-headW * 0.62, crownTop - headH * 0.02, headW * 0.62, crownTop - headH * 0.02, headW * 0.53, headH * 0.04);
+        ctx.quadraticCurveTo(headW * 0.36, -headH * 0.22, 0, -headH * 0.38);
+        ctx.quadraticCurveTo(-headW * 0.36, -headH * 0.22, -headW * 0.53, headH * 0.04);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Kilau cahaya rambut (hair shine)
+      ctx.beginPath();
+      ctx.ellipse(-headW * 0.14, -headH * 0.44, headW * 0.18, headH * 0.055, -0.22, 0, Math.PI * 2);
+      ctx.fillStyle = hairColor.highlight;
+      ctx.globalAlpha = 0.55;
+      ctx.fill();
+      ctx.restore();
+
+      // Aksesoris Kepala Depan
+      if (accessory === 'blangkon_peci') {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(-headW * 0.52, -headH * 0.68, headW * 1.04, headH * 0.36, [headW * 0.24, headW * 0.24, 3, 3]);
+        ctx.fillStyle = isFemale ? '#5c3821' : '#1b1a20';
+        ctx.fill();
+        ctx.strokeStyle = '#e8c156';
+        ctx.lineWidth = lw * 1.3;
+        ctx.stroke();
+        ctx.restore();
+      } else if (accessory === 'bando_pin_merdeka') {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, -headH * 0.18, headW * 0.52, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.strokeStyle = '#d62828';
+        ctx.lineWidth = Math.max(3, headW * 0.12);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.5, headW * 0.05);
+        ctx.stroke();
+        ctx.restore();
+      } else if (accessory === 'kipas_sakura') {
+        // Jepit bunga sakura di sisi kiri rambut
+        ctx.save();
+        ctx.translate(-headW * 0.38, -headH * 0.30);
+        ctx.fillStyle = '#ff9cb8';
+        for (let p = 0; p < 5; p++) {
+          const a = (p / 5) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.ellipse(Math.cos(a) * headW * 0.08, Math.sin(a) * headW * 0.08, headW * 0.075, headW * 0.045, a, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#f5d27a';
+        ctx.beginPath();
+        ctx.arc(0, 0, headW * 0.04, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (accessory === 'gat_hwagwan') {
+        ctx.save();
+        if (isFemale) {
+          // Mahkota kecil Hwagwan Korea
+          ctx.beginPath();
+          ctx.roundRect(-headW * 0.22, -headH * 0.78, headW * 0.44, headH * 0.24, 4);
+          ctx.fillStyle = '#1b1a22';
+          ctx.fill();
+          ctx.strokeStyle = '#e8c156';
+          ctx.lineWidth = lw * 1.4;
+          ctx.stroke();
+          ctx.fillStyle = '#e04f7a';
+          ctx.beginPath();
+          ctx.arc(0, -headH * 0.66, headW * 0.07, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Topi Gat tradisional Korea
+          ctx.fillStyle = 'rgba(20, 18, 24, 0.92)';
+          ctx.beginPath();
+          ctx.ellipse(0, -headH * 0.44, headW * 0.95, headH * 0.14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(-headW * 0.34, -headH * 0.88, headW * 0.68, headH * 0.44);
+          ctx.strokeStyle = '#d4af37';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(-headW * 0.34, -headH * 0.88, headW * 0.68, headH * 0.44);
+        }
+        ctx.restore();
+      } else if (accessory === 'tiara_tophat') {
+        ctx.save();
+        if (isFemale) {
+          ctx.beginPath();
+          ctx.moveTo(-headW * 0.34, -headH * 0.48);
+          ctx.lineTo(-headW * 0.18, -headH * 0.66);
+          ctx.lineTo(0, -headH * 0.76);
+          ctx.lineTo(headW * 0.18, -headH * 0.66);
+          ctx.lineTo(headW * 0.34, -headH * 0.48);
+          ctx.closePath();
+          ctx.fillStyle = '#f5dc84';
+          ctx.fill();
+          ctx.strokeStyle = '#b58d2a';
+          ctx.lineWidth = lw;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#16161d';
+          ctx.beginPath();
+          ctx.ellipse(0, -headH * 0.48, headW * 0.72, headH * 0.11, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(-headW * 0.42, -headH * 0.96, headW * 0.84, headH * 0.48);
+          ctx.fillStyle = '#d4af37';
+          ctx.fillRect(-headW * 0.42, -headH * 0.56, headW * 0.84, headH * 0.08);
+        }
+        ctx.restore();
+      } else if (accessory === 'kerudung_ghutra' && !isFemale) {
+        // Ikat kepala Agal hitam-emas
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, -headH * 0.46, headW * 0.52, headH * 0.10, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = '#141218';
+        ctx.lineWidth = Math.max(3, headW * 0.12);
+        ctx.stroke();
+        ctx.restore();
+      } else if (accessory === 'shades_beanie') {
+        ctx.save();
+        if (!isFemale) {
+          // Topi Beanie Urban
+          ctx.beginPath();
+          ctx.arc(0, -headH * 0.34, headW * 0.54, Math.PI, 0);
+          ctx.fillStyle = '#262936';
+          ctx.fill();
+          ctx.fillStyle = '#3de0d2';
+          ctx.fillRect(-headW * 0.54, -headH * 0.38, headW * 1.08, headH * 0.08);
+        }
+        // Kacamata hitam fashion
+        ctx.fillStyle = 'rgba(14, 16, 24, 0.88)';
+        ctx.strokeStyle = '#e8c156';
+        ctx.lineWidth = Math.max(1.0, lw);
+        ctx.beginPath();
+        ctx.roundRect(-headW * 0.38, eyeY - headH * 0.08, headW * 0.32, headH * 0.16, 4);
+        ctx.roundRect(headW * 0.06, eyeY - headH * 0.08, headW * 0.32, headH * 0.16, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-headW * 0.06, eyeY - headH * 0.01);
+        ctx.lineTo(headW * 0.06, eyeY - headH * 0.01);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Menggambar seluruh anatomi karakter manusia 2D proporsional (~7 kepala) + pakaian & aksesoris terikat sendi.
+     */
+    function drawFashionModel(ctx, footX, footY, scale, cfg, pose, blink, time) {
+      ctx.save();
+      const s = scale;
+      const isFemale = cfg.gender === 'female';
+      const skin = MODEL_PRESETS.skinTones.find(st => st.id === cfg.skinTone) || MODEL_PRESETS.skinTones[1];
+      const hairColor = MODEL_PRESETS.hairColors.find(hc => hc.id === cfg.hairColor) || MODEL_PRESETS.hairColors[1];
+      const topItem = WARDROBE_ITEMS.tops.find(t => t.id === cfg.top) || WARDROBE_ITEMS.tops[0];
+      const botItem = WARDROBE_ITEMS.bottoms.find(b => b.id === cfg.bottom) || WARDROBE_ITEMS.bottoms[0];
+      const shoeItem = WARDROBE_ITEMS.shoes.find(sh => sh.id === cfg.shoes) || WARDROBE_ITEMS.shoes[0];
+
+      const topStyle = resolveColorAndPattern(topItem, cfg.customTopColor, cfg.customTopPattern);
+      const botStyle = resolveColorAndPattern(botItem, cfg.customBottomColor, cfg.customBottomPattern);
+
+      const lineCol = '#3b2820';
+      const lw = Math.max(0.85, 1.15 * s);
+
+      // Proporsi tubuh ~7 kepala (basis tinggi ~345px pada scale=1)
+      const headH = 44 * s;
+      const headW = (isFemale ? 35 : 37) * s;
+      const neckW = 0.36 * headW;
+      const neckH = 0.32 * headH;
+
+      const shoulderHalf = (isFemale ? 34 : 42) * s;
+      const waistHalf = (isFemale ? 21 : 29) * s;
+      const hipHalf = (isFemale ? 32 : 31) * s;
+
+      const upperLegLen = 78 * s;
+      const lowerLegLen = 76 * s;
+      const upperArmLen = 52 * s;
+      const lowerArmLen = 48 * s;
+
+      // Bayangan lantai di bawah kaki
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(footX, footY + 4 * s, 38 * s, 9 * s, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      ctx.fill();
+      ctx.restore();
+
+      // Koordinat sendi utama
+      const hipX = footX + (pose.hipShiftX || 0) * s;
+      const hipY = footY - (upperLegLen + lowerLegLen + 11 * s) + (pose.breathY || 0) * 0.4 * s;
+      const waistY = hipY - 34 * s;
+      const shoulderY = waistY - 56 * s + (pose.breathY || 0) * s;
+      const shoulderTilt = pose.shoulderTilt || 0;
+
+      const shL = { x: hipX - shoulderHalf * Math.cos(shoulderTilt), y: shoulderY - shoulderHalf * Math.sin(shoulderTilt) };
+      const shR = { x: hipX + shoulderHalf * Math.cos(shoulderTilt), y: shoulderY + shoulderHalf * Math.sin(shoulderTilt) };
+      const neckBaseX = (shL.x + shR.x) * 0.5;
+      const neckBaseY = (shL.y + shR.y) * 0.5 - 3 * s;
+      const headX = neckBaseX + Math.sin(pose.headTilt || 0) * headH * 0.25;
+      const headY = neckBaseY - neckH - headH * 0.44;
+
+      // Hitung kinematika kaki (kiri & kanan)
+      const calcLeg = (side, hipAng, kneeAng, lift) => {
+        const hx = hipX + side * hipHalf * 0.52;
+        const hy = hipY + 4 * s;
+        const kx = hx + Math.sin(hipAng) * upperLegLen;
+        const ky = hy + Math.cos(hipAng) * upperLegLen - lift * 0.45 * s;
+        const totalA = hipAng + kneeAng;
+        const ax = kx + Math.sin(totalA) * lowerLegLen;
+        const ay = Math.min(footY - 8 * s, ky + Math.cos(totalA) * lowerLegLen - lift * 0.55 * s);
+        return { p0: { x: hx, y: hy }, p1: { x: kx, y: ky }, p2: { x: ax, y: ay }, totalA };
+      };
+      const legL = calcLeg(-1, pose.legLA || 0, pose.kneeLA || 0, pose.liftL || 0);
+      const legR = calcLeg(1, pose.legRA || 0, pose.kneeRA || 0, pose.liftR || 0);
+
+      // Hitung kinematika lengan (kiri & kanan)
+      const calcArm = (sh, armA, elbowA) => {
+        const ex = sh.x + Math.sin(armA) * upperArmLen;
+        const ey = sh.y + Math.cos(armA) * upperArmLen;
+        const totalA2 = armA + elbowA;
+        const wx = ex + Math.sin(totalA2) * lowerArmLen;
+        const wy = ey + Math.cos(totalA2) * lowerArmLen;
+        return { p0: sh, p1: { x: ex, y: ey }, p2: { x: wx, y: wy }, totalA2 };
+      };
+      const armL = calcArm(shL, pose.armLA || 0, pose.elbowLA || 0);
+      const armR = calcArm(shR, pose.armRA || 0, pose.elbowRA || 0);
+
+      // 1. LAPISAN RAMBUT BELAKANG
+      drawHairBack(ctx, headX, headY, headW, headH, cfg.hairStyle, hairColor, pose.hairSway || 0, cfg.accessory, isFemale);
+
+      // 2. KAKI BERKONTUR PROPORSIONAL + CELANA / SEPATU
+      const drawSingleLeg = (leg, side, footAngle) => {
+        ctx.save();
+        const wThigh = 0.27 * headW;
+        const wKnee = 0.21 * headW; // diameter ~0.42 * headW
+        const wAnkle = 0.105 * headW; // diameter ~0.21 * headW
+        traceSmoothLimbPath(ctx, leg.p0, leg.p1, leg.p2, wThigh, wKnee, wAnkle, 3.0 * s);
+
+        const legGrad = ctx.createLinearGradient(leg.p0.x - wThigh, leg.p0.y, leg.p0.x + wThigh, leg.p0.y);
+        legGrad.addColorStop(0, skin.shadow);
+        legGrad.addColorStop(0.5, skin.base);
+        legGrad.addColorStop(1, skin.shadow);
+        ctx.fillStyle = legGrad;
+        ctx.fill();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+
+        // Detail lipatan lutut halus
+        ctx.beginPath();
+        ctx.arc(leg.p1.x, leg.p1.y + 1 * s, 3.5 * s, 0.2, Math.PI - 0.2);
+        ctx.strokeStyle = skin.shadow;
+        ctx.lineWidth = Math.max(0.7, 0.9 * s);
+        ctx.stroke();
+        ctx.restore();
+
+        // Lapisan Celana bila bawahan bertipe 'pants'
+        if (botItem.type === 'pants') {
+          ctx.save();
+          const extra = botItem.style === 'cargo' || botItem.style === 'baji' ? 4.2 * s : 2.0 * s;
+          const ankleW = botItem.style === 'baji' ? wAnkle + 1.2 * s : wAnkle + extra * 0.78;
+          traceSmoothLimbPath(ctx, leg.p0, leg.p1, leg.p2, wThigh + extra, wKnee + extra, ankleW, botItem.style === 'baji' ? 4.5 * s : 1.5 * s);
+          const pGrad = ctx.createLinearGradient(leg.p0.x - wThigh, leg.p0.y, leg.p0.x + wThigh, leg.p0.y);
+          pGrad.addColorStop(0, botStyle.shadow);
+          pGrad.addColorStop(0.45, botStyle.color);
+          pGrad.addColorStop(1, botStyle.shadow);
+          ctx.fillStyle = pGrad;
+          ctx.fill();
+
+          ctx.save();
+          ctx.clip();
+          drawFabricPattern(ctx, botStyle.pattern, leg.p0.x - 36 * s, leg.p0.y - 10 * s, 72 * s, upperLegLen + lowerLegLen + 20 * s, botItem.accent, s);
+          ctx.restore();
+
+          // Re-trace outline celana agar bebas bocor
+          traceSmoothLimbPath(ctx, leg.p0, leg.p1, leg.p2, wThigh + extra, wKnee + extra, ankleW, botItem.style === 'baji' ? 4.5 * s : 1.5 * s);
+          ctx.strokeStyle = lineCol;
+          ctx.lineWidth = lw;
+          ctx.stroke();
+
+          // Kantong samping khusus Celana Cargo
+          if (botItem.style === 'cargo') {
+            ctx.beginPath();
+            ctx.roundRect(leg.p1.x + side * (wKnee * 0.45) - 4 * s, leg.p1.y - 26 * s, 9 * s, 14 * s, 2 * s);
+            ctx.fillStyle = botStyle.shadow;
+            ctx.fill();
+            ctx.strokeStyle = botItem.accent;
+            ctx.lineWidth = Math.max(0.7, 0.9 * s);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Sepatu
+        drawShoe(ctx, leg.p2.x, leg.p2.y - 1 * s, footAngle, side, s, shoeItem, lineCol);
+      };
+
+      drawSingleLeg(legL, -1, pose.footAngleL || -0.05);
+      drawSingleLeg(legR, 1, pose.footAngleR || 0.08);
+
+      // 3. TORSO DASAR (Sedikit lebih ramping dari pakaian luar agar kulit tidak bocor)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(shL.x + 3 * s, shL.y + 2 * s);
+      ctx.quadraticCurveTo(hipX - waistHalf * 0.92, waistY, hipX - hipHalf * 0.88, hipY + 8 * s);
+      ctx.quadraticCurveTo(hipX, hipY + 14 * s, hipX + hipHalf * 0.88, hipY + 8 * s);
+      ctx.quadraticCurveTo(hipX + waistHalf * 0.92, waistY, shR.x - 3 * s, shR.y + 2 * s);
+      ctx.closePath();
+      ctx.fillStyle = skin.base;
+      ctx.fill();
+      ctx.restore();
+
+      // 4. LEHER RAMPING (0.36*headW x 0.32*headH) + CHIN SHADOW + CLAVICLE
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(neckBaseX - neckW * 0.5, neckBaseY - neckH - 4 * s);
+      ctx.lineTo(neckBaseX + neckW * 0.5, neckBaseY - neckH - 4 * s);
+      ctx.quadraticCurveTo(neckBaseX + neckW * 0.56, neckBaseY - 2 * s, neckBaseX + neckW * 0.95, neckBaseY + 6 * s);
+      ctx.quadraticCurveTo(neckBaseX, neckBaseY + 11 * s, neckBaseX - neckW * 0.95, neckBaseY + 6 * s);
+      ctx.quadraticCurveTo(neckBaseX - neckW * 0.56, neckBaseY - 2 * s, neckBaseX - neckW * 0.5, neckBaseY - neckH - 4 * s);
+      ctx.closePath();
+      ctx.fillStyle = skin.base;
+      ctx.fill();
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = lw * 0.9;
+      ctx.stroke();
+
+      // Chin shadow di bawah dagu
+      ctx.beginPath();
+      ctx.ellipse(neckBaseX, neckBaseY - neckH + 1 * s, neckW * 0.52, neckH * 0.34, 0, 0, Math.PI * 2);
+      ctx.fillStyle = skin.shadow;
+      ctx.fill();
+
+      // Tulang selangka (clavicle) halus
+      ctx.beginPath();
+      ctx.moveTo(neckBaseX - 15 * s, neckBaseY + 6 * s);
+      ctx.quadraticCurveTo(neckBaseX - 7 * s, neckBaseY + 9 * s, neckBaseX - 2 * s, neckBaseY + 7.5 * s);
+      ctx.moveTo(neckBaseX + 15 * s, neckBaseY + 6 * s);
+      ctx.quadraticCurveTo(neckBaseX + 7 * s, neckBaseY + 9 * s, neckBaseX + 2 * s, neckBaseY + 7.5 * s);
+      ctx.strokeStyle = skin.shadow;
+      ctx.lineWidth = Math.max(0.7, 0.95 * s);
+      ctx.stroke();
+      ctx.restore();
+
+      // 5. BAWAHAN: ROK / KAIN LILIT / SARUNG LIPAT
+      const drawSkirtPath = () => {
+        const sway = (pose.skirtSway || 0) * 14 * s;
+        const skTopY = botItem.style === 'chima' ? waistY - 12 * s : waistY + 4 * s;
+        const skLen = (upperLegLen + lowerLegLen) * (botItem.length || 0.72);
+        const skBotY = Math.min(footY - 6 * s, hipY + skLen);
+        const topW = waistHalf * 1.12;
+        const botW = hipHalf * (botItem.flare || 1.25);
+
+        ctx.beginPath();
+        ctx.moveTo(hipX - topW, skTopY);
+        ctx.lineTo(hipX + topW, skTopY);
+        if (botItem.style === 'mermaid') {
+          const kneeY = lerp(hipY, skBotY, 0.58);
+          ctx.bezierCurveTo(hipX + hipHalf * 1.15, hipY + 14 * s, hipX + hipHalf * 0.72, kneeY, hipX + botW + sway, skBotY);
+          ctx.quadraticCurveTo(hipX + sway, skBotY + 12 * s, hipX - botW + sway, skBotY);
+          ctx.bezierCurveTo(hipX - hipHalf * 0.72, kneeY, hipX - hipHalf * 1.15, hipY + 14 * s, hipX - topW, skTopY);
+        } else {
+          ctx.quadraticCurveTo(hipX + hipHalf * 1.18, hipY + 16 * s, hipX + botW + sway, skBotY);
+          ctx.quadraticCurveTo(hipX + sway, skBotY + 10 * s, hipX - botW + sway, skBotY);
+          ctx.quadraticCurveTo(hipX - hipHalf * 1.18, hipY + 16 * s, hipX - topW, skTopY);
+        }
+        ctx.closePath();
+        return { skTopY, skBotY, botW, sway };
+      };
+
+      if (botItem.type === 'skirt') {
+        ctx.save();
+        const skInfo = drawSkirtPath();
+        const skGrad = ctx.createLinearGradient(hipX - skInfo.botW, skInfo.skTopY, hipX + skInfo.botW, skInfo.skTopY);
+        skGrad.addColorStop(0, botStyle.shadow);
+        skGrad.addColorStop(0.45, botStyle.color);
+        skGrad.addColorStop(1, botStyle.shadow);
+        ctx.fillStyle = skGrad;
+        ctx.fill();
+
+        ctx.save();
+        ctx.clip();
+        drawFabricPattern(ctx, botStyle.pattern, hipX - skInfo.botW - 15 * s, skInfo.skTopY, skInfo.botW * 2 + 30 * s, skInfo.skBotY - skInfo.skTopY + 20 * s, botItem.accent, s);
+
+        // Detail khusus rok
+        if (botItem.style === 'pleat_merdeka') {
+          ctx.fillStyle = botItem.accent;
+          ctx.fillRect(hipX - skInfo.botW - 10 * s, skInfo.skBotY - 26 * s, skInfo.botW * 2 + 20 * s, 32 * s);
+        } else if (botItem.style === 'kain_lilit') {
+          // Lipitan wiru di depan kain batik
+          ctx.strokeStyle = botItem.accent;
+          ctx.lineWidth = lw;
+          for (let i = -1; i <= 1; i++) {
+            ctx.beginPath();
+            ctx.moveTo(hipX + i * 5 * s, skInfo.skTopY + 4 * s);
+            ctx.lineTo(hipX + i * 7 * s + skInfo.sway, skInfo.skBotY);
+            ctx.stroke();
+          }
+        } else if (botItem.style === 'ballgown') {
+          ctx.strokeStyle = botItem.accent;
+          ctx.lineWidth = lw * 1.5;
+          ctx.beginPath();
+          ctx.moveTo(hipX - skInfo.botW, skInfo.skBotY - 14 * s);
+          ctx.quadraticCurveTo(hipX, skInfo.skBotY - 2 * s, hipX + skInfo.botW, skInfo.skBotY - 14 * s);
+          ctx.stroke();
+        }
+        // Lipatan kain halus
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+        ctx.lineWidth = lw;
+        [-0.4, 0, 0.4].forEach(f => {
+          ctx.beginPath();
+          ctx.moveTo(hipX + f * waistHalf, skInfo.skTopY + 8 * s);
+          ctx.lineTo(hipX + f * skInfo.botW * 0.85 + skInfo.sway, skInfo.skBotY - 4 * s);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // Re-trace outline rok setelah restore()
+        drawSkirtPath();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+        ctx.restore();
+      } else if (botItem.hasSarung) {
+        // Sarung lipat pria di atas celana bahan
+        ctx.save();
+        const sarTop = waistY + 4 * s;
+        const sarBot = hipY + upperLegLen * 0.68;
+        ctx.beginPath();
+        ctx.moveTo(hipX - waistHalf * 1.10, sarTop);
+        ctx.lineTo(hipX + waistHalf * 1.10, sarTop);
+        ctx.lineTo(hipX + hipHalf * 1.14, sarBot);
+        ctx.lineTo(hipX - hipHalf * 1.14, sarBot);
+        ctx.closePath();
+        ctx.fillStyle = cfg.customBottomColor ? botStyle.color : botItem.sarungColor;
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        drawFabricPattern(ctx, botStyle.pattern, hipX - hipHalf * 1.2, sarTop, hipHalf * 2.4, sarBot - sarTop, botItem.accent, s);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(hipX - waistHalf * 1.10, sarTop);
+        ctx.lineTo(hipX + waistHalf * 1.10, sarTop);
+        ctx.lineTo(hipX + hipHalf * 1.14, sarBot);
+        ctx.lineTo(hipX - hipHalf * 1.14, sarBot);
+        ctx.closePath();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        // Bagian pinggul celana
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(hipX - waistHalf * 1.08, waistY + 4 * s);
+        ctx.lineTo(hipX + waistHalf * 1.08, waistY + 4 * s);
+        ctx.lineTo(hipX + hipHalf * 1.08, hipY + 18 * s);
+        ctx.lineTo(hipX, hipY + 23 * s);
+        ctx.lineTo(hipX - hipHalf * 1.08, hipY + 18 * s);
+        ctx.closePath();
+        ctx.fillStyle = botStyle.color;
+        ctx.fill();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 6. ATASAN (TORSO BAJU)
+      const drawTopPath = () => {
+        const isCropped = topItem.style === 'jeogori' || topItem.style === 'cropped_hoodie';
+        const isLongTunic = topItem.style === 'kaftan' || topItem.style === 'bisht';
+        const isPeplum = topItem.style === 'peplum' || topItem.style === 'kutubaru';
+        const hemY = isCropped ? waistY - 2 * s : isLongTunic ? hipY + 48 * s : isPeplum ? hipY + 22 * s : hipY + 11 * s;
+        const hemHalf = isLongTunic ? hipHalf * 1.25 : isPeplum ? hipHalf * 1.16 : hipHalf * 1.05;
+        const isOffShoulder = topItem.style === 'off_shoulder';
+
+        ctx.beginPath();
+        if (isOffShoulder) {
+          ctx.moveTo(shL.x + 2 * s, shL.y + 10 * s);
+          ctx.quadraticCurveTo(neckBaseX, shL.y + 18 * s, shR.x - 2 * s, shR.y + 10 * s);
+        } else {
+          ctx.moveTo(neckBaseX - neckW * 0.72, neckBaseY + 2 * s);
+          ctx.quadraticCurveTo(neckBaseX, neckBaseY + 12 * s, neckBaseX + neckW * 0.72, neckBaseY + 2 * s);
+          ctx.quadraticCurveTo(shR.x - 4 * s, shR.y - 2 * s, shR.x + 3 * s, shR.y + 5 * s);
+        }
+        ctx.quadraticCurveTo(hipX + waistHalf * 1.08, waistY, hipX + hemHalf, hemY);
+        ctx.quadraticCurveTo(hipX, hemY + 8 * s, hipX - hemHalf, hemY);
+        ctx.quadraticCurveTo(hipX - waistHalf * 1.08, waistY, shL.x - 3 * s, shL.y + 5 * s);
+        if (!isOffShoulder) {
+          ctx.quadraticCurveTo(shL.x + 4 * s, shL.y - 2 * s, neckBaseX - neckW * 0.72, neckBaseY + 2 * s);
+        }
+        ctx.closePath();
+        return { hemY, hemHalf };
+      };
+
+      ctx.save();
+      const topInfo = drawTopPath();
+      const tGrad = ctx.createLinearGradient(shL.x, shoulderY, shR.x, shoulderY);
+      tGrad.addColorStop(0, topStyle.shadow);
+      tGrad.addColorStop(0.5, topStyle.color);
+      tGrad.addColorStop(1, topStyle.shadow);
+      ctx.fillStyle = tGrad;
+      ctx.fill();
+
+      ctx.save();
+      ctx.clip();
+      drawFabricPattern(ctx, topStyle.pattern, shL.x - 20 * s, shoulderY - 12 * s, shoulderHalf * 2 + 40 * s, topInfo.hemY - shoulderY + 30 * s, topItem.accent, s);
+
+      // Detail khas tiap template atasan
+      if (topItem.style === 'kutubaru' || topItem.style === 'peplum') {
+        // Panel kutubaru + bros emas
+        ctx.fillStyle = topStyle.shadow;
+        ctx.fillRect(hipX - 8 * s, shoulderY + 14 * s, 16 * s, waistY - shoulderY + 8 * s);
+        ctx.fillStyle = topItem.accent;
+        ctx.beginPath();
+        ctx.arc(hipX, shoulderY + 24 * s, 4.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (topItem.style === 'kimono') {
+        // Kerah V menyilang & sabuk Obi lebar
+        ctx.strokeStyle = topItem.accent;
+        ctx.lineWidth = lw * 2;
+        ctx.beginPath();
+        ctx.moveTo(neckBaseX - 8 * s, neckBaseY + 4 * s);
+        ctx.lineTo(hipX + 10 * s, waistY);
+        ctx.moveTo(neckBaseX + 8 * s, neckBaseY + 4 * s);
+        ctx.lineTo(hipX - 4 * s, waistY - 10 * s);
+        ctx.stroke();
+        ctx.fillStyle = topItem.obiColor || '#262133';
+        ctx.fillRect(hipX - waistHalf * 1.3, waistY - 10 * s, waistHalf * 2.6, 20 * s);
+        ctx.fillStyle = topItem.accent;
+        ctx.fillRect(hipX - waistHalf * 1.3, waistY - 2 * s, waistHalf * 2.6, 4 * s);
+      } else if (topItem.style === 'jeogori') {
+        // Pita simpul Otgoreum Korea
+        ctx.strokeStyle = topItem.accent;
+        ctx.lineWidth = lw * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(hipX + 6 * s, shoulderY + 18 * s);
+        ctx.lineTo(hipX + 12 * s, waistY + 24 * s);
+        ctx.moveTo(hipX + 6 * s, shoulderY + 18 * s);
+        ctx.lineTo(hipX + 2 * s, waistY + 18 * s);
+        ctx.stroke();
+      } else if (topItem.style === 'blazer' || topItem.style === 'tuxedo' || topItem.style === 'velvet_slim' || topItem.style === 'bisht') {
+        // Dalam kemeja V & kerah jas / lis emas
+        ctx.fillStyle = topItem.innerColor || '#f5f4f0';
+        ctx.beginPath();
+        ctx.moveTo(neckBaseX - 8 * s, neckBaseY + 4 * s);
+        ctx.lineTo(hipX, waistY - 8 * s);
+        ctx.lineTo(neckBaseX + 8 * s, neckBaseY + 4 * s);
+        ctx.closePath();
+        ctx.fill();
+        if (topItem.style === 'tuxedo') {
+          // Dasi kupu-kupu
+          ctx.fillStyle = '#121218';
+          ctx.beginPath();
+          ctx.moveTo(neckBaseX, neckBaseY + 11 * s);
+          ctx.lineTo(neckBaseX - 7 * s, neckBaseY + 7 * s);
+          ctx.lineTo(neckBaseX - 7 * s, neckBaseY + 15 * s);
+          ctx.closePath();
+          ctx.moveTo(neckBaseX, neckBaseY + 11 * s);
+          ctx.lineTo(neckBaseX + 7 * s, neckBaseY + 7 * s);
+          ctx.lineTo(neckBaseX + 7 * s, neckBaseY + 15 * s);
+          ctx.closePath();
+          ctx.fill();
+        } else if (topItem.style === 'bisht') {
+          ctx.strokeStyle = topItem.accent;
+          ctx.lineWidth = lw * 2.4;
+          ctx.beginPath();
+          ctx.moveTo(hipX - 6 * s, neckBaseY + 6 * s);
+          ctx.lineTo(hipX - 8 * s, topInfo.hemY);
+          ctx.moveTo(hipX + 6 * s, neckBaseY + 6 * s);
+          ctx.lineTo(hipX + 8 * s, topInfo.hemY);
+          ctx.stroke();
+        }
+      } else if (topItem.style === 'beskap') {
+        // Rantai saku emas & kancing miring beskap
+        ctx.strokeStyle = topItem.accent;
+        ctx.lineWidth = lw * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(hipX + 6 * s, shoulderY + 16 * s);
+        ctx.quadraticCurveTo(hipX + 14 * s, waistY - 6 * s, hipX + 18 * s, waistY - 12 * s);
+        ctx.stroke();
+      } else if (topItem.style === 'bomber' || topItem.style === 'pejuang' || topItem.style === 'shirt' || topItem.style === 'batik_shirt') {
+        // Garis ritsleting / kancing tengah
+        ctx.strokeStyle = topItem.accent;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(hipX, neckBaseY + 10 * s);
+        ctx.lineTo(hipX, topInfo.hemY - 2 * s);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Re-trace outline atasan
+      drawTopPath();
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+      ctx.restore();
+
+      // 7. LENGAN SATU TARIKAN KURVA + LENGAN BAJU + TELAPAK TANGAN MANUSIAWI
+      const drawSingleArm = (arm, side) => {
+        ctx.save();
+        const wUpper = (isFemale ? 7.8 : 9.6) * s;
+        const wElbow = (isFemale ? 6.2 : 7.5) * s;
+        const wWrist = (isFemale ? 4.4 : 5.4) * s;
+
+        // Lengan kulit
+        traceSmoothLimbPath(ctx, arm.p0, arm.p1, arm.p2, wUpper, wElbow, wWrist, 0.8 * s);
+        ctx.fillStyle = skin.base;
+        ctx.fill();
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+
+        // Lengan baju mengikuti sendi
+        if (topItem.sleeve !== 'off_shoulder') {
+          const isShort = topItem.sleeve === 'short' || topItem.sleeve === 'puff';
+          const isWide = topItem.sleeve === 'wide';
+          const endP = isShort
+            ? { x: lerp(arm.p0.x, arm.p1.x, 0.68), y: lerp(arm.p0.y, arm.p1.y, 0.68) }
+            : arm.p2;
+          const midP = isShort
+            ? { x: lerp(arm.p0.x, arm.p1.x, 0.35), y: lerp(arm.p0.y, arm.p1.y, 0.35) }
+            : arm.p1;
+          const sw0 = wUpper + (topItem.sleeve === 'puff' ? 4.5 * s : 2.0 * s);
+          const sw1 = wElbow + (isWide ? 6.5 * s : topItem.sleeve === 'puff' ? 3.5 * s : 1.8 * s);
+          const sw2 = isShort ? wElbow + 1.5 * s : (isWide ? wWrist + 8.5 * s : wWrist + 1.8 * s);
+
+          traceSmoothLimbPath(ctx, arm.p0, midP, endP, sw0, sw1, sw2, 0);
+          ctx.fillStyle = topStyle.color;
+          ctx.fill();
+          ctx.save();
+          ctx.clip();
+          drawFabricPattern(ctx, topStyle.pattern, Math.min(arm.p0.x, endP.x) - 20 * s, Math.min(arm.p0.y, endP.y) - 15 * s, Math.abs(endP.x - arm.p0.x) + 45 * s, Math.abs(endP.y - arm.p0.y) + 35 * s, topItem.accent, s);
+          ctx.restore();
+          traceSmoothLimbPath(ctx, arm.p0, midP, endP, sw0, sw1, sw2, 0);
+          ctx.strokeStyle = lineCol;
+          ctx.lineWidth = lw;
+          ctx.stroke();
+        }
+
+        // Jam tangan mewah (Pria)
+        if (cfg.accessory === 'diamond_watch' && !isFemale && side === -1) {
+          ctx.save();
+          ctx.translate(arm.p2.x, arm.p2.y);
+          ctx.rotate(-arm.totalA2);
+          ctx.fillStyle = '#e8c156';
+          ctx.fillRect(-5 * s, -4 * s, 10 * s, 4 * s);
+          ctx.restore();
+        }
+
+        // Telapak tangan & jari manusiawi mengikuti arah lengan
+        drawHumanHand(ctx, arm.p2.x, arm.p2.y, -arm.totalA2, side, s, skin, lineCol);
+        ctx.restore();
+      };
+
+      drawSingleArm(armL, -1);
+      drawSingleArm(armR, 1);
+
+      // 8. AKSESORIS TUBUH / LEHER / TANGAN
+      if (cfg.accessory === 'selendang_bahu') {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(shL.x + 2 * s, shL.y + 1 * s);
+        ctx.lineTo(shL.x + 16 * s, shL.y + 4 * s);
+        ctx.lineTo(hipX + hipHalf * 0.92, hipY + 20 * s);
+        ctx.lineTo(hipX + hipHalf * 0.50, hipY + 26 * s);
+        ctx.closePath();
+        ctx.fillStyle = '#9c2535';
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        drawFabricPattern(ctx, 'kawung', shL.x, shL.y, shoulderHalf * 2.2, hipY - shL.y + 30 * s, '#f0cf73', s);
+        ctx.restore();
+        ctx.strokeStyle = '#e8c156';
+        ctx.lineWidth = lw;
+        ctx.stroke();
+        ctx.restore();
+      } else if (cfg.accessory === 'diamond_watch' && isFemale) {
+        // Kalung berlian gala
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(neckBaseX, neckBaseY + 2 * s, neckW * 0.72, 0.25, Math.PI - 0.25);
+        ctx.strokeStyle = '#e8f5ff';
+        ctx.lineWidth = Math.max(1.8, 2.2 * s);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(neckBaseX, neckBaseY + 2 * s + neckW * 0.72, 2.8 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (cfg.accessory === 'bando_pin_merdeka') {
+        // Pin Merah Putih di dada kiri
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(hipX + 12 * s, shoulderY + 20 * s, 4.5 * s, Math.PI, 0);
+        ctx.fillStyle = '#d62828';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(hipX + 12 * s, shoulderY + 20 * s, 4.5 * s, 0, Math.PI);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+      } else if (cfg.accessory === 'kipas_sakura') {
+        // Kipas lipat Jepang di tangan kanan
+        ctx.save();
+        ctx.translate(armR.p2.x + 2 * s, armR.p2.y + 8 * s);
+        ctx.rotate(-armR.totalA2 + 0.35);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 22 * s, -Math.PI * 0.78, -Math.PI * 0.12);
+        ctx.closePath();
+        ctx.fillStyle = '#ffd1e0';
+        ctx.fill();
+        ctx.strokeStyle = '#c41e3a';
+        ctx.lineWidth = lw;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 9. KEPALA, WAJAH & MAHKOTA RAMBUT DEPAN
+      drawHeadAndFace(ctx, headX, headY, headW, headH, skin, cfg.hairStyle, hairColor, cfg.expression, blink, isFemale, cfg.accessory);
+
+      ctx.restore();
+    }
+
+    /**
+     * Menggambar motif kain prosedural (Kawung, Parang, Tenun, Bordir, Sakura, Arabesque, Stripes, Glitter)
+     * Selalu dipanggil di dalam blok ctx.save() + ctx.clip() agar terisolasi rapi.
+     */
+    function drawFabricPattern(ctx, pattern, x, y, w, h, accentColor, scale) {
+      if (!pattern || pattern === 'none') return;
+      ctx.save();
+      const s = Math.max(0.45, scale);
+
+      if (pattern === 'kawung') {
+        const step = 15 * s;
+        ctx.strokeStyle = accentColor || '#e8c156';
+        ctx.fillStyle = accentColor || '#e8c156';
+        ctx.lineWidth = Math.max(0.7, 0.9 * s);
+        for (let py = y; py <= y + h + step; py += step) {
+          for (let px = x; px <= x + w + step; px += step) {
+            ctx.globalAlpha = 0.28;
+            const r = 3.2 * s;
+            [[0, -r], [r, 0], [0, r], [-r, 0]].forEach(([dx, dy]) => {
+              ctx.beginPath();
+              ctx.ellipse(px + dx, py + dy, r * 0.85, r * 0.55, Math.atan2(dy, dx), 0, Math.PI * 2);
+              ctx.stroke();
+            });
+            ctx.globalAlpha = 0.45;
+            ctx.beginPath();
+            ctx.arc(px, py, 1.2 * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (pattern === 'parang') {
+        const step = 14 * s;
+        ctx.strokeStyle = accentColor || '#e6be6c';
+        ctx.lineWidth = Math.max(1.0, 1.4 * s);
+        ctx.globalAlpha = 0.34;
+        for (let d = -h; d <= w + h; d += step) {
+          ctx.beginPath();
+          for (let t = 0; t <= h + step; t += 7 * s) {
+            const px = x + d + t * 0.72 + Math.sin(t * 0.22 / s) * 2.5 * s;
+            const py = y + t;
+            if (t === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+      } else if (pattern === 'tenun') {
+        const step = 10 * s;
+        ctx.strokeStyle = accentColor || '#e8c156';
+        ctx.lineWidth = Math.max(0.9, 1.2 * s);
+        ctx.globalAlpha = 0.36;
+        for (let py = y; py <= y + h; py += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, py);
+          ctx.lineTo(x + w, py);
+          ctx.stroke();
+          ctx.beginPath();
+          for (let px = x; px <= x + w; px += 8 * s) {
+            ctx.moveTo(px, py + 2.5 * s);
+            ctx.lineTo(px + 4 * s, py + 6.5 * s);
+            ctx.lineTo(px + 8 * s, py + 2.5 * s);
+          }
+          ctx.stroke();
+        }
+      } else if (pattern === 'bordir') {
+        const step = 18 * s;
+        ctx.strokeStyle = accentColor || '#f0cf73';
+        ctx.fillStyle = accentColor || '#f0cf73';
+        ctx.lineWidth = Math.max(0.7, 0.9 * s);
+        for (let py = y + 4 * s; py <= y + h; py += step) {
+          for (let px = x + ((Math.floor(py / step) % 2) * step * 0.5); px <= x + w; px += step) {
+            ctx.globalAlpha = 0.28;
+            ctx.beginPath();
+            ctx.arc(px, py, 2.2 * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(px - 4.5 * s, py);
+            ctx.lineTo(px + 4.5 * s, py);
+            ctx.moveTo(px, py - 4.5 * s);
+            ctx.lineTo(px, py + 4.5 * s);
+            ctx.stroke();
+          }
+        }
+      } else if (pattern === 'sakura') {
+        const step = 20 * s;
+        for (let py = y + 5 * s; py <= y + h; py += step) {
+          for (let px = x + ((Math.floor(py / step) % 2) * step * 0.5); px <= x + w; px += step) {
+            ctx.globalAlpha = 0.38;
+            ctx.fillStyle = '#ffd1e0';
+            for (let p = 0; p < 5; p++) {
+              const a = (p / 5) * Math.PI * 2;
+              ctx.beginPath();
+              ctx.ellipse(px + Math.cos(a) * 3.2 * s, py + Math.sin(a) * 3.2 * s, 2.5 * s, 1.5 * s, a, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = accentColor || '#f5d27a';
+            ctx.beginPath();
+            ctx.arc(px, py, 1.3 * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (pattern === 'arabesque') {
+        const step = 16 * s;
+        ctx.strokeStyle = accentColor || '#f0ca60';
+        ctx.lineWidth = Math.max(0.8, 1.0 * s);
+        for (let py = y; py <= y + h + step; py += step) {
+          for (let px = x; px <= x + w + step; px += step) {
+            const r = 6 * s;
+            ctx.globalAlpha = 0.32;
+            ctx.beginPath();
+            ctx.moveTo(px, py - r);
+            ctx.lineTo(px + r, py);
+            ctx.lineTo(px, py + r);
+            ctx.lineTo(px - r, py);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.globalAlpha = 0.24;
+            ctx.beginPath();
+            ctx.rect(px - r * 0.56, py - r * 0.56, r * 1.12, r * 1.12);
+            ctx.stroke();
+          }
+        }
+      } else if (pattern === 'stripes') {
+        const step = 9 * s;
+        ctx.strokeStyle = accentColor || '#ffffff';
+        ctx.lineWidth = Math.max(1.0, 1.5 * s);
+        ctx.globalAlpha = 0.34;
+        for (let px = x; px <= x + w + step; px += step) {
+          ctx.beginPath();
+          ctx.moveTo(px, y);
+          ctx.lineTo(px, y + h);
+          ctx.stroke();
+        }
+      } else if (pattern === 'glitter') {
+        const step = 11 * s;
+        for (let py = y + 2 * s; py <= y + h; py += step) {
+          for (let px = x + ((Math.floor(py / step) % 2) * step * 0.45); px <= x + w; px += step) {
+            const hash = Math.abs(Math.sin(px * 0.17 + py * 0.29));
+            ctx.fillStyle = hash > 0.55 ? '#fff8d6' : '#f2c95c';
+            ctx.globalAlpha = 0.35 + hash * 0.55;
+            const r = (0.9 + hash * 1.35) * s;
+            ctx.beginPath();
+            ctx.arc(px + hash * 3 * s, py + (1 - hash) * 3 * s, r, 0, Math.PI * 2);
+            ctx.fill();
+            if (hash > 0.78) {
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = Math.max(0.6, 0.8 * s);
+              ctx.beginPath();
+              ctx.moveTo(px - r * 1.6, py);
+              ctx.lineTo(px + r * 1.6, py);
+              ctx.moveTo(px, py - r * 1.6);
+              ctx.lineTo(px, py + r * 1.6);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Membuat Partikel Efek Spesial Panggung Dinamis sesuai tema aktif (Tahap 6).
+     */
+    function createStageParticle(themeId, w, h, isBurst) {
+      const cx = w * 0.5;
+      // 1) Batik & Kemerdekaan: Kelopak Melati & Mawar Merah-Putih
+      if (themeId === 'batik_wastra' || themeId === 'kemerdekaan') {
+        const isRed = themeId === 'kemerdekaan' ? Math.random() < 0.55 : Math.random() < 0.28;
+        return {
+          kind: 'petal',
+          x: isBurst ? cx + (Math.random() - 0.5) * w * 0.72 : Math.random() * w,
+          y: isBurst ? h * (0.18 + Math.random() * 0.28) : -12,
+          vx: (Math.random() - 0.5) * (isBurst ? 110 : 32),
+          vy: isBurst ? 35 + Math.random() * 65 : 42 + Math.random() * 48,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 4.5,
+          size: 4.5 + Math.random() * 4.2,
+          color: isRed ? '#e0243d' : '#fffdf5',
+          life: isBurst ? 2.6 + Math.random() * 1.2 : 5.5,
+          maxLife: isBurst ? 3.8 : 5.5
+        };
+      }
+      // 2) Jepang & Korea: Kelopak Sakura & Kunang-kunang Hangat
+      if (themeId === 'jepang_sakura' || themeId === 'istana_korea') {
+        const isFirefly = Math.random() < (themeId === 'istana_korea' ? 0.58 : 0.35);
+        return {
+          kind: isFirefly ? 'firefly' : 'petal',
+          x: isBurst ? cx + (Math.random() - 0.5) * w * 0.78 : Math.random() * w,
+          y: isBurst ? h * (0.20 + Math.random() * 0.45) : (isFirefly ? h * (0.25 + Math.random() * 0.55) : -12),
+          vx: (Math.random() - 0.5) * (isBurst ? 100 : 36),
+          vy: isFirefly ? (Math.random() - 0.5) * 32 : (38 + Math.random() * 48),
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 4,
+          size: isFirefly ? 2.6 + Math.random() * 2.8 : 4.5 + Math.random() * 3.8,
+          color: isFirefly ? '#ffe999' : '#ffb3cc',
+          life: isBurst ? 2.4 + Math.random() * 1.2 : 5.2,
+          maxLife: isBurst ? 3.6 : 5.2
+        };
+      }
+      // 3) Eropa & Red Carpet Gala: Konfeti Gold Foil & Kembang Api Dingin di Tepi Karpet
+      if (themeId === 'gala_eropa' || themeId === 'red_carpet_gala') {
+        const isSpark = isBurst ? Math.random() < 0.52 : Math.random() < 0.32;
+        if (isSpark) {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          return {
+            kind: 'spark',
+            x: cx + side * Math.min(w * 0.30, 210) + (Math.random() - 0.5) * 26,
+            y: h * (0.72 + Math.random() * 0.14),
+            vx: (Math.random() - 0.5) * 75,
+            vy: -(160 + Math.random() * 150),
+            gravity: 270,
+            rot: 0,
+            vRot: 0,
+            size: 2.2 + Math.random() * 2.4,
+            color: Math.random() < 0.5 ? '#fff7d6' : '#f2c95c',
+            life: 0.9 + Math.random() * 0.55,
+            maxLife: 1.45
+          };
+        }
+        return {
+          kind: 'confetti',
+          x: isBurst ? cx + (Math.random() - 0.5) * w * 0.8 : Math.random() * w,
+          y: isBurst ? h * (0.12 + Math.random() * 0.22) : -12,
+          vx: (Math.random() - 0.5) * (isBurst ? 130 : 38),
+          vy: 55 + Math.random() * 68,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 7.5,
+          size: 4.5 + Math.random() * 4.0,
+          color: Math.random() < 0.65 ? '#f5d26b' : '#fff4cc',
+          life: isBurst ? 2.5 + Math.random() * 1.1 : 5.0,
+          maxLife: 5.0
+        };
+      }
+      // 4) Timur Tengah & Urban Streetwear: Bintang Keemasan / Kilatan Neon Ritmis
+      const isUrban = themeId === 'urban_streetwear';
+      return {
+        kind: isUrban ? 'neon' : 'star',
+        x: isBurst ? cx + (Math.random() - 0.5) * w * 0.82 : Math.random() * w,
+        y: isBurst ? h * (0.16 + Math.random() * 0.58) : Math.random() * h * 0.78,
+        vx: (Math.random() - 0.5) * (isBurst ? 125 : 28),
+        vy: isUrban ? -(25 + Math.random() * 55) : (18 + Math.random() * 32),
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 3.5,
+        size: isUrban ? 8 + Math.random() * 10 : 4.2 + Math.random() * 4.0,
+        color: isUrban ? (Math.random() < 0.5 ? '#3de0d2' : '#eb44b2') : '#f5d778',
+        life: isBurst ? 1.8 + Math.random() * 0.9 : 3.2,
+        maxLife: isBurst ? 2.7 : 3.2
+      };
+    }
+
+    function triggerStageEffectBurst(count = 36) {
+      const themeId = gameState.stageTheme;
+      for (let i = 0; i < count; i++) {
+        gameState.catwalk.particles.push(createStageParticle(themeId, canvasW, canvasH, true));
+      }
+      audio.playStageEffect();
+    }
+
+    function drawStageParticles(ctx, particles, time) {
+      if (!particles || !particles.length) return;
+      ctx.save();
+      particles.forEach(p => {
+        const alpha = Math.max(0, Math.min(1, p.life / Math.min(0.8, p.maxLife)));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot || 0);
+
+        if (p.kind === 'petal') {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size, p.size * 0.56, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === 'firefly') {
+          const glow = 0.55 + 0.45 * Math.sin(time * 7 + p.x);
+          const g = ctx.createRadialGradient(0, 0, 0.5, 0, 0, p.size * 2.8);
+          g.addColorStop(0, `rgba(255, 245, 185, ${glow})`);
+          g.addColorStop(1, 'rgba(255, 220, 110, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === 'confetti') {
+          ctx.fillStyle = p.color;
+          const flip = Math.cos(time * 8 + p.rot);
+          ctx.fillRect(-p.size * 0.5, -p.size * 0.32 * flip, p.size, p.size * 0.65);
+        } else if (p.kind === 'spark') {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === 'star') {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          const r = p.size;
+          ctx.moveTo(0, -r); ctx.lineTo(r * 0.3, -r * 0.3); ctx.lineTo(r, 0); ctx.lineTo(r * 0.3, r * 0.3);
+          ctx.lineTo(0, r); ctx.lineTo(-r * 0.3, r * 0.3); ctx.lineTo(-r, 0); ctx.lineTo(-r * 0.3, -r * 0.3);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.kind === 'neon') {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 2.4;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(-p.size, 0);
+          ctx.lineTo(p.size, 0);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
+    /**
+     * Merender dan mengunduh Sampul Majalah Fashion beresolusi tinggi (600x850 PNG) (Tahap 6).
+     */
+    function exportMagazineCoverPNG(entryData) {
+      try {
+        const W = 600;
+        const H = 850;
+        const off = document.createElement('canvas');
+        off.width = W;
+        off.height = H;
+        const mCtx = off.getContext('2d');
+
+        const cfg = entryData ? entryData.model : gameState.model;
+        const themeId = entryData ? entryData.stageTheme : gameState.stageTheme;
+        const theme = STAGE_THEMES[themeId] || STAGE_THEMES.batik_wastra;
+        const stars = entryData && entryData.stars
+          ? entryData.stars
+          : (gameState.catwalk.judging.result ? gameState.catwalk.judging.result.stars : (studioRecords.themeStars[themeId] || 5));
+        const score = entryData && entryData.score
+          ? entryData.score
+          : (gameState.catwalk.judging.result ? gameState.catwalk.judging.result.total : null);
+
+        // 1. Latar Panggung Tema Aktif
+        drawCatwalkStage(mCtx, W, H, 1.4, theme, []);
+
+        // Vignette editorial halus agar teks majalah kontras
+        const vig = mCtx.createLinearGradient(0, 0, 0, H);
+        vig.addColorStop(0, 'rgba(10, 8, 16, 0.72)');
+        vig.addColorStop(0.24, 'rgba(10, 8, 16, 0.10)');
+        vig.addColorStop(0.76, 'rgba(10, 8, 16, 0.14)');
+        vig.addColorStop(1, 'rgba(10, 8, 16, 0.84)');
+        mCtx.fillStyle = vig;
+        mCtx.fillRect(0, 0, W, H);
+
+        // 2. Tajuk Besar Majalah di Belakang/Atas Kepala Model
+        mCtx.save();
+        mCtx.textAlign = 'center';
+        const titleGrad = mCtx.createLinearGradient(0, 36, 0, 128);
+        titleGrad.addColorStop(0, '#fff4cf');
+        titleGrad.addColorStop(0.5, '#e8c156');
+        titleGrad.addColorStop(1, '#b88628');
+        mCtx.fillStyle = titleGrad;
+        mCtx.font = '700 44px "Playfair Display", Georgia, serif';
+        mCtx.fillText('MAJALAH MODE', W * 0.5, 82);
+
+        mCtx.fillStyle = '#f8f5ee';
+        mCtx.font = '600 18px Inter, sans-serif';
+        mCtx.fillText('NUSANTARA  \u2022  &  \u2022  DUNIA', W * 0.5, 114);
+
+        mCtx.strokeStyle = 'rgba(232, 193, 86, 0.65)';
+        mCtx.lineWidth = 1.4;
+        mCtx.beginPath();
+        mCtx.moveTo(46, 128);
+        mCtx.lineTo(W - 46, 128);
+        mCtx.stroke();
+        mCtx.restore();
+
+        // 3. Karakter Model 2D Utuh dalam Pose Peragaan Terbaik
+        const coverPose = { ...FINAL_POSES[0], breathY: 0, hairSway: 0.04, skirtSway: 0.05 };
+        drawFashionModel(mCtx, W * 0.5, H * 0.90, 1.88, cfg, coverPose, 0, 0);
+
+        // Kilau partikel dekoratif tipis
+        const decoParticles = [];
+        for (let i = 0; i < 18; i++) decoParticles.push(createStageParticle(themeId, W, H, true));
+        drawStageParticles(mCtx, decoParticles, 1.2);
+
+        // 4. Bingkai Editorial Emas
+        mCtx.save();
+        mCtx.strokeStyle = 'rgba(232, 193, 86, 0.78)';
+        mCtx.lineWidth = 3;
+        mCtx.strokeRect(18, 18, W - 36, H - 36);
+        mCtx.restore();
+
+        // 5. Label Tema & Callout Busana di Sisi Kiri-Kanan
+        const topObj = WARDROBE_ITEMS.tops.find(t => t.id === cfg.top);
+        const botObj = WARDROBE_ITEMS.bottoms.find(b => b.id === cfg.bottom);
+
+        mCtx.save();
+        // Pill Tema Atas Kiri
+        mCtx.beginPath();
+        mCtx.roundRect(34, 146, 250, 34, 17);
+        mCtx.fillStyle = 'rgba(18, 14, 24, 0.82)';
+        mCtx.fill();
+        mCtx.strokeStyle = theme.badgeColor;
+        mCtx.lineWidth = 1.5;
+        mCtx.stroke();
+        mCtx.fillStyle = '#fff5d6';
+        mCtx.font = '700 12px Inter, sans-serif';
+        mCtx.textAlign = 'left';
+        mCtx.fillText('EDISI: ' + theme.shortName.toUpperCase(), 48, 167);
+
+        // Editorial Callout Kiri Bawah
+        mCtx.fillStyle = '#f3d98b';
+        mCtx.font = '700 13px Inter, sans-serif';
+        mCtx.fillText('SOROTAN BUSANA', 36, H - 152);
+        mCtx.fillStyle = '#ffffff';
+        mCtx.font = '600 16px "Playfair Display", Georgia, serif';
+        mCtx.fillText(topObj ? topObj.name : 'Koleksi Studio', 36, H - 128, 250);
+        mCtx.fillStyle = '#d6d0e0';
+        mCtx.font = '400 12px Inter, sans-serif';
+        mCtx.fillText(botObj ? botObj.name : '', 36, H - 108, 250);
+
+        // Barcode dekoratif pojok kiri bawah
+        mCtx.fillStyle = '#ffffff';
+        mCtx.fillRect(36, H - 82, 86, 42);
+        mCtx.fillStyle = '#121016';
+        for (let b = 0; b < 18; b++) {
+          const bw = (b % 3 === 0) ? 3 : 1.5;
+          mCtx.fillRect(42 + b * 4.2, H - 77, bw, 28);
+        }
+
+        // Lencana Bintang & Skor Juri di Kanan Bawah
+        mCtx.beginPath();
+        mCtx.roundRect(W - 216, H - 126, 180, 86, 14);
+        mCtx.fillStyle = 'rgba(18, 14, 24, 0.88)';
+        mCtx.fill();
+        mCtx.strokeStyle = '#e8c156';
+        mCtx.lineWidth = 2;
+        mCtx.stroke();
+
+        mCtx.textAlign = 'center';
+        mCtx.fillStyle = '#d4c9e0';
+        mCtx.font = '600 10px Inter, sans-serif';
+        mCtx.fillText('PILIHAN DEWAN JURI', W - 126, H - 104);
+
+        mCtx.fillStyle = '#f5c542';
+        mCtx.font = '700 22px Inter, sans-serif';
+        mCtx.fillText('\u2605'.repeat(stars) + '\u2606'.repeat(5 - stars), W - 126, H - 76);
+
+        mCtx.fillStyle = '#fff5d6';
+        mCtx.font = '700 13px Inter, sans-serif';
+        mCtx.fillText(score ? `SKOR ${score} / 100` : 'KOLEKSI LOOKBOOK', W - 126, H - 52);
+        mCtx.restore();
+
+        // 6. Unduh PNG & Bunyikan Shutter Kamera
+        audio.playShutter();
+        const link = document.createElement('a');
+        link.download = `Majalah-Mode-${theme.id}-${Date.now()}.png`;
+        link.href = off.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Sampul Majalah Fashion (PNG) berhasil diunduh!');
+      } catch (err) {
+        showToast('Gagal mengekspor gambar PNG.');
+      }
+    }
+
+    // =========================================================================
+    // === LOGIKA GAME ===
+    // =========================================================================
+
+    const gameState = {
+      mode: 'dressing', // 'dressing' | 'catwalk'
+      activeTab: 'model', // 'model' | 'wardrobe' | 'accessory'
+      wardrobeFilter: 'all', // 'all' | 'nusantara' | 'mancanegara' | 'modern'
+      customTarget: 'top', // 'top' | 'bottom'
+      stageTheme: 'batik_wastra',
+      activeChallenge: null,
+      time: 0,
+      lastFrame: 0,
+      blinkTimer: 2.4,
+      blinkProgress: 0,
+      catwalk: {
+        phase: 'walking', // 'walking' | 'posing' | 'drumroll' | 'judged'
+        progress: 0,
+        poseIndex: 0,
+        poseTimer: 0,
+        posesShown: 0,
+        drumrollTimer: 0,
+        flashTimer: 0.4,
+        ambientTimer: 0.15,
+        flashes: [],
+        particles: [],
+        judging: {
+          revealed: false,
+          revealTimer: 0,
+          result: null
+        }
+      },
+      model: {
+        gender: 'female',
+        skinTone: 'warm_ivory',
+        hairStyle: 'long_wavy',
+        hairColor: 'dark_brown',
+        expression: 'friendly',
+        top: 'kebaya_kutubaru',
+        bottom: 'kain_lilit_batik',
+        shoes: 'selop_ukir',
+        accessory: 'sanggul_melati',
+        customTopColor: null,
+        customTopPattern: 'default',
+        customBottomColor: null,
+        customBottomPattern: 'default'
+      }
+    };
+
+    // 3 Pose Akhir Peragaan di Depan Panggung (Pose 2: lengan & pergelangan mengarah keluar dengan anggun)
+    const FINAL_POSES = [
+      {
+        name: 'Percaya Diri (Tangan di Pinggang)',
+        hipShiftX: 7, shoulderTilt: -0.06, headTilt: 0.04,
+        armLA: -0.52, elbowLA: 1.05, armRA: 0.16, elbowRA: -0.10,
+        legLA: -0.05, kneeLA: 0.04, legRA: 0.09, kneeRA: -0.06,
+        footAngleL: -0.06, footAngleR: 0.14, liftL: 0, liftR: 0
+      },
+      {
+        name: 'Anggun (Tangan Terangkat Ke Luar)',
+        hipShiftX: -6, shoulderTilt: 0.05, headTilt: -0.05,
+        armLA: -0.22, elbowLA: 0.14, armRA: 0.78, elbowRA: 0.34,
+        legLA: -0.08, kneeLA: 0.06, legRA: 0.04, kneeRA: -0.02,
+        footAngleL: -0.14, footAngleR: 0.06, liftL: 0, liftR: 0
+      },
+      {
+        name: 'Elegan (Berdiri Tegak Percaya Diri)',
+        hipShiftX: 3, shoulderTilt: -0.02, headTilt: 0.02,
+        armLA: -0.14, elbowLA: 0.08, armRA: 0.14, elbowRA: -0.08,
+        legLA: -0.03, kneeLA: 0.02, legRA: 0.06, kneeRA: -0.03,
+        footAngleL: -0.05, footAngleR: 0.08, liftL: 0, liftR: 0
+      }
+    ];
+
+    const currentPose = {
+      hipShiftX: 6, shoulderTilt: -0.05, headTilt: 0.03, breathY: 0, hairSway: 0, skirtSway: 0,
+      armLA: -0.44, elbowLA: 0.88, armRA: 0.16, elbowRA: -0.10,
+      legLA: -0.04, kneeLA: 0.03, legRA: 0.08, kneeRA: -0.05,
+      footAngleL: -0.05, footAngleR: 0.12, liftL: 0, liftR: 0
+    };
+
+    const canvas = document.getElementById('studioCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasContainer = document.getElementById('canvasContainer');
+    let canvasW = 640, canvasH = 480;
+
+    function resizeCanvas() {
+      const rect = canvasContainer.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = Math.max(280, Math.floor(rect.width));
+      canvasH = Math.max(320, Math.floor(rect.height));
+      canvas.width = Math.floor(canvasW * dpr);
+      canvas.height = Math.floor(canvasH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawnCameraFlash() {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const fx = canvasW * 0.5 + side * (canvasW * (0.24 + Math.random() * 0.22));
+      const fy = canvasH * (0.38 + Math.random() * 0.34);
+      gameState.catwalk.flashes.push({ x: fx, y: fy, radius: 55 + Math.random() * 45, life: 0.26, maxLife: 0.26 });
+      audio.playShutter();
+    }
+
+    /**
+     * Sistem Penilaian Cerdas (Skor 1-100 & 1-5 Bintang)
+     * Menilai Kesesuaian Tema / Fusion Kreatif, Kelengkapan Setelan, dan Sentuhan Kustom.
+     */
+    function evaluateOutfit() {
+      const m = gameState.model;
+      const themeId = gameState.stageTheme;
+      const target = THEME_TARGET_MAP[themeId] || THEME_TARGET_MAP.batik_wastra;
+      const top = WARDROBE_ITEMS.tops.find(t => t.id === m.top) || WARDROBE_ITEMS.tops[0];
+      const bot = WARDROBE_ITEMS.bottoms.find(b => b.id === m.bottom) || WARDROBE_ITEMS.bottoms[0];
+      const shoe = WARDROBE_ITEMS.shoes.find(s => s.id === m.shoes) || WARDROBE_ITEMS.shoes[0];
+      const acc = WARDROBE_ITEMS.accessories.find(a => a.id === m.accessory) || WARDROBE_ITEMS.accessories[0];
+
+      const matchesKeyword = (item) => {
+        if (!item || item.id === 'none') return false;
+        const hay = `${item.id} ${item.name} ${item.tag || ''}`.toLowerCase();
+        return target.keywords.some(k => hay.includes(k));
+      };
+
+      // 1. Kesesuaian Tema (maks 45 poin) + Deteksi Gaya Fusion Kreatif
+      let themePts = 14;
+      if (top.category === target.category) themePts += 9;
+      if (bot.category === target.category) themePts += 8;
+      if (shoe.category === target.category) themePts += 5;
+      if (matchesKeyword(top)) themePts += 5;
+      if (matchesKeyword(bot)) themePts += 4;
+      if (matchesKeyword(acc)) themePts += 4;
+
+      const isFusion = top.category !== bot.category && m.accessory !== 'none';
+      if (isFusion) {
+        themePts = Math.max(themePts + 7, 36);
+      }
+      themePts = Math.min(45, themePts);
+
+      // 2. Kelengkapan Setelan (maks 35 poin)
+      let completePts = 22; // Atasan, bawahan, sepatu terpasang
+      if (m.accessory && m.accessory !== 'none') completePts += 13;
+
+      // 3. Sentuhan Kustom (maks 20 poin)
+      let customPts = 4;
+      if (m.customTopColor) customPts += 5;
+      if (m.customBottomColor) customPts += 4;
+      if (m.customTopPattern && m.customTopPattern !== 'default') customPts += 4;
+      if (m.customBottomPattern && m.customBottomPattern !== 'default') customPts += 3;
+      customPts = Math.min(20, customPts);
+
+      // Bonus jika memenuhi kriteria tantangan aktif
+      let challengeBonus = false;
+      if (gameState.activeChallenge && gameState.activeChallenge.themeId === themeId) {
+        if (gameState.activeChallenge.checkBonus(m, top, bot)) {
+          challengeBonus = true;
+          themePts = Math.min(45, themePts + 6);
+        }
+      }
+
+      const total = Math.max(30, Math.min(100, Math.round(themePts + completePts + customPts)));
+      const stars = total >= 88 ? 5 : total >= 74 ? 4 : total >= 58 ? 3 : total >= 42 ? 2 : 1;
+
+      // Hitung nilai individual 3 juri (1-10)
+      const clamp10 = (v) => Math.max(4, Math.min(10, Math.round(v)));
+      const j1 = clamp10(4 + (themePts / 45) * 6);
+      const j2 = clamp10(4 + ((completePts + customPts) / 55) * 6);
+      const j3 = clamp10(4 + (total / 100) * 6 + (isFusion ? 1 : 0));
+
+      // Balon komentar dinamis berbahasa Indonesia
+      const c1 = top.category === 'nusantara' || bot.category === 'nusantara'
+        ? 'Pesona wastra memukau!'
+        : themePts >= 36 ? 'Sangat serasi dengan tema!' : 'Paduan berani & segar!';
+      const c2 = customPts >= 12
+        ? 'Kustom kainnya keren!'
+        : m.accessory !== 'none' ? 'Aksesorisnya pas banget!' : 'Tambahkan aksesoris ya!';
+      const c3 = isFusion
+        ? 'Gaya Fusion Kreatif!'
+        : stars >= 4 ? 'Layak panggung dunia!' : 'Siluetnya sudah manis!';
+
+      // Simpan rekor bintang tertinggi untuk tema aktif
+      const prevBest = studioRecords.themeStars[themeId] || 0;
+      if (stars > prevBest) studioRecords.themeStars[themeId] = stars;
+
+      // Evaluasi penyelesaian Tantangan Desainer Acak
+      let challengeWon = false;
+      if (gameState.activeChallenge && stars >= 4) {
+        challengeWon = true;
+        studioRecords.challengesCompleted += 1;
+        gameState.activeChallenge = null;
+        document.getElementById('challengeCard').classList.add('hidden');
+      }
+      persistRecords();
+
+      return {
+        total,
+        stars,
+        themePts,
+        completePts,
+        customPts,
+        isFusion,
+        challengeWon,
+        challengeBonus,
+        judgeScores: [j1, j2, j3],
+        judgeComments: [c1, c2, c3]
+      };
+    }
+
+    function startJudgingSequence() {
+      const cw = gameState.catwalk;
+      if (cw.phase === 'drumroll' || cw.phase === 'judged') return;
+      cw.phase = 'drumroll';
+      cw.progress = 1;
+      cw.drumrollTimer = 1.25;
+      audio.stopRunwayMusic();
+      audio.playDrumroll(1.15);
+      document.getElementById('catwalkStatusText').textContent = 'Drumroll... Juri Sedang Memberi Nilai!';
+    }
+
+    function revealJudgeScores() {
+      const cw = gameState.catwalk;
+      cw.phase = 'judged';
+      const res = evaluateOutfit();
+      cw.judging = { revealed: true, revealTimer: 0, result: res };
+
+      audio.playFanfare(res.stars >= 4);
+      audio.playApplause();
+      spawnCameraFlash();
+      setTimeout(spawnCameraFlash, 240);
+
+      // Update Kartu Ringkasan Skor
+      document.getElementById('scoreTotalVal').textContent = String(res.total);
+      document.getElementById('scoreStarsDisplay').innerHTML = '&#9733;'.repeat(res.stars) + '<span class="text-stone-600">' + '&#9733;'.repeat(5 - res.stars) + '</span>';
+
+      const badges = [];
+      if (res.isFusion) badges.push('<span class="px-2 py-0.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/50 text-[10px] font-semibold text-fuchsia-200">&#10024; Gaya Fusion Kreatif!</span>');
+      if (res.challengeWon) badges.push('<span class="px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/60 text-[10px] font-bold text-amber-200">&#127942; Tantangan Berhasil!</span>');
+      document.getElementById('scoreBadgesRow').innerHTML = badges.join('');
+
+      document.getElementById('scoreBreakdown').innerHTML = `
+        <div class="flex justify-between"><span>Kesesuaian Tema</span><span class="font-semibold text-studio-goldLight">${res.themePts}/45</span></div>
+        <div class="flex justify-between"><span>Kelengkapan Setelan</span><span class="font-semibold text-studio-goldLight">${res.completePts}/35</span></div>
+        <div class="flex justify-between"><span>Sentuhan Kustom</span><span class="font-semibold text-studio-goldLight">${res.customPts}/20</span></div>
+      `;
+      document.getElementById('scoreSummaryCard').classList.remove('hidden');
+      document.getElementById('catwalkStatusText').textContent = `Hasil Juri: ${res.total}/100 (${res.stars} Bintang)!`;
+      renderControlUI();
+    }
+
+    function activateRandomChallenge() {
+      audio.playClick(840);
+      const ch = STYLE_CHALLENGES[Math.floor(Math.random() * STYLE_CHALLENGES.length)];
+      gameState.activeChallenge = ch;
+      gameState.stageTheme = ch.themeId;
+      document.getElementById('challengeTitle').textContent = 'Tantangan: ' + ch.title;
+      document.getElementById('challengeDesc').textContent = ch.desc;
+      document.getElementById('challengeCard').classList.remove('hidden');
+      renderControlUI();
+    }
+
+    function enterCatwalkMode() {
+      audio.playClick(820);
+      gameState.mode = 'catwalk';
+      gameState.catwalk.phase = 'walking';
+      gameState.catwalk.progress = 0;
+      gameState.catwalk.poseIndex = 0;
+      gameState.catwalk.poseTimer = 0;
+      gameState.catwalk.posesShown = 0;
+      gameState.catwalk.flashes = [];
+      gameState.catwalk.particles = [];
+      gameState.catwalk.judging = { revealed: false, revealTimer: 0, result: null };
+      audio.startRunwayMusic();
+      triggerStageEffectBurst(22);
+
+      document.getElementById('scoreSummaryCard').classList.add('hidden');
+      document.getElementById('editorPanel').classList.add('hidden');
+      document.getElementById('themeSelectorBar').classList.add('hidden');
+      document.getElementById('actionBarDressing').classList.add('hidden');
+      document.getElementById('actionBarCatwalk').classList.remove('hidden');
+      document.getElementById('catwalkHud').classList.remove('hidden');
+      document.getElementById('modeBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Mode Panggung Catwalk';
+      document.getElementById('catwalkStatusText').textContent = 'Model Memasuki Runway...';
+      setTimeout(resizeCanvas, 20);
+    }
+
+    function exitCatwalkMode() {
+      audio.playClick(580);
+      gameState.mode = 'dressing';
+      audio.stopRunwayMusic();
+
+      document.getElementById('scoreSummaryCard').classList.add('hidden');
+      document.getElementById('editorPanel').classList.remove('hidden');
+      document.getElementById('themeSelectorBar').classList.remove('hidden');
+      document.getElementById('actionBarDressing').classList.remove('hidden');
+      document.getElementById('actionBarCatwalk').classList.add('hidden');
+      document.getElementById('catwalkHud').classList.add('hidden');
+      document.getElementById('modeBadge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Mode Ruang Ganti';
+      renderControlUI();
+      setTimeout(resizeCanvas, 20);
+    }
+
+    function setManualPose(idx) {
+      audio.playClick(760);
+      gameState.catwalk.phase = 'posing';
+      gameState.catwalk.progress = 1;
+      gameState.catwalk.poseIndex = idx;
+      gameState.catwalk.poseTimer = 0;
+      spawnCameraFlash();
+      document.getElementById('catwalkStatusText').textContent = 'Pose: ' + FINAL_POSES[idx].name;
+    }
+
+    function switchTab(tab) {
+      gameState.activeTab = tab;
+      ['Model', 'Wardrobe', 'Accessory'].forEach(key => {
+        const k = key.toLowerCase();
+        const active = tab === k;
+        document.getElementById('tabContent' + key).classList.toggle('hidden', !active);
+        document.getElementById('tabBtn' + key).className = active
+          ? 'py-2.5 px-2 rounded-xl text-xs font-semibold transition cursor-pointer bg-studio-card text-studio-goldLight border border-studio-gold/40 shadow'
+          : 'py-2.5 px-2 rounded-xl text-xs font-semibold transition cursor-pointer text-stone-400 hover:text-stone-200 border border-transparent';
+      });
+    }
+
+    function renderControlUI() {
+      // Tema Panggung & Rekor Bintang + Trofi Tantangan + Badge Lookbook
+      document.getElementById('challengeCountText').textContent = String(studioRecords.challengesCompleted);
+      document.getElementById('lookbookCountBadge').textContent = String(lookbookEntries.length);
+      const themeEl = document.getElementById('themeButtonsContainer');
+      themeEl.innerHTML = '';
+      const activeThemeObj = STAGE_THEMES[gameState.stageTheme] || STAGE_THEMES.batik_wastra;
+      document.getElementById('activeThemeLabel').textContent = activeThemeObj.name;
+      Object.values(STAGE_THEMES).forEach(th => {
+        const active = gameState.stageTheme === th.id;
+        const bestStars = studioRecords.themeStars[th.id] || 0;
+        const starBadge = bestStars > 0 ? `<span class="text-[10px] text-amber-400 font-bold ml-0.5">&#9733;${bestStars}</span>` : '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition shrink-0 cursor-pointer ${
+          active ? 'bg-studio-card border-studio-gold text-studio-goldLight shadow' : 'bg-studio-bg/60 border-studio-border text-stone-300 hover:border-stone-500'
+        }`;
+        btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${th.badgeColor}"></span><span>${th.shortName}</span>${starBadge}`;
+        btn.addEventListener('click', () => { audio.playClick(740); gameState.stageTheme = th.id; renderControlUI(); });
+        themeEl.appendChild(btn);
+      });
+
+      // Gender
+      const genderEl = document.getElementById('genderContainer');
+      genderEl.innerHTML = '';
+      MODEL_PRESETS.genders.forEach(g => {
+        const active = gameState.model.gender === g.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `py-2.5 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+          active ? 'bg-studio-card border-studio-gold text-studio-goldLight shadow' : 'bg-studio-bg/50 border-studio-border text-stone-300 hover:border-stone-500'
+        }`;
+        btn.innerHTML = `<span>${g.icon}</span><span>${g.name}</span>`;
+        btn.addEventListener('click', () => {
+          audio.playClick(700);
+          gameState.model.gender = g.id;
+          if (g.id === 'male' && ['long_straight', 'long_wavy', 'classic_bun'].includes(gameState.model.hairStyle)) {
+            gameState.model.hairStyle = 'side_part';
+          }
+          renderControlUI();
+        });
+        genderEl.appendChild(btn);
+      });
+
+      // Warna Kulit
+      const skinEl = document.getElementById('skinToneContainer');
+      skinEl.innerHTML = '';
+      MODEL_PRESETS.skinTones.forEach(s => {
+        const active = gameState.model.skinTone === s.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = s.name;
+        btn.className = `w-full aspect-square rounded-full border-2 transition cursor-pointer ${
+          active ? 'border-studio-gold scale-110 shadow-lg' : 'border-white/20 hover:scale-105'
+        }`;
+        btn.style.backgroundColor = s.base;
+        btn.addEventListener('click', () => { audio.playClick(720); gameState.model.skinTone = s.id; renderControlUI(); });
+        skinEl.appendChild(btn);
+      });
+
+      // Gaya Rambut
+      const hsEl = document.getElementById('hairStyleContainer');
+      hsEl.innerHTML = '';
+      MODEL_PRESETS.hairStyles.forEach(h => {
+        const active = gameState.model.hairStyle === h.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `py-2 px-2.5 rounded-xl text-xs font-medium border transition cursor-pointer truncate ${
+          active ? 'bg-studio-card border-studio-gold text-studio-goldLight' : 'bg-studio-bg/50 border-studio-border text-stone-300 hover:border-stone-500'
+        }`;
+        btn.textContent = h.name;
+        btn.addEventListener('click', () => { audio.playClick(740); gameState.model.hairStyle = h.id; renderControlUI(); });
+        hsEl.appendChild(btn);
+      });
+
+      // Warna Rambut
+      const hcEl = document.getElementById('hairColorContainer');
+      hcEl.innerHTML = '';
+      MODEL_PRESETS.hairColors.forEach(c => {
+        const active = gameState.model.hairColor === c.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = c.name;
+        btn.className = `w-full aspect-square rounded-full border-2 transition cursor-pointer ${
+          active ? 'border-studio-gold scale-110 shadow-lg' : 'border-white/20 hover:scale-105'
+        }`;
+        btn.style.backgroundColor = c.base;
+        btn.addEventListener('click', () => { audio.playClick(760); gameState.model.hairColor = c.id; renderControlUI(); });
+        hcEl.appendChild(btn);
+      });
+
+      // Ekspresi Wajah
+      const expEl = document.getElementById('expressionContainer');
+      expEl.innerHTML = '';
+      MODEL_PRESETS.expressions.forEach(e => {
+        const active = gameState.model.expression === e.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `py-2 px-2 rounded-xl text-[11px] font-medium border transition cursor-pointer ${
+          active ? 'bg-studio-card border-studio-gold text-studio-goldLight' : 'bg-studio-bg/50 border-studio-border text-stone-300 hover:border-stone-500'
+        }`;
+        btn.textContent = e.name;
+        btn.addEventListener('click', () => { audio.playClick(780); gameState.model.expression = e.id; renderControlUI(); });
+        expEl.appendChild(btn);
+      });
+
+      // Filter Kategori Busana
+      const filterEl = document.getElementById('wardrobeFilterContainer');
+      filterEl.innerHTML = '';
+      [
+        { id: 'all', name: 'Semua' },
+        { id: 'nusantara', name: 'Nusantara' },
+        { id: 'mancanegara', name: 'Dunia' },
+        { id: 'modern', name: 'Modern' }
+      ].forEach(f => {
+        const active = gameState.wardrobeFilter === f.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold transition cursor-pointer truncate ${
+          active ? 'bg-studio-gold text-studio-bg shadow' : 'bg-transparent text-stone-400 hover:text-stone-200'
+        }`;
+        btn.textContent = f.name;
+        btn.addEventListener('click', () => { audio.playClick(730); gameState.wardrobeFilter = f.id; renderControlUI(); });
+        filterEl.appendChild(btn);
+      });
+
+      // Studio Warna & Motif Kain Custom
+      const isTargetTop = gameState.customTarget === 'top';
+      document.getElementById('btnCustomTop').className = isTargetTop
+        ? 'px-2.5 py-1 rounded-md text-[10px] font-semibold transition cursor-pointer bg-studio-gold text-studio-bg'
+        : 'px-2.5 py-1 rounded-md text-[10px] font-semibold transition cursor-pointer text-stone-400 hover:text-stone-200';
+      document.getElementById('btnCustomBottom').className = !isTargetTop
+        ? 'px-2.5 py-1 rounded-md text-[10px] font-semibold transition cursor-pointer bg-studio-gold text-studio-bg'
+        : 'px-2.5 py-1 rounded-md text-[10px] font-semibold transition cursor-pointer text-stone-400 hover:text-stone-200';
+
+      const activeCustomCol = isTargetTop ? gameState.model.customTopColor : gameState.model.customBottomColor;
+      const activeCustomPat = isTargetTop ? gameState.model.customTopPattern : gameState.model.customBottomPattern;
+
+      const colorEl = document.getElementById('customColorContainer');
+      colorEl.innerHTML = '';
+      CUSTOM_FABRIC_COLORS.forEach(c => {
+        const active = activeCustomCol === c.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = c.name;
+        btn.className = `w-full aspect-square rounded-full border-2 transition cursor-pointer ${
+          active ? 'border-studio-gold scale-110 shadow-lg' : 'border-white/20 hover:scale-105'
+        }`;
+        btn.style.backgroundColor = c.base;
+        btn.addEventListener('click', () => {
+          audio.playClick(750);
+          if (isTargetTop) gameState.model.customTopColor = c.id;
+          else gameState.model.customBottomColor = c.id;
+          renderControlUI();
+        });
+        colorEl.appendChild(btn);
+      });
+
+      const patternEl = document.getElementById('customPatternContainer');
+      patternEl.innerHTML = '';
+      CUSTOM_FABRIC_PATTERNS.forEach(p => {
+        const active = activeCustomPat === p.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `py-1.5 px-1.5 rounded-lg text-[10px] font-medium border transition cursor-pointer truncate ${
+          active ? 'bg-studio-card border-studio-gold text-studio-goldLight shadow' : 'bg-studio-panel/60 border-studio-border text-stone-300 hover:border-stone-500'
+        }`;
+        btn.textContent = p.name;
+        btn.addEventListener('click', () => {
+          audio.playClick(770);
+          if (isTargetTop) gameState.model.customTopPattern = p.id;
+          else gameState.model.customBottomPattern = p.id;
+          renderControlUI();
+        });
+        patternEl.appendChild(btn);
+      });
+
+      const matchesFilter = (item) => gameState.wardrobeFilter === 'all' || item.category === gameState.wardrobeFilter;
+
+      // Daftar Atasan
+      const topsEl = document.getElementById('topsContainer');
+      topsEl.innerHTML = '';
+      WARDROBE_ITEMS.tops.filter(matchesFilter).forEach(t => {
+        const active = gameState.model.top === t.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2.5 rounded-xl text-left border transition cursor-pointer ${
+          active ? 'bg-studio-card border-studio-gold text-studio-goldLight shadow' : 'bg-studio-bg/50 border-studio-border text-stone-300 hover:border-stone-500'
+        }`;
+        btn.innerHTML = `<div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background:${t.color}"></span><span class="text-xs font-semibold truncate">${t.name}</span></div><div class="text-[10px] text-stone-400 mt-1 truncate">${t.tag || ''}</div>`;
+        btn.addEventListener('click', () => { audio.playClick(690); gameState.model.top = t.id; renderControlUI(); });
+        topsEl.appendChild(btn);
+      });
+
+      // Daftar Bawahan
+      const botsEl = document.getElementById('bottomsContainer');
+      botsEl.innerHTML = '';
+      WARDROBE_ITEMS.bottoms.filter(matchesFilter).forEach(b => {
+        const active = gameState.model.bottom === b.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2.5 rounded-xl text-left border transition cursor-pointer ${
+          active ? 'bg-studio-card border-studio-gold text-studio-goldLight shadow' : 'bg-studio-bg/50 border-studio-border text-stone-300 hover:border-stone-500'
+        }`;
+        btn.innerHTML = `<div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background:${b.sarungColor || b.color}"></span><span class="text-xs font-semibold truncate">${b.name}</span></div><div class="text-[10px] text-stone-400 mt-1 truncate">${b.tag || ''}</div>`;
+        btn.addEventListener('click', () => { audio.playClick(690); gameState.model.bottom = b.id; renderControlUI(); });
+        botsEl.appendChild(btn);
+      });
+
+      // Daftar Sepatu
+      const shoesEl = document.getElementById('shoesContainer');
+      shoesEl.innerHTML = '';
+      WARDROBE_ITEMS.shoes.filter(matchesFilter).forEach(sh => {
+        const active = gameState.model.shoes === sh.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `py-2 px-2 rounded-xl text-[11px] font-medium border transition cursor-pointer truncate ${
+          active ? 'bg-studio-card border-studio-gold text-studio-goldLight' : 'bg-studio-bg/50 border-studio-border text-stone-300 hover:border-stone-500'
+        }`;
+        btn.textContent = sh.name;
+        btn.addEventListener('click', () => { audio.playClick(670); gameState.model.shoes = sh.id; renderControlUI(); });
+        shoesEl.appendChild(btn);
+      });
+
+      // Daftar Aksesoris
+      const accEl = document.getElementById('accessoriesContainer');
+      accEl.innerHTML = '';
+      WARDROBE_ITEMS.accessories.forEach(ac => {
+        const active = gameState.model.accessory === ac.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2.5 rounded-xl text-left border transition cursor-pointer flex items-center gap-2.5 ${
+          active ? 'bg-studio-card border-studio-gold text-studio-goldLight shadow' : 'bg-studio-bg/50 border-studio-border text-stone-300 hover:border-stone-500'
+        }`;
+        btn.innerHTML = `<span class="w-4 h-4 rounded-full shrink-0 border border-white/30" style="background:${ac.color}"></span><div class="min-w-0"><div class="text-xs font-semibold truncate">${ac.name}</div><div class="text-[10px] text-stone-400 truncate">${ac.desc}</div></div>`;
+        btn.addEventListener('click', () => { audio.playClick(750); gameState.model.accessory = ac.id; renderControlUI(); });
+        accEl.appendChild(btn);
+      });
+    }
+
+    function saveCurrentToLookbook() {
+      audio.playClick(820);
+      const theme = STAGE_THEMES[gameState.stageTheme] || STAGE_THEMES.batik_wastra;
+      const topObj = WARDROBE_ITEMS.tops.find(t => t.id === gameState.model.top);
+      const judgeRes = gameState.mode === 'catwalk' && gameState.catwalk.judging.result ? gameState.catwalk.judging.result : null;
+      const entry = {
+        id: 'lb_' + Date.now(),
+        title: (topObj ? topObj.name : 'Desain Studio'),
+        stageTheme: gameState.stageTheme,
+        themeShort: theme.shortName,
+        themeColor: theme.badgeColor,
+        stars: judgeRes ? judgeRes.stars : (studioRecords.themeStars[gameState.stageTheme] || 0),
+        score: judgeRes ? judgeRes.total : null,
+        savedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        model: JSON.parse(JSON.stringify(gameState.model))
+      };
+      lookbookEntries.unshift(entry);
+      if (lookbookEntries.length > MAX_LOOKBOOK_ITEMS) {
+        lookbookEntries = lookbookEntries.slice(0, MAX_LOOKBOOK_ITEMS);
+      }
+      persistLookbook();
+      renderControlUI();
+      showToast(`Desain disimpan ke Galeri Lookbook (${lookbookEntries.length}/${MAX_LOOKBOOK_ITEMS})!`);
+    }
+
+    function applyLookbookEntry(entryId) {
+      const found = lookbookEntries.find(e => e.id === entryId);
+      if (!found) return;
+      audio.playClick(780);
+      gameState.model = JSON.parse(JSON.stringify(found.model));
+      gameState.stageTheme = found.stageTheme || 'batik_wastra';
+      closeLookbookModal();
+      if (gameState.mode === 'catwalk') exitCatwalkMode();
+      else renderControlUI();
+      showToast(`Desain "${found.title}" berhasil dimuat!`);
+    }
+
+    function deleteLookbookEntry(entryId) {
+      audio.playClick(540);
+      lookbookEntries = lookbookEntries.filter(e => e.id !== entryId);
+      persistLookbook();
+      renderControlUI();
+      renderLookbookModal();
+    }
+
+    function renderLookbookModal() {
+      const grid = document.getElementById('lookbookGrid');
+      grid.innerHTML = '';
+      if (!lookbookEntries.length) {
+        grid.innerHTML = `
+          <div class="col-span-full py-10 text-center space-y-2">
+            <div class="text-3xl">&#128087;</div>
+            <div class="text-sm font-semibold text-stone-200">Galeri Lookbook Masih Kosong</div>
+            <p class="text-xs text-stone-400">Klik tombol <span class="text-studio-goldLight">Simpan ke Lookbook</span> di Ruang Ganti atau setelah penilaian Catwalk untuk menyimpan hingga 8 desain favoritmu.</p>
+          </div>
+        `;
+        return;
+      }
+
+      lookbookEntries.forEach(entry => {
+        const topObj = WARDROBE_ITEMS.tops.find(t => t.id === entry.model.top);
+        const botObj = WARDROBE_ITEMS.bottoms.find(b => b.id === entry.model.bottom);
+        const starStr = entry.stars > 0 ? '&#9733;'.repeat(entry.stars) : 'Belum Dinilai';
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-studio-bg/80 border border-studio-border p-3 flex flex-col justify-between gap-2.5';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${entry.themeColor || '#d4af37'}"></span>
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-stone-400 truncate">${entry.themeShort || 'Studio'}</span>
+                <span class="text-[10px] text-stone-500">&bull; ${entry.savedAt || ''}</span>
+              </div>
+              <div class="text-sm font-semibold text-studio-goldLight truncate mt-0.5">${entry.title}</div>
+              <div class="text-[11px] text-stone-400 truncate">${botObj ? botObj.name : ''} &bull; ${entry.model.gender === 'female' ? 'Wanita' : 'Pria'}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-bold text-amber-400">${starStr}</div>
+              ${entry.score ? `<div class="text-[10px] text-stone-400">${entry.score}/100</div>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 pt-1 border-t border-white/10">
+            <button data-act="load" class="flex-1 py-1.5 px-2 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-gold/40 text-[11px] font-semibold text-studio-goldLight transition cursor-pointer">Pakai Desain</button>
+            <button data-act="print" class="py-1.5 px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-[11px] font-semibold text-amber-200 transition cursor-pointer" title="Cetak Sampul Majalah PNG">&#128248; PNG</button>
+            <button data-act="del" class="py-1.5 px-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/40 text-[11px] font-semibold text-rose-300 transition cursor-pointer" title="Hapus Desain">Hapus</button>
+          </div>
+        `;
+        card.querySelector('[data-act="load"]').addEventListener('click', () => applyLookbookEntry(entry.id));
+        card.querySelector('[data-act="print"]').addEventListener('click', () => exportMagazineCoverPNG(entry));
+        card.querySelector('[data-act="del"]').addEventListener('click', () => deleteLookbookEntry(entry.id));
+        grid.appendChild(card);
+      });
+    }
+
+    function openLookbookModal() {
+      audio.playClick(720);
+      renderLookbookModal();
+      document.getElementById('lookbookModal').classList.remove('hidden');
+    }
+
+    function closeLookbookModal() {
+      audio.playClick(580);
+      document.getElementById('lookbookModal').classList.add('hidden');
+    }
+
+    function update(dt) {
+      gameState.time += dt;
+      const t = gameState.time;
+
+      // Animasi berkedip alami
+      gameState.blinkTimer -= dt;
+      if (gameState.blinkTimer <= 0) {
+        gameState.blinkProgress = Math.min(1, gameState.blinkProgress + dt * 11);
+        if (gameState.blinkProgress >= 1) {
+          gameState.blinkTimer = 2.4 + Math.random() * 2.8;
+        }
+      } else if (gameState.blinkProgress > 0) {
+        gameState.blinkProgress = Math.max(0, gameState.blinkProgress - dt * 11);
+      }
+
+      // Update kilatan kamera
+      gameState.catwalk.flashes.forEach(f => { f.life -= dt; });
+      gameState.catwalk.flashes = gameState.catwalk.flashes.filter(f => f.life > 0);
+
+      // Update partikel efek spesial panggung
+      if (gameState.mode === 'catwalk') {
+        const cwP = gameState.catwalk;
+        cwP.ambientTimer -= dt;
+        if (cwP.ambientTimer <= 0 && cwP.particles.length < 75) {
+          cwP.particles.push(createStageParticle(gameState.stageTheme, canvasW, canvasH, false));
+          cwP.ambientTimer = 0.14;
+        }
+        cwP.particles.forEach(p => {
+          p.life -= dt;
+          p.x += (p.vx || 0) * dt + (p.kind === 'petal' ? Math.sin(t * 2.5 + p.rot) * 18 * dt : 0);
+          p.y += (p.vy || 0) * dt;
+          if (p.gravity) p.vy += p.gravity * dt;
+          p.rot = (p.rot || 0) + (p.vRot || 0) * dt;
+        });
+        cwP.particles = cwP.particles.filter(p => p.life > 0 && p.y < canvasH + 30);
+      }
+
+      const blend = Math.min(1, dt * 8);
+
+      if (gameState.mode === 'dressing') {
+        // Pose Contrapposto alami + animasi bernapas halus di Ruang Ganti
+        const breath = Math.sin(t * 2.2) * 1.8;
+        const target = {
+          hipShiftX: 5.5,
+          shoulderTilt: -0.045,
+          headTilt: Math.sin(t * 0.9) * 0.025 + 0.02,
+          breathY: breath,
+          hairSway: Math.sin(t * 1.4) * 0.06,
+          skirtSway: Math.sin(t * 1.1) * 0.04,
+          armLA: -0.44, elbowLA: 0.86,
+          armRA: 0.15, elbowRA: -0.09,
+          legLA: -0.035, kneeLA: 0.03,
+          legRA: 0.075, kneeRA: -0.045,
+          footAngleL: -0.05, footAngleR: 0.12,
+          liftL: 0, liftR: 0
+        };
+        Object.keys(target).forEach(k => { currentPose[k] = lerp(currentPose[k], target[k], blend); });
+      } else {
+        const cw = gameState.catwalk;
+        if (cw.phase === 'walking') {
+          cw.progress = Math.min(1, cw.progress + dt * 0.24);
+          const walkCycle = t * 5.6;
+          const sWalk = Math.sin(walkCycle);
+          const cWalk = Math.cos(walkCycle);
+
+          // Jalan catwalk lurus ke depan di garis tengah karpet merah (ayunan pinggul ±4px)
+          const walkTarget = {
+            hipShiftX: sWalk * 4.2,
+            shoulderTilt: -sWalk * 0.045,
+            headTilt: sWalk * 0.02,
+            breathY: Math.abs(cWalk) * 3.2,
+            hairSway: -sWalk * 0.28,
+            skirtSway: sWalk * 0.30,
+            armLA: -0.14 - sWalk * 0.07,
+            elbowLA: 0.10 + Math.max(0, -sWalk) * 0.10,
+            armRA: 0.14 - sWalk * 0.07,
+            elbowRA: -0.10 - Math.max(0, sWalk) * 0.10,
+            legLA: -0.02 + sWalk * 0.035,
+            kneeLA: Math.max(0, sWalk) * 0.05,
+            legRA: 0.02 - sWalk * 0.035,
+            kneeRA: -Math.max(0, -sWalk) * 0.05,
+            footAngleL: -0.03,
+            footAngleR: 0.03,
+            liftL: Math.max(0, sWalk) * 14,
+            liftR: Math.max(0, -sWalk) * 14
+          };
+          Object.keys(walkTarget).forEach(k => { currentPose[k] = lerp(currentPose[k], walkTarget[k], Math.min(1, dt * 12)); });
+
+          cw.flashTimer -= dt;
+          if (cw.flashTimer <= 0) {
+            spawnCameraFlash();
+            cw.flashTimer = 0.65 + Math.random() * 0.85;
+          }
+
+          if (cw.progress >= 1) {
+            cw.phase = 'posing';
+            cw.poseIndex = 0;
+            cw.poseTimer = 0;
+            cw.posesShown = 1;
+            spawnCameraFlash();
+            document.getElementById('catwalkStatusText').textContent = 'Pose 1: ' + FINAL_POSES[0].name;
+          }
+        } else if (cw.phase === 'posing') {
+          const pDef = FINAL_POSES[cw.poseIndex] || FINAL_POSES[0];
+          const target = {
+            ...pDef,
+            breathY: Math.sin(t * 2.4) * 1.5,
+            hairSway: Math.sin(t * 1.8) * 0.10,
+            skirtSway: Math.sin(t * 1.5) * 0.08
+          };
+          Object.keys(target).forEach(k => {
+            if (typeof target[k] === 'number') currentPose[k] = lerp(currentPose[k], target[k], blend);
+          });
+
+          cw.poseTimer += dt;
+          cw.flashTimer -= dt;
+          if (cw.flashTimer <= 0) {
+            spawnCameraFlash();
+            cw.flashTimer = 0.9 + Math.random() * 0.9;
+          }
+
+          if (cw.poseTimer >= 2.2) {
+            cw.poseTimer = 0;
+            if (cw.posesShown >= 3) {
+              startJudgingSequence();
+            } else {
+              cw.poseIndex = (cw.poseIndex + 1) % FINAL_POSES.length;
+              cw.posesShown += 1;
+              spawnCameraFlash();
+              document.getElementById('catwalkStatusText').textContent = `Pose ${cw.poseIndex + 1}: ${FINAL_POSES[cw.poseIndex].name}`;
+            }
+          }
+        } else if (cw.phase === 'drumroll') {
+          const pDef = FINAL_POSES[2];
+          Object.keys(pDef).forEach(k => {
+            if (typeof pDef[k] === 'number') currentPose[k] = lerp(currentPose[k], pDef[k], blend);
+          });
+          currentPose.breathY = Math.sin(t * 3.2) * 1.6;
+          cw.drumrollTimer -= dt;
+          if (cw.drumrollTimer <= 0) {
+            revealJudgeScores();
+          }
+        } else if (cw.phase === 'judged') {
+          cw.judging.revealTimer += dt;
+          const pDef = FINAL_POSES[0];
+          Object.keys(pDef).forEach(k => {
+            if (typeof pDef[k] === 'number') currentPose[k] = lerp(currentPose[k], pDef[k], blend);
+          });
+          currentPose.breathY = Math.sin(t * 2.2) * 1.5;
+          currentPose.hairSway = Math.sin(t * 1.6) * 0.08;
+        }
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvasW, canvasH);
+      const theme = STAGE_THEMES[gameState.stageTheme] || STAGE_THEMES.batik_wastra;
+
+      if (gameState.mode === 'dressing') {
+        drawDressingRoom(ctx, canvasW, canvasH, gameState.time, theme);
+        const fitScale = Math.min(canvasH / 410, canvasW / 320) * 0.92;
+        drawFashionModel(ctx, canvasW * 0.5, canvasH * 0.875, fitScale, gameState.model, currentPose, gameState.blinkProgress, gameState.time);
+      } else {
+        drawCatwalkStage(ctx, canvasW, canvasH, gameState.time, theme, gameState.catwalk.flashes);
+        const p = gameState.catwalk.progress;
+        const easeP = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const minScale = Math.min(canvasH / 420, canvasW / 340) * 0.34;
+        const maxScale = Math.min(canvasH / 410, canvasW / 320) * 0.86;
+        const modelScale = lerp(minScale, maxScale, easeP);
+        const modelFootY = lerp(canvasH * 0.42, canvasH * 0.81, easeP);
+        drawFashionModel(ctx, canvasW * 0.5, modelFootY, modelScale, gameState.model, currentPose, gameState.blinkProgress, gameState.time);
+        // Efek Spesial Panggung Dinamis (Tahap 6)
+        drawStageParticles(ctx, gameState.catwalk.particles, gameState.time);
+        // Panel 3 Juri di Tepi Depan-Bawah Panggung
+        drawJudgesPanel(ctx, canvasW, canvasH, gameState.time, gameState.catwalk.judging);
+      }
+    }
+
+    function gameLoop(timestamp) {
+      if (!gameState.lastFrame) gameState.lastFrame = timestamp;
+      const dt = Math.min(0.05, (timestamp - gameState.lastFrame) / 1000);
+      gameState.lastFrame = timestamp;
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Event Listeners
+    document.getElementById('tabBtnModel').addEventListener('click', () => { audio.playClick(660); switchTab('model'); });
+    document.getElementById('tabBtnWardrobe').addEventListener('click', () => { audio.playClick(660); switchTab('wardrobe'); });
+    document.getElementById('tabBtnAccessory').addEventListener('click', () => { audio.playClick(660); switchTab('accessory'); });
+
+    document.getElementById('btnCustomTop').addEventListener('click', () => { audio.playClick(700); gameState.customTarget = 'top'; renderControlUI(); });
+    document.getElementById('btnCustomBottom').addEventListener('click', () => { audio.playClick(700); gameState.customTarget = 'bottom'; renderControlUI(); });
+    document.getElementById('btnResetCustomColor').addEventListener('click', () => {
+      audio.playClick(610);
+      if (gameState.customTarget === 'top') gameState.model.customTopColor = null;
+      else gameState.model.customBottomColor = null;
+      renderControlUI();
+    });
+
+    document.getElementById('btnStartCatwalk').addEventListener('click', enterCatwalkMode);
+    document.getElementById('btnBackDressing').addEventListener('click', exitCatwalkMode);
+    document.getElementById('btnPose1').addEventListener('click', () => setManualPose(0));
+    document.getElementById('btnPose2').addEventListener('click', () => setManualPose(1));
+    document.getElementById('btnPose3').addEventListener('click', () => setManualPose(2));
+    document.getElementById('btnStageEffect').addEventListener('click', () => triggerStageEffectBurst(38));
+    document.getElementById('btnOpenLookbook').addEventListener('click', openLookbookModal);
+    document.getElementById('btnCloseLookbook').addEventListener('click', closeLookbookModal);
+    document.getElementById('lookbookModal').addEventListener('click', (e) => {
+      if (e.target.id === 'lookbookModal') closeLookbookModal();
+    });
+    document.getElementById('btnSaveLookbookDressing').addEventListener('click', saveCurrentToLookbook);
+    document.getElementById('btnSaveLookbookCatwalk').addEventListener('click', saveCurrentToLookbook);
+    document.getElementById('btnPrintMagazineCatwalk').addEventListener('click', () => exportMagazineCoverPNG(null));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && gameState.mode === 'catwalk') {
+        e.preventDefault();
+        triggerStageEffectBurst(38);
+      }
+    });
+
+    document.getElementById('btnJudgeNow').addEventListener('click', () => {
+      audio.playClick(820);
+      startJudgingSequence();
+    });
+    document.getElementById('btnReplayWalk').addEventListener('click', () => {
+      audio.playClick(760);
+      gameState.catwalk.phase = 'walking';
+      gameState.catwalk.progress = 0;
+      gameState.catwalk.posesShown = 0;
+      gameState.catwalk.judging = { revealed: false, revealTimer: 0, result: null };
+      document.getElementById('scoreSummaryCard').classList.add('hidden');
+      audio.startRunwayMusic();
+      document.getElementById('catwalkStatusText').textContent = 'Model Memasuki Runway...';
+    });
+    document.getElementById('btnRandomChallenge').addEventListener('click', activateRandomChallenge);
+    document.getElementById('btnClearChallenge').addEventListener('click', () => {
+      audio.playClick(600);
+      gameState.activeChallenge = null;
+      document.getElementById('challengeCard').classList.add('hidden');
+    });
+
+    document.getElementById('btnRandomize').addEventListener('click', () => {
+      audio.playClick(790);
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      gameState.model.skinTone = pick(MODEL_PRESETS.skinTones).id;
+      gameState.model.hairStyle = pick(MODEL_PRESETS.hairStyles).id;
+      gameState.model.hairColor = pick(MODEL_PRESETS.hairColors).id;
+      gameState.model.expression = pick(MODEL_PRESETS.expressions).id;
+      gameState.model.top = pick(WARDROBE_ITEMS.tops).id;
+      gameState.model.bottom = pick(WARDROBE_ITEMS.bottoms).id;
+      gameState.model.shoes = pick(WARDROBE_ITEMS.shoes).id;
+      gameState.model.accessory = pick(WARDROBE_ITEMS.accessories).id;
+      gameState.model.customTopColor = null;
+      gameState.model.customTopPattern = 'default';
+      gameState.model.customBottomColor = null;
+      gameState.model.customBottomPattern = 'default';
+      renderControlUI();
+    });
+
+    document.getElementById('btnMute').addEventListener('click', () => {
+      const next = !audio.muted;
+      audio.setMuted(next);
+      document.getElementById('muteIcon').innerHTML = next ? '&#128263;' : '&#128266;';
+      document.getElementById('muteLabel').textContent = next ? 'Suara Mati' : 'Suara Aktif';
+      if (!next && gameState.mode === 'catwalk') audio.startRunwayMusic();
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      loadPersistedData();
+      resizeCanvas();
+      renderControlUI();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

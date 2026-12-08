@@ -1,0 +1,3101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Interior Floor Planner — Arsitektur Pro</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js r128 & OrbitControls CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Scrollbar halus untuk sidebar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Styling input color agar rapi */
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+    }
+
+    /* Styling slider */
+    input[type="range"] {
+      accent-color: #4f46e5;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Label angka jarak Smart Clearance Guides */
+    .clearance-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      white-space: nowrap;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 9999px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+      transition: background-color 0.15s ease;
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen w-screen flex flex-col overflow-hidden">
+
+  <!-- ==================== PANEL ATAS: PENGATURAN RUANGAN, GAYA, PENCAHAYAAN & PROYEK ==================== -->
+  <header class="bg-white border-b border-slate-200 px-3 py-2 shadow-sm z-30 shrink-0 space-y-2">
+
+    <!-- Baris 1: Brand, Dimensi Ruangan, Material & Aksi Proyek -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+
+      <!-- Brand & Toggle Mobile Sidebar Kiri -->
+      <div class="flex items-center gap-2">
+        <button id="btn-toggle-left" class="lg:hidden p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="Buka Katalog">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <h1 class="text-sm font-bold text-slate-900">3D Floor Planner <span class="text-[10px] font-semibold bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-md ml-0.5">PRO</span></h1>
+            <p class="text-[10px] text-slate-500 hidden sm:block">Studio Desain Interior Arsitektural</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pengaturan Dimensi Ruangan -->
+      <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+        <span class="text-[11px] font-semibold text-slate-600 hidden xl:inline mr-0.5">Ruangan (cm):</span>
+
+        <label class="flex items-center gap-1 text-[11px] text-slate-600">
+          <span class="font-semibold">P:</span>
+          <input id="input-room-length" type="number" min="180" max="1500" step="10" value="500"
+            class="w-14 px-1.5 py-1 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </label>
+
+        <label class="flex items-center gap-1 text-[11px] text-slate-600">
+          <span class="font-semibold">L:</span>
+          <input id="input-room-width" type="number" min="180" max="1500" step="10" value="400"
+            class="w-14 px-1.5 py-1 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </label>
+
+        <label class="flex items-center gap-1 text-[11px] text-slate-600">
+          <span class="font-semibold">T:</span>
+          <input id="input-room-height" type="number" min="220" max="600" step="10" value="280"
+            class="w-14 px-1.5 py-1 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </label>
+
+        <button id="btn-apply-room"
+          class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+          Terapkan
+        </button>
+      </div>
+
+      <!-- Aksi Produktivitas: Undo/Redo, Simpan/Muat, JSON, Export PNG -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Undo / Redo -->
+        <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl p-0.5">
+          <button id="btn-undo" disabled title="Urungkan (Ctrl+Z)"
+            class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-indigo-600 disabled:opacity-35 disabled:pointer-events-none transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+            </svg>
+          </button>
+          <button id="btn-redo" disabled title="Ulangi (Ctrl+Y)"
+            class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-indigo-600 disabled:opacity-35 disabled:pointer-events-none transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Simpan & Muat Proyek -->
+        <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl p-0.5 gap-0.5">
+          <button id="btn-save-local" title="Simpan ke Browser"
+            class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-white hover:text-indigo-600 transition flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span class="hidden sm:inline">Simpan</span>
+          </button>
+          <button id="btn-load-local" title="Muat dari Browser"
+            class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-white hover:text-indigo-600 transition flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span class="hidden sm:inline">Muat</span>
+          </button>
+          <div class="w-px h-4 bg-slate-200 mx-0.5"></div>
+          <button id="btn-export-json" title="Ekspor File .JSON"
+            class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-white hover:text-indigo-600 transition">
+            .JSON ↓
+          </button>
+          <button id="btn-import-json" title="Impor File .JSON"
+            class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-white hover:text-indigo-600 transition">
+            .JSON ↑
+          </button>
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+
+        <!-- Export PNG -->
+        <button id="btn-export-png"
+          class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold rounded-xl transition shadow-sm flex items-center gap-1.5"
+          title="Tangkap layar bersih tanpa grid & kotak seleksi">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="hidden md:inline">Ambil Foto Desain (PNG)</span>
+          <span class="md:hidden">PNG</span>
+        </button>
+
+        <!-- Toggle Sidebar Kanan Mobile -->
+        <button id="btn-toggle-right" class="lg:hidden p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="Buka Properti">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Baris 2: Material Lantai, Cat Dinding, Suasana Pencahayaan & Quick Style Presets -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+      <!-- Material Lantai & Dinding -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+          <label for="select-floor-material" class="text-[11px] font-semibold text-slate-600">Lantai:</label>
+          <select id="select-floor-material"
+            class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="oak">Kayu Oak</option>
+            <option value="birch">Kayu Terang (Scandi)</option>
+            <option value="ceramic">Keramik Putih</option>
+            <option value="concrete">Beton Minimalis</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+          <label for="input-wall-color" class="text-[11px] font-semibold text-slate-600">Dinding:</label>
+          <input id="input-wall-color" type="color" value="#f5f3ef" class="w-5 h-5 rounded-md" title="Pilih Warna Cat Dinding" />
+          <div class="hidden sm:flex items-center gap-1 ml-0.5">
+            <button data-wall-preset="#f5f3ef" class="w-4 h-4 rounded-full border border-slate-300 bg-[#f5f3ef] hover:scale-110 transition" title="Putih Hangat"></button>
+            <button data-wall-preset="#e2e8f0" class="w-4 h-4 rounded-full border border-slate-300 bg-[#e2e8f0] hover:scale-110 transition" title="Abu Minimalis"></button>
+            <button data-wall-preset="#dce5dc" class="w-4 h-4 rounded-full border border-slate-300 bg-[#dce5dc] hover:scale-110 transition" title="Sage Lembut"></button>
+            <button data-wall-preset="#ebd9c8" class="w-4 h-4 rounded-full border border-slate-300 bg-[#ebd9c8] hover:scale-110 transition" title="Krem Pasir"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Suasana Pencahayaan & Quick Style Presets -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Lighting Mode Toggle -->
+        <div class="flex items-center bg-slate-100 border border-slate-200 rounded-xl p-0.5 gap-0.5">
+          <button id="btn-light-day"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition flex items-center gap-1 bg-white text-amber-600 shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            Siang Hari
+          </button>
+          <button id="btn-light-night"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition flex items-center gap-1 text-slate-600 hover:text-slate-900">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+            Malam / Warm Cozy
+          </button>
+        </div>
+
+        <!-- Quick Style Presets -->
+        <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+          <span class="text-[11px] font-semibold text-slate-500 hidden xl:inline mr-0.5">Tema Cepat:</span>
+          <button data-style-preset="japandi"
+            class="px-2 py-0.5 text-[11px] font-semibold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 transition">
+            Japandi Warm
+          </button>
+          <button data-style-preset="scandinavian"
+            class="px-2 py-0.5 text-[11px] font-semibold rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/80 transition">
+            Scandinavian Bright
+          </button>
+          <button data-style-preset="industrial"
+            class="px-2 py-0.5 text-[11px] font-semibold rounded-lg bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 border border-slate-300 transition">
+            Modern Industrial
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== AREA KERJA UTAMA ==================== -->
+  <div class="flex-1 flex relative overflow-hidden">
+
+    <!-- ==================== SIDEBAR KIRI: KATALOG ASET ACCORDION ==================== -->
+    <aside id="sidebar-left"
+      class="w-72 bg-white border-r border-slate-200 flex flex-col shrink-0 z-20 transition-transform duration-200 absolute lg:static inset-y-0 left-0 -translate-x-full lg:translate-x-0 shadow-lg lg:shadow-none">
+      <div class="px-3.5 py-2.5 border-b border-slate-100 space-y-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Katalog Aset 3D</h2>
+            <p class="text-[11px] text-slate-500">Klik atau seret ke ruangan 3D</p>
+          </div>
+          <button id="btn-close-left" class="lg:hidden p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <!-- Pencarian Aset -->
+        <div class="relative">
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="input-catalog-search" type="text" placeholder="Cari furnitur atau arsitektur..."
+            class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </div>
+
+      <!-- Daftar Kategori Accordion (diisi lewat JS) -->
+      <div id="catalog-list" class="flex-1 overflow-y-auto custom-scroll p-2.5 space-y-2">
+      </div>
+
+      <!-- Info Singkat & Tombol Bersihkan -->
+      <div class="p-3 border-t border-slate-100 bg-slate-50/70 space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-600">
+          <span>Total Objek di Ruang:</span>
+          <span id="furniture-count" class="font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <button id="btn-clear-all"
+          class="w-full py-1.5 px-3 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition">
+          Kosongkan Ruangan
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== VIEWPORT 3D TENGAH ==================== -->
+    <main class="flex-1 relative bg-slate-200 overflow-hidden flex flex-col">
+      <!-- Container Canvas Three.js -->
+      <div id="canvas-container" class="w-full h-full relative cursor-grab active:cursor-grabbing"></div>
+
+      <!-- Layer Overlay Label Jarak Smart Clearance Guides -->
+      <div id="clearance-labels-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+      <!-- Toolbar Mengambang Atas: Sudut Pandang & Snap Grid -->
+      <div class="absolute top-3 left-1/2 -translate-x-1/2 z-10 flex flex-wrap items-center justify-center gap-2 px-2 w-full max-w-2xl pointer-events-none">
+        <div class="pointer-events-auto flex items-center bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl p-1 shadow-md gap-1">
+          <button id="btn-view-3d"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            Tampilan 3D
+          </button>
+          <button id="btn-view-2d"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-700 hover:bg-slate-100">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+            </svg>
+            Tampilan Atas (2D Blueprint)
+          </button>
+        </div>
+
+        <div class="pointer-events-auto flex items-center bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl px-2.5 py-1.5 shadow-md gap-1.5">
+          <span class="text-[11px] font-semibold text-slate-600">Snap Grid:</span>
+          <select id="select-snap-grid" class="text-xs font-semibold text-indigo-700 bg-indigo-50 rounded-md px-1.5 py-0.5 focus:outline-none cursor-pointer">
+            <option value="5">5 cm</option>
+            <option value="10" selected>10 cm</option>
+            <option value="1">Bebas (1 cm)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Peringatan Tabrakan (Collision Warning) -->
+      <div id="collision-warning-badge"
+        class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none flex items-center gap-2 bg-rose-600/95 text-white text-xs font-semibold px-3.5 py-1.5 rounded-full shadow-lg backdrop-blur-sm">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span id="collision-warning-text">Peringatan: Terdapat furnitur yang saling bertabrakan!</span>
+      </div>
+
+      <!-- Indikator Drop Zone saat Drag dari Sidebar -->
+      <div id="drop-overlay"
+        class="hidden absolute inset-4 border-2 border-dashed border-indigo-500 bg-indigo-500/10 rounded-2xl pointer-events-none z-20 flex items-center justify-center">
+        <div class="bg-white/95 px-4 py-2.5 rounded-xl shadow-lg border border-indigo-200 text-indigo-700 font-semibold text-sm">
+          Lepaskan di sini untuk menempatkan objek ke ruangan
+        </div>
+      </div>
+
+      <!-- Petunjuk Kontrol Bawah Kiri -->
+      <div class="absolute bottom-3 left-3 z-10 pointer-events-none hidden xl:flex items-center gap-2 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm text-[11px] text-slate-600">
+        <span><strong class="text-slate-800">Seret Objek:</strong> Pindah</span>
+        <span class="text-slate-300">|</span>
+        <span><strong class="text-slate-800">Seret Kosong:</strong> Putar Kamera</span>
+        <span class="text-slate-300">|</span>
+        <span><strong class="text-slate-800">R:</strong> Putar 90°</span>
+        <span class="text-slate-300">|</span>
+        <span><strong class="text-slate-800">Ctrl+Z / Y:</strong> Undo/Redo</span>
+      </div>
+
+      <!-- Panel Statistik Ruang Arsitektural (Pojok Kanan Bawah) -->
+      <div id="room-stats-card"
+        class="absolute bottom-3 right-3 z-10 pointer-events-none bg-slate-900/85 backdrop-blur-md text-white rounded-xl px-3.5 py-2.5 shadow-lg border border-white/10 min-w-[215px] space-y-1.5">
+        <div class="flex items-center justify-between text-[11px] text-slate-300">
+          <span>Dimensi Ruang</span>
+          <span id="stat-dimensions" class="font-bold text-white">500 × 400 × 280 cm</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-300">
+          <span>Total Luas Lantai</span>
+          <span id="stat-floor-area" class="font-bold text-emerald-400">20,0 m²</span>
+        </div>
+        <div class="space-y-1 pt-0.5">
+          <div class="flex items-center justify-between text-[11px] text-slate-300">
+            <span>Area Terisi</span>
+            <span id="stat-occupancy" class="font-bold text-sky-400">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+            <div id="stat-occupancy-bar" class="h-full bg-sky-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notifikasi -->
+      <div id="toast-container" class="absolute top-16 right-4 z-30 flex flex-col gap-2 pointer-events-none"></div>
+    </main>
+
+    <!-- ==================== SIDEBAR KANAN: PANEL PROPERTI ==================== -->
+    <aside id="sidebar-right"
+      class="w-72 bg-white border-l border-slate-200 flex flex-col shrink-0 z-20 transition-transform duration-200 absolute lg:static inset-y-0 right-0 translate-x-full lg:translate-x-0 shadow-lg lg:shadow-none">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">Properti Objek</h2>
+          <p class="text-[11px] text-slate-500">Atur ukuran, rotasi & warna</p>
+        </div>
+        <button id="btn-close-right" class="lg:hidden p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- State Kosong (Belum ada objek dipilih) -->
+      <div id="props-empty" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-semibold text-slate-700 mb-1">Belum Ada Objek Dipilih</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Klik salah satu furnitur atau elemen arsitektur di ruangan 3D untuk melihat garis jarak dinding serta mengatur ukuran, rotasi, dan warnanya.
+        </p>
+      </div>
+
+      <!-- Panel Properti Aktif -->
+      <div id="props-active" class="hidden flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+        <!-- Nama & Posisi Objek -->
+        <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Terpilih</span>
+            <button id="btn-deselect" class="text-[11px] text-slate-500 hover:text-slate-800 underline">Batal Pilih</button>
+          </div>
+          <h3 id="prop-name" class="text-sm font-bold text-slate-900 mt-0.5">-</h3>
+          <p id="prop-position" class="text-[11px] text-slate-500 mt-1">Posisi: X 0 cm, Z 0 cm</p>
+        </div>
+
+        <!-- Ukuran Aktual (cm) -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-slate-700">Ukuran Aktual (cm)</label>
+            <button id="btn-reset-size" class="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium">Reset Asli</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="prop-length" class="block text-[11px] text-slate-500 mb-1">Panjang</label>
+              <input id="prop-length" type="number" min="10" max="800" step="5"
+                class="w-full px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="prop-width" class="block text-[11px] text-slate-500 mb-1">Lebar</label>
+              <input id="prop-width" type="number" min="5" max="800" step="5"
+                class="w-full px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="prop-height" class="block text-[11px] text-slate-500 mb-1">Tinggi</label>
+              <input id="prop-height" type="number" min="1" max="500" step="5"
+                class="w-full px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Rotasi -->
+        <div id="prop-rotation-section" class="space-y-2.5 pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-slate-700">Rotasi (0° – 360°)</label>
+            <button id="btn-rotate-90"
+              class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-[11px] font-semibold rounded-lg transition flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Putar 90°
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <input id="prop-rotation-slider" type="range" min="0" max="360" step="1" value="0" class="flex-1 cursor-pointer" />
+            <div class="flex items-center gap-1">
+              <input id="prop-rotation-input" type="number" min="0" max="360" step="1" value="0"
+                class="w-14 px-2 py-1 text-xs font-semibold text-center bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <span class="text-xs text-slate-500">°</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pengaturan Khusus Arsitektur (Pintu & Jendela Menempel Dinding) -->
+        <div id="prop-wall-section" class="hidden space-y-3 pt-3 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-2">Tempel pada Dinding</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-wall-back"
+                class="py-1.5 px-2.5 text-xs font-semibold rounded-lg border transition">
+                Dinding Belakang
+              </button>
+              <button id="btn-wall-left"
+                class="py-1.5 px-2.5 text-xs font-semibold rounded-lg border transition">
+                Dinding Kiri
+              </button>
+            </div>
+          </div>
+
+          <div id="prop-elevation-wrapper">
+            <div class="flex items-center justify-between mb-1">
+              <label for="prop-elevation" class="text-xs font-bold text-slate-700">Tinggi dari Lantai (cm)</label>
+              <span id="prop-elevation-val" class="text-xs font-semibold text-indigo-600">90 cm</span>
+            </div>
+            <input id="prop-elevation" type="range" min="0" max="220" step="5" value="90" class="w-full cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Warna Utama -->
+        <div class="space-y-2.5 pt-3 border-t border-slate-100">
+          <label class="block text-xs font-bold text-slate-700">Warna Utama Objek</label>
+          <div class="flex items-center gap-3">
+            <input id="prop-color" type="color" value="#64748b" class="w-10 h-9 rounded-lg shrink-0" />
+            <div class="flex flex-wrap gap-1.5">
+              <button data-furn-color="#475569" class="w-6 h-6 rounded-full border border-slate-300 bg-[#475569] hover:scale-110 transition" title="Abu Slate"></button>
+              <button data-furn-color="#8b5a2b" class="w-6 h-6 rounded-full border border-slate-300 bg-[#8b5a2b] hover:scale-110 transition" title="Kayu Walnut"></button>
+              <button data-furn-color="#c2a382" class="w-6 h-6 rounded-full border border-slate-300 bg-[#c2a382] hover:scale-110 transition" title="Kayu Oak"></button>
+              <button data-furn-color="#3b5998" class="w-6 h-6 rounded-full border border-slate-300 bg-[#3b5998] hover:scale-110 transition" title="Biru Navy"></button>
+              <button data-furn-color="#4f7965" class="w-6 h-6 rounded-full border border-slate-300 bg-[#4f7965] hover:scale-110 transition" title="Hijau Sage"></button>
+              <button data-furn-color="#b5654d" class="w-6 h-6 rounded-full border border-slate-300 bg-[#b5654d] hover:scale-110 transition" title="Terakota"></button>
+              <button data-furn-color="#e5e0d8" class="w-6 h-6 rounded-full border border-slate-300 bg-[#e5e0d8] hover:scale-110 transition" title="Krem Cerah"></button>
+              <button data-furn-color="#1e293b" class="w-6 h-6 rounded-full border border-slate-300 bg-[#1e293b] hover:scale-110 transition" title="Hitam Matte"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aksi Objek: Duplikat & Hapus -->
+        <div class="pt-4 border-t border-slate-100 grid grid-cols-2 gap-2.5">
+          <button id="btn-duplicate"
+            class="py-2 px-3 bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Duplikat
+          </button>
+          <button id="btn-delete"
+            class="py-2 px-3 bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-600 border border-rose-200 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Hapus
+          </button>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- ==================== SCRIPT UTAMA THREE.JS & INTERAKSI ==================== -->
+  <script>
+    /**
+     * 3D Interior Floor Planner — Arsitektur Pro
+     * Konvensi Skala: 1 unit Three.js = 100 cm (1 meter).
+     * Lantai berada di Y = 0, terpusat di (0, 0, 0).
+     */
+
+    // =========================================================================
+    // 1. STATE APLIKASI & KONSTANTA
+    // =========================================================================
+    const STORAGE_KEY = 'interior_floor_planner_pro_v1';
+    const WALL_THICKNESS = 0.14;
+    const MAX_HISTORY = 50;
+
+    const state = {
+      room: {
+        lengthCm: 500, // Sumbu X
+        widthCm: 400,  // Sumbu Z
+        heightCm: 280, // Sumbu Y
+        floorMaterial: 'oak',
+        wallColor: '#f5f3ef',
+      },
+      lightingMode: 'day', // 'day' atau 'night'
+      snapCm: 10,
+      viewMode: '3d', // '3d' atau '2d'
+      furnitureItems: [],
+      selectedObject: null,
+      isDraggingFurniture: false,
+      dragMoved: false,
+      dragOffset: new THREE.Vector3(),
+      nextId: 1,
+      cameraTransition: null,
+      openCategories: {
+        architecture: true,
+        living: true,
+        bedroom: false,
+        kitchen: false,
+        bathroom: false,
+        decor: false,
+      },
+      history: {
+        stack: [],
+        index: -1,
+        isRestoring: false,
+      },
+    };
+
+    // Variabel inti Three.js
+    let scene, camera, renderer, controls;
+    let ambientLight, hemiLight, dirLight, fillLight;
+    let roomGroup, dimensionLabelsGroup, floorMesh, gridHelper, wallBackMesh, wallLeftMesh;
+    let selectionBoxHelper = null;
+    let clearanceGroup = null;
+    let collisionGroup = null;
+    let clearanceActiveLines = []; // { midpoint: Vector3, labelEl: HTMLElement }
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const activeDragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+    // =========================================================================
+    // 2. DEFINISI KATEGORI & 24 ASET 3D PROSEDURAL
+    // =========================================================================
+    const CATALOG_CATEGORIES = [
+      {
+        key: 'architecture',
+        title: 'Arsitektur & Partisi',
+        badge: '5 Aset',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>`,
+      },
+      {
+        key: 'living',
+        title: 'Ruang Keluarga',
+        badge: '5 Aset',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 11V8a3 3 0 013-3h10a3 3 0 013 3v3m-16 0a2 2 0 00-2 2v3a1 1 0 001 1h18a1 1 0 001-1v-3a2 2 0 00-2-2m-16 0h16"/></svg>`,
+      },
+      {
+        key: 'bedroom',
+        title: 'Kamar Tidur',
+        badge: '4 Aset',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M4 15h16M5 10V7a2 2 0 012-2h10a2 2 0 012 2v3M3 10v8m18-8v8"/></svg>`,
+      },
+      {
+        key: 'kitchen',
+        title: 'Dapur & Ruang Makan',
+        badge: '3 Aset',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M5 10v10h14V10M8 6h8M9 14h2m4 0h1"/></svg>`,
+      },
+      {
+        key: 'bathroom',
+        title: 'Kamar Mandi',
+        badge: '3 Aset',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 13h16v3a4 4 0 01-4 4H8a4 4 0 01-4-4v-3zm2 0V7a3 3 0 016 0"/></svg>`,
+      },
+      {
+        key: 'decor',
+        title: 'Dekorasi & Pencahayaan',
+        badge: '4 Aset',
+        icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>`,
+      },
+    ];
+
+    const FURNITURE_CATALOG = [
+      // --- 1. Arsitektur & Partisi ---
+      {
+        type: 'door_single',
+        category: 'architecture',
+        isWallMounted: true,
+        defaultElevationCm: 0,
+        name: 'Pintu Single',
+        desc: '90 × 18 × 210 cm • Dinding',
+        defaultColor: '#8d6e63',
+        dims: { length: 90, width: 18, height: 210 },
+      },
+      {
+        type: 'door_sliding',
+        category: 'architecture',
+        isWallMounted: true,
+        defaultElevationCm: 0,
+        name: 'Pintu Geser (Sliding)',
+        desc: '180 × 18 × 215 cm • Dinding',
+        defaultColor: '#334155',
+        dims: { length: 180, width: 18, height: 215 },
+      },
+      {
+        type: 'window_large',
+        category: 'architecture',
+        isWallMounted: true,
+        defaultElevationCm: 85,
+        name: 'Jendela Besar',
+        desc: '180 × 18 × 140 cm • Dinding',
+        defaultColor: '#475569',
+        dims: { length: 180, width: 18, height: 140 },
+      },
+      {
+        type: 'wood_slat',
+        category: 'architecture',
+        name: 'Partisi Kisi-Kisi Kayu',
+        desc: '120 × 12 × 260 cm',
+        defaultColor: '#b98d5f',
+        dims: { length: 120, width: 12, height: 260 },
+      },
+      {
+        type: 'column_pillar',
+        category: 'architecture',
+        name: 'Pilar Kolom',
+        desc: '35 × 35 × 280 cm',
+        defaultColor: '#e2e8f0',
+        dims: { length: 35, width: 35, height: 280 },
+      },
+
+      // --- 2. Ruang Keluarga ---
+      {
+        type: 'sofa_l',
+        category: 'living',
+        name: 'Sofa L-Shape Modular',
+        desc: '240 × 160 × 85 cm',
+        defaultColor: '#64748b',
+        dims: { length: 240, width: 160, height: 85 },
+      },
+      {
+        type: 'armchair',
+        category: 'living',
+        name: 'Armchair Lounge',
+        desc: '85 × 82 × 80 cm',
+        defaultColor: '#b5654d',
+        dims: { length: 85, width: 82, height: 80 },
+      },
+      {
+        type: 'coffee_table',
+        category: 'living',
+        name: 'Coffee Table Kayu/Marmer',
+        desc: '110 × 65 × 42 cm',
+        defaultColor: '#f1f5f9',
+        dims: { length: 110, width: 65, height: 42 },
+      },
+      {
+        type: 'tv_stand',
+        category: 'living',
+        name: 'Rak TV Minimalis + TV',
+        desc: '180 × 45 × 125 cm',
+        defaultColor: '#8c6a4a',
+        dims: { length: 180, width: 45, height: 125 },
+      },
+      {
+        type: 'bookshelf',
+        category: 'living',
+        name: 'Rak Buku Tinggi',
+        desc: '90 × 35 × 200 cm',
+        defaultColor: '#a67c52',
+        dims: { length: 90, width: 35, height: 200 },
+      },
+
+      // --- 3. Kamar Tidur ---
+      {
+        type: 'bed_king',
+        category: 'bedroom',
+        name: 'Kasur King Size',
+        desc: '180 × 200 × 110 cm',
+        defaultColor: '#6d8299',
+        dims: { length: 180, width: 200, height: 110 },
+      },
+      {
+        type: 'nightstand',
+        category: 'bedroom',
+        hasLamp: true,
+        name: 'Meja Nakas + Lampu Tidur',
+        desc: '50 × 42 × 85 cm',
+        defaultColor: '#b9936c',
+        dims: { length: 50, width: 42, height: 85 },
+      },
+      {
+        type: 'wardrobe_3',
+        category: 'bedroom',
+        name: 'Lemari Pakaian 3 Pintu',
+        desc: '180 × 58 × 215 cm',
+        defaultColor: '#dcd3c6',
+        dims: { length: 180, width: 58, height: 215 },
+      },
+      {
+        type: 'vanity',
+        category: 'bedroom',
+        name: 'Meja Rias + Cermin',
+        desc: '100 × 48 × 140 cm',
+        defaultColor: '#e5ddd0',
+        dims: { length: 100, width: 48, height: 140 },
+      },
+
+      // --- 4. Dapur & Ruang Makan ---
+      {
+        type: 'kitchen_set',
+        category: 'kitchen',
+        name: 'Kitchen Set Lurus',
+        desc: '240 × 62 × 215 cm',
+        defaultColor: '#e2e8f0',
+        dims: { length: 240, width: 62, height: 215 },
+      },
+      {
+        type: 'kitchen_island',
+        category: 'kitchen',
+        name: 'Kitchen Island + 2 Stool',
+        desc: '160 × 105 × 92 cm',
+        defaultColor: '#94a3b8',
+        dims: { length: 160, width: 105, height: 92 },
+      },
+      {
+        type: 'dining_4',
+        category: 'kitchen',
+        name: 'Meja Makan 4 Kursi',
+        desc: '140 × 135 × 85 cm',
+        defaultColor: '#a67c52',
+        dims: { length: 140, width: 135, height: 85 },
+      },
+
+      // --- 5. Kamar Mandi ---
+      {
+        type: 'toilet',
+        category: 'bathroom',
+        name: 'Kloset Duduk',
+        desc: '42 × 68 × 78 cm',
+        defaultColor: '#f8fafc',
+        dims: { length: 42, width: 68, height: 78 },
+      },
+      {
+        type: 'vanity_sink',
+        category: 'bathroom',
+        name: 'Wastafel Kabinet',
+        desc: '80 × 50 × 150 cm',
+        defaultColor: '#cbd5e1',
+        dims: { length: 80, width: 50, height: 150 },
+      },
+      {
+        type: 'shower_box',
+        category: 'bathroom',
+        name: 'Shower Box Kaca',
+        desc: '100 × 100 × 215 cm',
+        defaultColor: '#334155',
+        dims: { length: 100, width: 100, height: 215 },
+      },
+
+      // --- 6. Dekorasi & Pencahayaan ---
+      {
+        type: 'standing_lamp',
+        category: 'decor',
+        hasLamp: true,
+        name: 'Standing Lamp',
+        desc: '42 × 42 × 165 cm',
+        defaultColor: '#f5e6cc',
+        dims: { length: 42, width: 42, height: 165 },
+      },
+      {
+        type: 'rug_rect',
+        category: 'decor',
+        isRug: true,
+        name: 'Karpet Persegi',
+        desc: '220 × 160 × 2 cm',
+        defaultColor: '#c7b8a1',
+        dims: { length: 220, width: 160, height: 2 },
+      },
+      {
+        type: 'rug_round',
+        category: 'decor',
+        isRug: true,
+        name: 'Karpet Bulat',
+        desc: '160 × 160 × 2 cm',
+        defaultColor: '#d1c7b7',
+        dims: { length: 160, width: 160, height: 2 },
+      },
+      {
+        type: 'monstera',
+        category: 'decor',
+        name: 'Tanaman Hias Monstera',
+        desc: '60 × 60 × 135 cm',
+        defaultColor: '#c47451',
+        dims: { length: 60, width: 60, height: 135 },
+      },
+    ];
+
+    // =========================================================================
+    // 3. GENERATOR TEKSTUR PROSEDURAL LANTAI & LABEL DIMENSI 3D
+    // =========================================================================
+    function createFloorTexture(type, repeatX, repeatY) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      if (type === 'oak' || type === 'birch') {
+        const isBirch = type === 'birch';
+        ctx.fillStyle = isBirch ? '#e3cfa9' : '#c89d6c';
+        ctx.fillRect(0, 0, 512, 512);
+
+        const plankCount = 8;
+        const plankH = 512 / plankCount;
+        const shades = isBirch
+          ? ['#e6d4b3', '#dec9a4', '#ebd9ba', '#d8c29c', '#e2cfa9']
+          : ['#c99e6d', '#be915e', '#d1a878', '#b78955', '#c59966'];
+
+        for (let i = 0; i < plankCount; i++) {
+          const y = i * plankH;
+          ctx.fillStyle = shades[i % shades.length];
+          ctx.fillRect(0, y, 512, plankH - 2);
+
+          ctx.strokeStyle = isBirch ? 'rgba(130, 100, 60, 0.10)' : 'rgba(110, 70, 30, 0.14)';
+          ctx.lineWidth = 1.2;
+          for (let s = 0; s < 14; s++) {
+            const sy = y + 4 + (s / 14) * (plankH - 8);
+            ctx.beginPath();
+            ctx.moveTo(0, sy);
+            ctx.bezierCurveTo(170, sy + ((i + s) % 3 - 1) * 3, 340, sy - ((i + s) % 3 - 1) * 3, 512, sy);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = isBirch ? 'rgba(120, 95, 65, 0.22)' : 'rgba(90, 55, 25, 0.35)';
+          ctx.fillRect(0, y + plankH - 2, 512, 2);
+
+          const jointX = ((i * 173) % 420) + 40;
+          ctx.fillRect(jointX, y, 2, plankH);
+        }
+      } else if (type === 'ceramic') {
+        ctx.fillStyle = '#f4f6f8';
+        ctx.fillRect(0, 0, 512, 512);
+
+        const tiles = 4;
+        const tileSize = 512 / tiles;
+        for (let x = 0; x < tiles; x++) {
+          for (let y = 0; y < tiles; y++) {
+            const grad = ctx.createLinearGradient(x * tileSize, y * tileSize, (x + 1) * tileSize, (y + 1) * tileSize);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(1, '#eef2f6');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x * tileSize + 2, y * tileSize + 2, tileSize - 4, tileSize - 4);
+          }
+        }
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3;
+        for (let i = 0; i <= tiles; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * tileSize, 0);
+          ctx.lineTo(i * tileSize, 512);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, i * tileSize);
+          ctx.lineTo(512, i * tileSize);
+          ctx.stroke();
+        }
+      } else {
+        // Beton Minimalis
+        ctx.fillStyle = '#adb4bc';
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let i = 0; i < 4500; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const v = 152 + Math.floor(Math.random() * 44);
+          ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},0.22)`;
+          ctx.fillRect(x, y, 3, 3);
+        }
+
+        ctx.strokeStyle = 'rgba(80, 88, 96, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, 510, 510);
+        ctx.beginPath();
+        ctx.moveTo(256, 0);
+        ctx.lineTo(256, 512);
+        ctx.moveTo(0, 256);
+        ctx.lineTo(512, 256);
+        ctx.stroke();
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(Math.max(1, repeatX / 1.5), Math.max(1, repeatY / 1.5));
+      texture.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 4;
+      return texture;
+    }
+
+    /** Membuat label teks 3D datar di tepi lantai (untuk panjang & lebar ruangan) */
+    function createDimensionLabelMesh(text) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.clearRect(0, 0, 512, 128);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.beginPath();
+      ctx.roundRect(76, 20, 360, 88, 44);
+      ctx.fill();
+
+      ctx.font = 'bold 44px Inter, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 65);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.28), mat);
+      plane.rotation.x = -Math.PI / 2;
+      return plane;
+    }
+
+    // =========================================================================
+    // 4. INISIALISASI SCENE, KAMERA, PENCAHAYAAN & KONTROL
+    // =========================================================================
+    function initThree() {
+      const container = document.getElementById('canvas-container');
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#e8edf2');
+
+      camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      camera.position.set(5.6, 4.8, 6.2);
+
+      // preserveDrawingBuffer: true agar Export PNG selalu bersih & akurat
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.maxPolarAngle = Math.PI / 2 - 0.03;
+      controls.minDistance = 1.5;
+      controls.maxDistance = 28;
+      controls.target.set(0, 0.4, 0);
+
+      // Pencahayaan Realistis
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.58);
+      scene.add(ambientLight);
+
+      hemiLight = new THREE.HemisphereLight(0xf8fafc, 0xcbd5e1, 0.35);
+      hemiLight.position.set(0, 10, 0);
+      scene.add(hemiLight);
+
+      dirLight = new THREE.DirectionalLight(0xfffaf0, 0.85);
+      dirLight.position.set(6.5, 9.5, 6.5);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 35;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.25);
+      fillLight.position.set(-5, 4, -4);
+      scene.add(fillLight);
+
+      // Grup Utama
+      roomGroup = new THREE.Group();
+      scene.add(roomGroup);
+
+      dimensionLabelsGroup = new THREE.Group();
+      scene.add(dimensionLabelsGroup);
+
+      clearanceGroup = new THREE.Group();
+      scene.add(clearanceGroup);
+
+      collisionGroup = new THREE.Group();
+      scene.add(collisionGroup);
+
+      buildRoom();
+      applyLightingMode('day');
+      addInitialDemoLayout();
+      pushHistorySnapshot();
+      setupEvents();
+    }
+
+    // =========================================================================
+    // 5. PEMBANGUNAN RUANGAN, GRID & LABEL DIMENSI TEPI LANTAI
+    // =========================================================================
+    function disposeGroup(group) {
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        group.remove(child);
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+          else {
+            if (child.material.map) child.material.map.dispose();
+            child.material.dispose();
+          }
+        }
+      }
+    }
+
+    function buildRoom() {
+      disposeGroup(roomGroup);
+      disposeGroup(dimensionLabelsGroup);
+
+      const L = state.room.lengthCm / 100;
+      const W = state.room.widthCm / 100;
+      const H = state.room.heightCm / 100;
+      const wallThick = WALL_THICKNESS;
+      const floorThick = 0.08;
+
+      const maxDim = Math.max(L, W, H) * 1.45;
+      dirLight.shadow.camera.left = -maxDim;
+      dirLight.shadow.camera.right = maxDim;
+      dirLight.shadow.camera.top = maxDim;
+      dirLight.shadow.camera.bottom = -maxDim;
+      dirLight.shadow.camera.updateProjectionMatrix();
+
+      // 1. Lantai Utama
+      const floorTexture = createFloorTexture(state.room.floorMaterial, L, W);
+      const floorRoughness = state.room.floorMaterial === 'ceramic' ? 0.25 : state.room.floorMaterial === 'concrete' ? 0.85 : 0.55;
+      floorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(L, floorThick, W),
+        new THREE.MeshStandardMaterial({ map: floorTexture, roughness: floorRoughness, metalness: 0.05 })
+      );
+      floorMesh.position.set(0, -floorThick / 2, 0);
+      floorMesh.receiveShadow = true;
+      roomGroup.add(floorMesh);
+
+      // 2. Grid Penggaris Halus (50 cm)
+      gridHelper = createCustomFloorGrid(L, W, 0.5);
+      gridHelper.position.y = 0.002;
+      roomGroup.add(gridHelper);
+
+      // 3. Dua Dinding Utama (Cutaway L-Shape)
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(state.room.wallColor),
+        roughness: 0.88,
+        metalness: 0.02,
+      });
+
+      wallBackMesh = new THREE.Mesh(new THREE.BoxGeometry(L + wallThick, H, wallThick), wallMat);
+      wallBackMesh.position.set(-wallThick / 2, H / 2, -W / 2 - wallThick / 2);
+      wallBackMesh.castShadow = true;
+      wallBackMesh.receiveShadow = true;
+      roomGroup.add(wallBackMesh);
+
+      wallLeftMesh = new THREE.Mesh(new THREE.BoxGeometry(wallThick, H, W), wallMat);
+      wallLeftMesh.position.set(-L / 2 - wallThick / 2, H / 2, 0);
+      wallLeftMesh.castShadow = true;
+      wallLeftMesh.receiveShadow = true;
+      roomGroup.add(wallLeftMesh);
+
+      // 4. Plint / Baseboard Putih
+      const plinthMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+      const plinthH = 0.09;
+      const plinthT = 0.02;
+
+      const backPlinth = new THREE.Mesh(new THREE.BoxGeometry(L, plinthH, plinthT), plinthMat);
+      backPlinth.position.set(0, plinthH / 2, -W / 2 + plinthT / 2);
+      backPlinth.receiveShadow = true;
+      roomGroup.add(backPlinth);
+
+      const leftPlinth = new THREE.Mesh(new THREE.BoxGeometry(plinthT, plinthH, W), plinthMat);
+      leftPlinth.position.set(-L / 2 + plinthT / 2, plinthH / 2, 0);
+      leftPlinth.receiveShadow = true;
+      roomGroup.add(leftPlinth);
+
+      // 5. Garis & Label Dimensi Arsitektural di Tepi Lantai 3D
+      buildFloorDimensionAnnotations(L, W);
+
+      // Clamp furnitur & perbarui statistik
+      state.furnitureItems.forEach((item) => clampFurnitureToRoom(item));
+      updateSelectionBox();
+      updateClearanceGuides();
+      checkCollisions();
+      updateRoomStats();
+    }
+
+    function buildFloorDimensionAnnotations(L, W) {
+      const offset = 0.28;
+      const tick = 0.09;
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.75 });
+
+      // Garis Dimensi Panjang (Depan, sepanjang X di Z = +W/2 + offset)
+      const zFront = W / 2 + offset;
+      const lenPts = [
+        new THREE.Vector3(-L / 2, 0.006, zFront),
+        new THREE.Vector3(L / 2, 0.006, zFront),
+        new THREE.Vector3(-L / 2, 0.006, zFront - tick),
+        new THREE.Vector3(-L / 2, 0.006, zFront + tick),
+        new THREE.Vector3(L / 2, 0.006, zFront - tick),
+        new THREE.Vector3(L / 2, 0.006, zFront + tick),
+      ];
+      const lenGeo = new THREE.BufferGeometry().setFromPoints(lenPts);
+      dimensionLabelsGroup.add(new THREE.LineSegments(lenGeo, lineMat));
+
+      const lenLabel = createDimensionLabelMesh(`Panjang: ${state.room.lengthCm} cm`);
+      lenLabel.position.set(0, 0.01, zFront + 0.16);
+      dimensionLabelsGroup.add(lenLabel);
+
+      // Garis Dimensi Lebar (Kanan, sepanjang Z di X = +L/2 + offset)
+      const xRight = L / 2 + offset;
+      const widPts = [
+        new THREE.Vector3(xRight, 0.006, -W / 2),
+        new THREE.Vector3(xRight, 0.006, W / 2),
+        new THREE.Vector3(xRight - tick, 0.006, -W / 2),
+        new THREE.Vector3(xRight + tick, 0.006, -W / 2),
+        new THREE.Vector3(xRight - tick, 0.006, W / 2),
+        new THREE.Vector3(xRight + tick, 0.006, W / 2),
+      ];
+      const widGeo = new THREE.BufferGeometry().setFromPoints(widPts);
+      dimensionLabelsGroup.add(new THREE.LineSegments(widGeo, lineMat));
+
+      const widLabel = createDimensionLabelMesh(`Lebar: ${state.room.widthCm} cm`);
+      widLabel.position.set(xRight + 0.18, 0.01, 0);
+      widLabel.rotation.z = -Math.PI / 2;
+      dimensionLabelsGroup.add(widLabel);
+    }
+
+    function createCustomFloorGrid(lengthM, widthM, stepM) {
+      const vertices = [];
+      const halfL = lengthM / 2;
+      const halfW = widthM / 2;
+
+      for (let x = -halfL; x <= halfL + 0.001; x += stepM) {
+        const clampedX = Math.min(x, halfL);
+        vertices.push(clampedX, 0, -halfW, clampedX, 0, halfW);
+      }
+      for (let z = -halfW; z <= halfW + 0.001; z += stepM) {
+        const clampedZ = Math.min(z, halfW);
+        vertices.push(-halfL, 0, clampedZ, halfL, 0, clampedZ);
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      const material = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.22 });
+      return new THREE.LineSegments(geometry, material);
+    }
+
+    // =========================================================================
+    // 6. SUASANA PENCAHAYAAN (SIANG / MALAM) & QUICK STYLE PRESETS
+    // =========================================================================
+    function applyLightingMode(mode) {
+      state.lightingMode = mode;
+      const btnDay = document.getElementById('btn-light-day');
+      const btnNight = document.getElementById('btn-light-night');
+
+      const activeDayCls = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition flex items-center gap-1 bg-white text-amber-600 shadow-sm';
+      const activeNightCls = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition flex items-center gap-1 bg-slate-800 text-amber-300 shadow-sm';
+      const inactiveCls = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition flex items-center gap-1 text-slate-600 hover:text-slate-900';
+
+      if (mode === 'day') {
+        btnDay.className = activeDayCls;
+        btnNight.className = inactiveCls;
+
+        scene.background = new THREE.Color('#e8edf2');
+        ambientLight.color.set('#ffffff');
+        ambientLight.intensity = 0.58;
+        hemiLight.intensity = 0.35;
+        dirLight.color.set('#fffaf0');
+        dirLight.intensity = 0.88;
+        fillLight.color.set('#e0f2fe');
+        fillLight.intensity = 0.26;
+      } else {
+        btnDay.className = inactiveCls;
+        btnNight.className = activeNightCls;
+
+        scene.background = new THREE.Color('#1a2234');
+        ambientLight.color.set('#ffd7a8');
+        ambientLight.intensity = 0.24;
+        hemiLight.intensity = 0.14;
+        dirLight.color.set('#ffb978');
+        dirLight.intensity = 0.36;
+        fillLight.color.set('#6366f1');
+        fillLight.intensity = 0.15;
+      }
+
+      // Perbarui intensitas semua lampu interior (Standing Lamp & Meja Nakas)
+      state.furnitureItems.forEach((item) => updateItemLampState(item));
+    }
+
+    function updateItemLampState(item) {
+      if (!item || !item.userData) return;
+      const isNight = state.lightingMode === 'night';
+      if (item.userData.lampLight) {
+        item.userData.lampLight.intensity = isNight ? 1.45 : 0.12;
+      }
+      if (item.userData.lampShadeMat) {
+        item.userData.lampShadeMat.emissive.set(isNight ? '#ffae52' : '#fff3d6');
+        item.userData.lampShadeMat.emissiveIntensity = isNight ? 0.85 : 0.08;
+      }
+    }
+
+    function applyStylePreset(preset) {
+      if (preset === 'japandi') {
+        state.room.floorMaterial = 'oak';
+        state.room.wallColor = '#f2ece1';
+        applyLightingMode('night');
+        showToast('Tema "Japandi Warm" diterapkan');
+      } else if (preset === 'scandinavian') {
+        state.room.floorMaterial = 'birch';
+        state.room.wallColor = '#f8fafc';
+        applyLightingMode('day');
+        showToast('Tema "Scandinavian Bright" diterapkan');
+      } else if (preset === 'industrial') {
+        state.room.floorMaterial = 'concrete';
+        state.room.wallColor = '#cfd6de';
+        applyLightingMode('day');
+        showToast('Tema "Modern Industrial" diterapkan');
+      }
+
+      document.getElementById('select-floor-material').value = state.room.floorMaterial;
+      document.getElementById('input-wall-color').value = state.room.wallColor;
+      buildRoom();
+      pushHistorySnapshot();
+    }
+
+    // =========================================================================
+    // 7. GENERATOR MODEL 3D PROSEDURAL UNTUK 24 ASET
+    // =========================================================================
+    function createMesh(geometry, material, x = 0, y = 0, z = 0, cast = true, receive = true) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = cast;
+      mesh.receiveShadow = receive;
+      return mesh;
+    }
+
+    function createFurnitureModel(type, primaryColorHex) {
+      const catalogItem = FURNITURE_CATALOG.find((c) => c.type === type);
+      if (!catalogItem) return null;
+
+      const group = new THREE.Group();
+      const colorHex = primaryColorHex || catalogItem.defaultColor;
+      const primaryMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(colorHex), roughness: 0.72, metalness: 0.05 });
+
+      const addPrimary = (geo, x, y, z, cast = true, receive = true) => {
+        const m = createMesh(geo, primaryMat, x, y, z, cast, receive);
+        group.add(m);
+        return m;
+      };
+
+      // Material pendukung standar
+      const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.65 });
+      const midWoodMat = new THREE.MeshStandardMaterial({ color: 0x9c7248, roughness: 0.62 });
+      const metalMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.72 });
+      const blackMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.7 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.88 });
+      const whiteFabricMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+      const creamFabricMat = new THREE.MeshStandardMaterial({ color: 0xeae2d6, roughness: 0.85 });
+      const ceramicWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.05 });
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0xcbe8ff,
+        transparent: true,
+        opacity: 0.42,
+        roughness: 0.08,
+        metalness: 0.3,
+      });
+      const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.06, metalness: 0.88 });
+
+      let lampLight = null;
+      let lampShadeMat = null;
+
+      // -------------------- A. ARSITEKTUR & PARTISI --------------------
+      if (type === 'door_single') {
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 });
+        const trimD = 0.19;
+        group.add(createMesh(new THREE.BoxGeometry(0.055, 2.10, trimD), frameMat, -0.4225, 1.05, 0));
+        group.add(createMesh(new THREE.BoxGeometry(0.055, 2.10, trimD), frameMat, 0.4225, 1.05, 0));
+        group.add(createMesh(new THREE.BoxGeometry(0.90, 0.055, trimD), frameMat, 0, 2.0725, 0));
+        group.add(createMesh(new THREE.BoxGeometry(0.84, 0.015, 0.16), metalMat, 0, 0.0075, 0));
+        addPrimary(new THREE.BoxGeometry(0.79, 2.03, 0.16), 0, 1.025, 0);
+        const insetMat = new THREE.MeshStandardMaterial({ color: 0x000000, transparent: true, opacity: 0.09, roughness: 0.8 });
+        group.add(createMesh(new THREE.BoxGeometry(0.56, 0.78, 0.166), insetMat, 0, 1.48, 0, false, true));
+        group.add(createMesh(new THREE.BoxGeometry(0.56, 0.72, 0.166), insetMat, 0, 0.56, 0, false, true));
+        [0.092, -0.092].forEach((zSide) => {
+          const dir = zSide > 0 ? 1 : -1;
+          group.add(createMesh(new THREE.BoxGeometry(0.035, 0.14, 0.01), chromeMat, 0.30, 0.98, zSide - dir * 0.006));
+          group.add(createMesh(new THREE.BoxGeometry(0.11, 0.02, 0.018), chromeMat, 0.26, 1.00, zSide + dir * 0.028));
+        });
+
+      } else if (type === 'door_sliding') {
+        const trimD = 0.19;
+        // Kusen luar aluminium/kayu
+        addPrimary(new THREE.BoxGeometry(1.80, 0.07, trimD), 0, 2.115, 0);
+        addPrimary(new THREE.BoxGeometry(0.06, 2.15, trimD), -0.87, 1.075, 0);
+        addPrimary(new THREE.BoxGeometry(0.06, 2.15, trimD), 0.87, 1.075, 0);
+        group.add(createMesh(new THREE.BoxGeometry(1.80, 0.025, trimD), metalMat, 0, 0.0125, 0));
+        // 2 Daun pintu geser dengan kaca besar
+        [-0.42, 0.42].forEach((xOff, idx) => {
+          const zOff = idx === 0 ? -0.02 : 0.025;
+          addPrimary(new THREE.BoxGeometry(0.86, 0.05, 0.05), xOff, 2.05, zOff);
+          addPrimary(new THREE.BoxGeometry(0.86, 0.07, 0.05), xOff, 0.05, zOff);
+          addPrimary(new THREE.BoxGeometry(0.05, 2.05, 0.05), xOff - 0.405, 1.05, zOff);
+          addPrimary(new THREE.BoxGeometry(0.05, 2.05, 0.05), xOff + 0.405, 1.05, zOff);
+          group.add(createMesh(new THREE.BoxGeometry(0.76, 1.94, 0.015), glassMat, xOff, 1.05, zOff, false, false));
+          // Handle vertikal
+          group.add(createMesh(new THREE.BoxGeometry(0.018, 0.32, 0.075), chromeMat, xOff + (idx === 0 ? 0.34 : -0.34), 1.02, zOff));
+        });
+
+      } else if (type === 'window_large') {
+        const trimD = 0.19;
+        addPrimary(new THREE.BoxGeometry(1.80, 0.06, trimD), 0, 1.37, 0);
+        addPrimary(new THREE.BoxGeometry(1.80, 0.06, trimD), 0, 0.03, 0);
+        addPrimary(new THREE.BoxGeometry(0.06, 1.34, trimD), -0.87, 0.70, 0);
+        addPrimary(new THREE.BoxGeometry(0.06, 1.34, trimD), 0.87, 0.70, 0);
+        // Ambang bawah (windowsill)
+        group.add(createMesh(new THREE.BoxGeometry(1.88, 0.035, 0.24), ceramicWhiteMat, 0, 0.0175, 0.025));
+        // 2 Mullion vertikal (3 panel kaca)
+        addPrimary(new THREE.BoxGeometry(0.04, 1.30, 0.16), -0.29, 0.70, 0);
+        addPrimary(new THREE.BoxGeometry(0.04, 1.30, 0.16), 0.29, 0.70, 0);
+        addPrimary(new THREE.BoxGeometry(1.70, 0.03, 0.16), 0, 1.02, 0);
+        // Kaca refleksi langit
+        const winGlass = new THREE.MeshStandardMaterial({
+          color: 0xcbe8ff,
+          emissive: 0x7dd3fc,
+          emissiveIntensity: 0.22,
+          roughness: 0.08,
+          metalness: 0.35,
+        });
+        group.add(createMesh(new THREE.BoxGeometry(1.68, 1.28, 0.14), winGlass, 0, 0.70, 0, false, false));
+
+      } else if (type === 'wood_slat') {
+        // Partisi Kisi-Kisi Kayu (1.20 x 0.12 x 2.60 m)
+        addPrimary(new THREE.BoxGeometry(1.20, 0.05, 0.12), 0, 0.025, 0);
+        addPrimary(new THREE.BoxGeometry(1.20, 0.05, 0.12), 0, 2.575, 0);
+        const slatCount = 11;
+        for (let i = 0; i < slatCount; i++) {
+          const x = -0.55 + (i / (slatCount - 1)) * 1.10;
+          addPrimary(new THREE.BoxGeometry(0.045, 2.50, 0.09), x, 1.30, 0);
+        }
+
+      } else if (type === 'column_pillar') {
+        // Pilar Kolom Arsitektural (0.35 x 0.35 x 2.80 m)
+        addPrimary(new THREE.BoxGeometry(0.32, 2.80, 0.32), 0, 1.40, 0);
+        group.add(createMesh(new THREE.BoxGeometry(0.35, 0.12, 0.35), ceramicWhiteMat, 0, 0.06, 0));
+        group.add(createMesh(new THREE.BoxGeometry(0.35, 0.10, 0.35), ceramicWhiteMat, 0, 2.75, 0));
+
+      // -------------------- B. RUANG KELUARGA --------------------
+      } else if (type === 'sofa_l') {
+        // Sofa L-Shape Modular (2.40 x 1.60 x 0.85 m)
+        const legGeo = new THREE.CylinderGeometry(0.024, 0.018, 0.12, 10);
+        [
+          [-1.12, 0.06, -0.72], [1.12, 0.06, -0.72], [-1.12, 0.06, 0.04],
+          [0.35, 0.06, 0.04], [0.35, 0.06, 0.72], [1.12, 0.06, 0.72],
+        ].forEach(([x, y, z]) => group.add(createMesh(legGeo, darkWoodMat, x, y, z)));
+
+        // Basis utama horizontal & chaise kanan
+        addPrimary(new THREE.BoxGeometry(2.40, 0.18, 0.88), 0, 0.21, -0.36);
+        addPrimary(new THREE.BoxGeometry(0.86, 0.18, 0.76), 0.77, 0.21, 0.42);
+        // Sandaran belakang & sandaran tangan kiri-kanan
+        addPrimary(new THREE.BoxGeometry(2.40, 0.56, 0.18), 0, 0.56, -0.71);
+        addPrimary(new THREE.BoxGeometry(0.18, 0.40, 0.88), -1.11, 0.45, -0.36);
+        addPrimary(new THREE.BoxGeometry(0.18, 0.40, 1.60), 1.11, 0.45, 0.0);
+        // Bantalan dudukan (3 segmen + chaise)
+        addPrimary(new THREE.BoxGeometry(0.68, 0.15, 0.70), -0.68, 0.37, -0.27);
+        addPrimary(new THREE.BoxGeometry(0.68, 0.15, 0.70), 0.01, 0.37, -0.27);
+        addPrimary(new THREE.BoxGeometry(0.70, 0.15, 1.42), 0.69, 0.37, 0.08);
+        // Bantalan sandaran
+        [-0.68, 0.01, 0.69].forEach((x) => {
+          const c = addPrimary(new THREE.BoxGeometry(0.66, 0.36, 0.15), x, 0.62, -0.55);
+          c.rotation.x = -0.1;
+        });
+        // Bantal hias kontras
+        const p1 = createMesh(new THREE.BoxGeometry(0.34, 0.32, 0.12), creamFabricMat, -0.84, 0.56, -0.40);
+        p1.rotation.set(-0.15, 0.45, 0.08);
+        group.add(p1);
+        const p2 = createMesh(new THREE.BoxGeometry(0.34, 0.32, 0.12), creamFabricMat, 0.84, 0.56, -0.40);
+        p2.rotation.set(-0.15, -0.45, -0.08);
+        group.add(p2);
+
+      } else if (type === 'armchair') {
+        // Armchair Lounge (0.85 x 0.82 x 0.80 m)
+        const legGeo = new THREE.CylinderGeometry(0.022, 0.015, 0.20, 10);
+        [[-0.34, 0.10, -0.32], [0.34, 0.10, -0.32], [-0.34, 0.10, 0.32], [0.34, 0.10, 0.32]].forEach(([x, y, z]) => {
+          group.add(createMesh(legGeo, darkWoodMat, x, y, z));
+        });
+        addPrimary(new THREE.BoxGeometry(0.84, 0.15, 0.80), 0, 0.27, 0);
+        addPrimary(new THREE.BoxGeometry(0.64, 0.14, 0.66), 0, 0.41, 0.06);
+        addPrimary(new THREE.BoxGeometry(0.12, 0.34, 0.78), -0.36, 0.50, 0);
+        addPrimary(new THREE.BoxGeometry(0.12, 0.34, 0.78), 0.36, 0.50, 0);
+        const back = addPrimary(new THREE.BoxGeometry(0.76, 0.46, 0.14), 0, 0.57, -0.31);
+        back.rotation.x = -0.12;
+        group.add(createMesh(new THREE.BoxGeometry(0.34, 0.24, 0.10), creamFabricMat, 0, 0.56, -0.18));
+
+      } else if (type === 'coffee_table') {
+        // Coffee Table Kayu / Marmer (1.10 x 0.65 x 0.42 m)
+        addPrimary(new THREE.BoxGeometry(1.10, 0.045, 0.65), 0, 0.397, 0);
+        // Rak bawah kayu tipis
+        group.add(createMesh(new THREE.BoxGeometry(0.96, 0.025, 0.52), midWoodMat, 0, 0.14, 0));
+        // Rangka kaki besi ramping
+        const legGeo = new THREE.BoxGeometry(0.03, 0.38, 0.03);
+        [[-0.49, 0.19, -0.27], [0.49, 0.19, -0.27], [-0.49, 0.19, 0.27], [0.49, 0.19, 0.27]].forEach(([x, y, z]) => {
+          group.add(createMesh(legGeo, blackMetalMat, x, y, z));
+        });
+        // Dekorasi buku & vas mini
+        group.add(createMesh(new THREE.BoxGeometry(0.24, 0.03, 0.17), darkWoodMat, -0.24, 0.435, 0.05));
+        group.add(createMesh(new THREE.CylinderGeometry(0.045, 0.035, 0.11, 14), ceramicWhiteMat, 0.22, 0.475, -0.05));
+
+      } else if (type === 'tv_stand') {
+        // Rak TV Minimalis + TV (1.80 x 0.45 x 1.25 m)
+        const legGeo = new THREE.CylinderGeometry(0.02, 0.014, 0.16, 10);
+        [[-0.82, 0.08, -0.16], [0.82, 0.08, -0.16], [-0.82, 0.08, 0.16], [0.82, 0.08, 0.16]].forEach(([x, y, z]) => {
+          group.add(createMesh(legGeo, blackMetalMat, x, y, z));
+        });
+        addPrimary(new THREE.BoxGeometry(1.80, 0.36, 0.44), 0, 0.34, 0);
+        group.add(createMesh(new THREE.BoxGeometry(0.55, 0.28, 0.02), ceramicWhiteMat, -0.58, 0.34, 0.22));
+        group.add(createMesh(new THREE.BoxGeometry(0.55, 0.28, 0.02), ceramicWhiteMat, 0.58, 0.34, 0.22));
+        group.add(createMesh(new THREE.BoxGeometry(0.56, 0.26, 0.02), blackMetalMat, 0, 0.34, 0.215));
+        // TV 65 inch
+        group.add(createMesh(new THREE.BoxGeometry(0.50, 0.02, 0.20), blackMetalMat, 0, 0.53, -0.02));
+        group.add(createMesh(new THREE.BoxGeometry(0.08, 0.13, 0.04), blackMetalMat, 0, 0.595, -0.04));
+        group.add(createMesh(new THREE.BoxGeometry(1.38, 0.76, 0.035), blackMetalMat, 0, 0.94, -0.03));
+        const screenMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.5 });
+        group.add(createMesh(new THREE.BoxGeometry(1.34, 0.72, 0.01), screenMat, 0, 0.94, -0.01));
+
+      } else if (type === 'bookshelf') {
+        // Rak Buku Tinggi (0.90 x 0.35 x 2.00 m)
+        addPrimary(new THREE.BoxGeometry(0.035, 2.00, 0.35), -0.4325, 1.00, 0);
+        addPrimary(new THREE.BoxGeometry(0.035, 2.00, 0.35), 0.4325, 1.00, 0);
+        addPrimary(new THREE.BoxGeometry(0.84, 2.00, 0.02), 0, 1.00, -0.165);
+        const shelfYs = [0.04, 0.44, 0.84, 1.24, 1.62, 1.98];
+        shelfYs.forEach((y) => addPrimary(new THREE.BoxGeometry(0.86, 0.03, 0.34), 0, y, 0));
+        // Deretan buku dekoratif
+        const bookColors = [0x3b82f6, 0xef4444, 0x10b981, 0xf59e0b, 0x6366f1, 0x64748b];
+        [0.455, 0.855, 1.255].forEach((sy, rowIdx) => {
+          for (let b = 0; b < 5; b++) {
+            const bh = 0.22 + ((b + rowIdx) % 3) * 0.03;
+            const bMat = new THREE.MeshStandardMaterial({ color: bookColors[(b + rowIdx * 2) % bookColors.length], roughness: 0.7 });
+            group.add(createMesh(new THREE.BoxGeometry(0.045, bh, 0.22), bMat, -0.30 + b * 0.06 + rowIdx * 0.12, sy + bh / 2, 0.02));
+          }
+        });
+
+      // -------------------- C. KAMAR TIDUR --------------------
+      } else if (type === 'bed_king') {
+        // Kasur King Size (1.80 x 2.00 x 1.10 m)
+        const legGeo = new THREE.BoxGeometry(0.07, 0.14, 0.07);
+        [[-0.84, 0.07, -0.94], [0.84, 0.07, -0.94], [-0.84, 0.07, 0.94], [0.84, 0.07, 0.94]].forEach(([x, y, z]) => {
+          group.add(createMesh(legGeo, darkWoodMat, x, y, z));
+        });
+        group.add(createMesh(new THREE.BoxGeometry(1.80, 0.18, 2.00), darkWoodMat, 0, 0.23, 0));
+        group.add(createMesh(new THREE.BoxGeometry(1.80, 0.96, 0.10), darkWoodMat, 0, 0.62, -0.95));
+        addPrimary(new THREE.BoxGeometry(1.66, 0.56, 0.05), 0, 0.76, -0.89);
+        group.add(createMesh(new THREE.BoxGeometry(1.72, 0.24, 1.88), whiteFabricMat, 0, 0.44, 0.03));
+        addPrimary(new THREE.BoxGeometry(1.76, 0.25, 1.26), 0, 0.455, 0.35);
+        group.add(createMesh(new THREE.BoxGeometry(1.77, 0.07, 0.22), creamFabricMat, 0, 0.56, -0.22));
+        // 2 Bantal besar + 2 bantal depan
+        group.add(createMesh(new THREE.BoxGeometry(0.68, 0.14, 0.38), whiteFabricMat, -0.42, 0.62, -0.68));
+        group.add(createMesh(new THREE.BoxGeometry(0.68, 0.14, 0.38), whiteFabricMat, 0.42, 0.62, -0.68));
+
+      } else if (type === 'nightstand') {
+        // Meja Nakas + Lampu Tidur (0.50 x 0.42 x 0.85 m)
+        const legGeo = new THREE.CylinderGeometry(0.018, 0.014, 0.14, 10);
+        [[-0.20, 0.07, -0.16], [0.20, 0.07, -0.16], [-0.20, 0.07, 0.16], [0.20, 0.07, 0.16]].forEach(([x, y, z]) => {
+          group.add(createMesh(legGeo, darkWoodMat, x, y, z));
+        });
+        addPrimary(new THREE.BoxGeometry(0.50, 0.38, 0.42), 0, 0.33, 0);
+        group.add(createMesh(new THREE.BoxGeometry(0.44, 0.15, 0.02), creamFabricMat, 0, 0.41, 0.21));
+        group.add(createMesh(new THREE.BoxGeometry(0.44, 0.15, 0.02), creamFabricMat, 0, 0.24, 0.21));
+        group.add(createMesh(new THREE.BoxGeometry(0.08, 0.015, 0.02), chromeMat, 0, 0.41, 0.225));
+        group.add(createMesh(new THREE.BoxGeometry(0.08, 0.015, 0.02), chromeMat, 0, 0.24, 0.225));
+        // Lampu Tidur di atas nakas
+        group.add(createMesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 16), ceramicWhiteMat, 0, 0.56, -0.02));
+        group.add(createMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.14, 10), chromeMat, 0, 0.66, -0.02));
+        lampShadeMat = new THREE.MeshStandardMaterial({
+          color: 0xfff3d6,
+          emissive: 0xffae52,
+          emissiveIntensity: 0.1,
+          roughness: 0.8,
+        });
+        group.add(createMesh(new THREE.CylinderGeometry(0.09, 0.13, 0.18, 18), lampShadeMat, 0, 0.76, -0.02));
+        lampLight = new THREE.PointLight(0xffb463, 0.12, 3.8, 1.8);
+        lampLight.position.set(0, 0.74, -0.02);
+        group.add(lampLight);
+
+      } else if (type === 'wardrobe_3') {
+        // Lemari Pakaian 3 Pintu (1.80 x 0.58 x 2.15 m)
+        group.add(createMesh(new THREE.BoxGeometry(1.76, 0.08, 0.54), darkWoodMat, 0, 0.04, 0));
+        addPrimary(new THREE.BoxGeometry(1.80, 2.07, 0.55), 0, 1.115, -0.015);
+        [-0.595, 0, 0.595].forEach((x, idx) => {
+          const doorMat = idx === 1 ? mirrorMat : primaryMat;
+          group.add(createMesh(new THREE.BoxGeometry(0.58, 2.02, 0.025), doorMat, x, 1.115, 0.275));
+        });
+        // Handle
+        group.add(createMesh(new THREE.BoxGeometry(0.018, 0.40, 0.03), blackMetalMat, -0.35, 1.12, 0.30));
+        group.add(createMesh(new THREE.BoxGeometry(0.018, 0.40, 0.03), blackMetalMat, 0.25, 1.12, 0.30));
+        group.add(createMesh(new THREE.BoxGeometry(0.018, 0.40, 0.03), blackMetalMat, 0.35, 1.12, 0.30));
+
+      } else if (type === 'vanity') {
+        // Meja Rias + Cermin + Stool (1.00 x 0.48 x 1.40 m)
+        const legGeo = new THREE.CylinderGeometry(0.02, 0.015, 0.72, 10);
+        [[-0.45, 0.36, -0.19], [0.45, 0.36, -0.19], [-0.45, 0.36, 0.19], [0.45, 0.36, 0.19]].forEach(([x, y, z]) => {
+          group.add(createMesh(legGeo, darkWoodMat, x, y, z));
+        });
+        addPrimary(new THREE.BoxGeometry(1.00, 0.14, 0.48), 0, 0.74, 0);
+        group.add(createMesh(new THREE.BoxGeometry(0.10, 0.015, 0.02), chromeMat, -0.24, 0.74, 0.25));
+        group.add(createMesh(new THREE.BoxGeometry(0.10, 0.015, 0.02), chromeMat, 0.24, 0.74, 0.25));
+        // Cermin bulat + frame
+        const mirrorFrame = createMesh(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 28), darkWoodMat, 0, 1.12, -0.20);
+        mirrorFrame.rotation.x = Math.PI / 2;
+        group.add(mirrorFrame);
+        const mirrorFace = createMesh(new THREE.CylinderGeometry(0.255, 0.255, 0.035, 28), mirrorMat, 0, 1.12, -0.198);
+        mirrorFace.rotation.x = Math.PI / 2;
+        group.add(mirrorFace);
+        // Stool empuk kecil
+        group.add(createMesh(new THREE.CylinderGeometry(0.18, 0.15, 0.42, 16), creamFabricMat, 0, 0.21, 0.14));
+
+      // -------------------- D. DAPUR & RUANG MAKAN --------------------
+      } else if (type === 'kitchen_set') {
+        // Kitchen Set Lurus dengan Kompor & Sink (2.40 x 0.62 x 2.15 m)
+        // Kabinet bawah
+        addPrimary(new THREE.BoxGeometry(2.40, 0.84, 0.60), 0, 0.42, 0);
+        // Top table granit gelap
+        const counterMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.25, metalness: 0.15 });
+        group.add(createMesh(new THREE.BoxGeometry(2.42, 0.04, 0.62), counterMat, 0, 0.86, 0));
+        // Backsplash
+        group.add(createMesh(new THREE.BoxGeometry(2.40, 0.62, 0.025), ceramicWhiteMat, 0, 1.19, -0.29));
+        // Kabinet gantung atas
+        addPrimary(new THREE.BoxGeometry(2.40, 0.66, 0.35), 0, 1.82, -0.125);
+        // Kompor induksi (kiri) + 2 tungku
+        group.add(createMesh(new THREE.BoxGeometry(0.66, 0.015, 0.44), blackMetalMat, -0.62, 0.885, 0.02));
+        group.add(createMesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 18), metalMat, -0.78, 0.892, 0.02));
+        group.add(createMesh(new THREE.CylinderGeometry(0.08, 0.08, 0.02, 18), metalMat, -0.46, 0.892, 0.02));
+        // Cooker hood di atas kompor
+        group.add(createMesh(new THREE.BoxGeometry(0.72, 0.08, 0.46), chromeMat, -0.62, 1.46, -0.06));
+        // Kitchen Sink & Kran (kanan)
+        group.add(createMesh(new THREE.BoxGeometry(0.64, 0.02, 0.44), chromeMat, 0.62, 0.885, 0.02));
+        group.add(createMesh(new THREE.BoxGeometry(0.54, 0.022, 0.34), metalMat, 0.62, 0.888, 0.02));
+        group.add(createMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.24, 10), chromeMat, 0.62, 1.00, -0.18));
+        group.add(createMesh(new THREE.BoxGeometry(0.025, 0.025, 0.14), chromeMat, 0.62, 1.11, -0.12));
+
+      } else if (type === 'kitchen_island') {
+        // Kitchen Island + 2 Bar Stool (1.60 x 1.05 x 0.92 m)
+        addPrimary(new THREE.BoxGeometry(1.56, 0.87, 0.68), 0, 0.435, -0.14);
+        group.add(createMesh(new THREE.BoxGeometry(1.62, 0.05, 0.84), ceramicWhiteMat, 0, 0.895, -0.08));
+        // 2 Bar Stool di sisi depan
+        [-0.42, 0.42].forEach((x) => {
+          group.add(createMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.64, 10), blackMetalMat, x, 0.32, 0.34));
+          group.add(createMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 16), blackMetalMat, x, 0.01, 0.34));
+          group.add(createMesh(new THREE.CylinderGeometry(0.17, 0.16, 0.06, 18), midWoodMat, x, 0.66, 0.34));
+        });
+
+      } else if (type === 'dining_4') {
+        // Meja Makan 4 Kursi (1.40 x 1.35 x 0.85 m)
+        addPrimary(new THREE.BoxGeometry(1.40, 0.05, 0.84), 0, 0.74, 0);
+        const legGeo = new THREE.BoxGeometry(0.05, 0.715, 0.05);
+        [[-0.63, 0.3575, -0.36], [0.63, 0.3575, -0.36], [-0.63, 0.3575, 0.36], [0.63, 0.3575, 0.36]].forEach(([x, y, z]) => {
+          group.add(createMesh(legGeo, darkWoodMat, x, y, z));
+        });
+        const buildChair = (xPos, zPos, rotY) => {
+          const ch = new THREE.Group();
+          ch.position.set(xPos, 0, zPos);
+          ch.rotation.y = rotY;
+          const cl = new THREE.BoxGeometry(0.032, 0.44, 0.032);
+          [[-0.18, 0.22, -0.18], [0.18, 0.22, -0.18], [-0.18, 0.22, 0.18], [0.18, 0.22, 0.18]].forEach(([x, y, z]) => {
+            ch.add(createMesh(cl, darkWoodMat, x, y, z));
+          });
+          ch.add(createMesh(new THREE.BoxGeometry(0.42, 0.04, 0.42), primaryMat, 0, 0.46, 0));
+          ch.add(createMesh(new THREE.BoxGeometry(0.032, 0.40, 0.032), darkWoodMat, -0.18, 0.64, -0.18));
+          ch.add(createMesh(new THREE.BoxGeometry(0.032, 0.40, 0.032), darkWoodMat, 0.18, 0.64, -0.18));
+          ch.add(createMesh(new THREE.BoxGeometry(0.40, 0.22, 0.032), primaryMat, 0, 0.73, -0.18));
+          group.add(ch);
+        };
+        buildChair(-0.36, -0.46, 0);
+        buildChair(0.36, -0.46, 0);
+        buildChair(-0.36, 0.46, Math.PI);
+        buildChair(0.36, 0.46, Math.PI);
+
+      // -------------------- E. KAMAR MANDI --------------------
+      } else if (type === 'toilet') {
+        // Kloset Duduk (0.42 x 0.68 x 0.78 m)
+        addPrimary(new THREE.BoxGeometry(0.38, 0.42, 0.18), 0, 0.56, -0.24);
+        addPrimary(new THREE.BoxGeometry(0.40, 0.04, 0.20), 0, 0.77, -0.24);
+        group.add(createMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 12), chromeMat, 0, 0.79, -0.24));
+        addPrimary(new THREE.CylinderGeometry(0.15, 0.13, 0.36, 18), 0, 0.18, 0.02);
+        addPrimary(new THREE.CylinderGeometry(0.20, 0.16, 0.14, 20), 0, 0.37, 0.08);
+        group.add(createMesh(new THREE.CylinderGeometry(0.195, 0.195, 0.025, 20), ceramicWhiteMat, 0, 0.445, 0.08));
+
+      } else if (type === 'vanity_sink') {
+        // Wastafel Kabinet + Cermin (0.80 x 0.50 x 1.50 m)
+        addPrimary(new THREE.BoxGeometry(0.80, 0.54, 0.48), 0, 0.52, 0);
+        group.add(createMesh(new THREE.BoxGeometry(0.82, 0.04, 0.50), ceramicWhiteMat, 0, 0.81, 0));
+        group.add(createMesh(new THREE.CylinderGeometry(0.20, 0.16, 0.11, 20), ceramicWhiteMat, 0, 0.87, 0.02));
+        group.add(createMesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 10), chromeMat, 0, 0.91, -0.17));
+        group.add(createMesh(new THREE.BoxGeometry(0.02, 0.02, 0.11), chromeMat, 0, 0.98, -0.12));
+        // Cermin persegi panjang
+        group.add(createMesh(new THREE.BoxGeometry(0.72, 0.52, 0.025), blackMetalMat, 0, 1.24, -0.22));
+        group.add(createMesh(new THREE.BoxGeometry(0.68, 0.48, 0.03), mirrorMat, 0, 1.24, -0.218));
+
+      } else if (type === 'shower_box') {
+        // Shower Box Kaca (1.00 x 1.00 x 2.15 m)
+        group.add(createMesh(new THREE.BoxGeometry(1.00, 0.07, 1.00), ceramicWhiteMat, 0, 0.035, 0));
+        // Tiang sudut hitam/frame (warna utama)
+        [[-0.485, -0.485], [0.485, -0.485], [-0.485, 0.485], [0.485, 0.485]].forEach(([x, z]) => {
+          addPrimary(new THREE.BoxGeometry(0.03, 2.08, 0.03), x, 1.11, z);
+        });
+        // Frame atas
+        addPrimary(new THREE.BoxGeometry(1.00, 0.03, 0.03), 0, 2.135, 0.485);
+        addPrimary(new THREE.BoxGeometry(0.03, 0.03, 1.00), 0.485, 2.135, 0);
+        // 2 Dinding kaca depan & kanan
+        group.add(createMesh(new THREE.BoxGeometry(0.94, 2.04, 0.015), glassMat, 0, 1.09, 0.485, false, false));
+        group.add(createMesh(new THREE.BoxGeometry(0.015, 2.04, 0.94), glassMat, 0.485, 1.09, 0, false, false));
+        // Shower head
+        group.add(createMesh(new THREE.CylinderGeometry(0.015, 0.015, 1.45, 10), chromeMat, 0, 1.35, -0.44));
+        group.add(createMesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 16), chromeMat, 0, 2.04, -0.24));
+
+      // -------------------- F. DEKORASI & PENCAHAYAAN --------------------
+      } else if (type === 'standing_lamp') {
+        // Standing Lamp (0.42 x 0.42 x 1.65 m)
+        group.add(createMesh(new THREE.CylinderGeometry(0.16, 0.18, 0.03, 20), blackMetalMat, 0, 0.015, 0));
+        group.add(createMesh(new THREE.CylinderGeometry(0.014, 0.018, 1.38, 12), blackMetalMat, 0, 0.70, 0));
+        lampShadeMat = primaryMat;
+        lampShadeMat.emissive = new THREE.Color(0xffae52);
+        lampShadeMat.emissiveIntensity = 0.08;
+        addPrimary(new THREE.CylinderGeometry(0.14, 0.21, 0.30, 22, 1, false), 0, 1.50, 0);
+        lampLight = new THREE.PointLight(0xffb463, 0.12, 5.5, 1.6);
+        lampLight.position.set(0, 1.42, 0);
+        group.add(lampLight);
+
+      } else if (type === 'rug_rect') {
+        // Karpet Persegi (2.20 x 1.60 x 0.02 m)
+        addPrimary(new THREE.BoxGeometry(2.20, 0.014, 1.60), 0, 0.007, 0, false, true);
+        group.add(createMesh(new THREE.BoxGeometry(1.96, 0.016, 1.36), whiteFabricMat, 0, 0.008, 0, false, true));
+        addPrimary(new THREE.BoxGeometry(1.84, 0.018, 1.24), 0, 0.009, 0, false, true);
+
+      } else if (type === 'rug_round') {
+        // Karpet Bulat (1.60 x 1.60 x 0.02 m)
+        addPrimary(new THREE.CylinderGeometry(0.80, 0.80, 0.015, 36), 0, 0.0075, 0, false, true);
+        group.add(createMesh(new THREE.CylinderGeometry(0.68, 0.68, 0.017, 36), whiteFabricMat, 0, 0.0085, 0, false, true));
+        addPrimary(new THREE.CylinderGeometry(0.62, 0.62, 0.019, 36), 0, 0.0095, 0, false, true);
+
+      } else if (type === 'monstera') {
+        // Tanaman Hias Monstera (0.60 x 0.60 x 1.35 m)
+        addPrimary(new THREE.CylinderGeometry(0.19, 0.14, 0.36, 20), 0, 0.18, 0);
+        addPrimary(new THREE.CylinderGeometry(0.205, 0.195, 0.04, 20), 0, 0.35, 0);
+        const soilMat = new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 1.0 });
+        group.add(createMesh(new THREE.CylinderGeometry(0.175, 0.175, 0.02, 16), soilMat, 0, 0.35, 0));
+        const stemMat = new THREE.MeshStandardMaterial({ color: 0x2e5e2e, roughness: 0.8 });
+        const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x1e6b34, roughness: 0.52 });
+        const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x2d8a47, roughness: 0.52 });
+        // 7 Tangkai & daun lebar monstera
+        const angles = [0, 0.9, 1.8, 2.7, 3.6, 4.5, 5.4];
+        angles.forEach((ang, idx) => {
+          const h = 0.55 + (idx % 3) * 0.22;
+          const r = 0.18 + (idx % 2) * 0.08;
+          const stem = createMesh(new THREE.CylinderGeometry(0.01, 0.014, h, 8), stemMat, Math.cos(ang) * r * 0.45, 0.35 + h * 0.45, Math.sin(ang) * r * 0.45);
+          stem.rotation.z = -Math.cos(ang) * 0.32;
+          stem.rotation.x = Math.sin(ang) * 0.32;
+          group.add(stem);
+
+          const leaf = createMesh(
+            new THREE.CylinderGeometry(0.15, 0.11, 0.012, 7),
+            idx % 2 === 0 ? leafMat1 : leafMat2,
+            Math.cos(ang) * r,
+            0.35 + h * 0.92,
+            Math.sin(ang) * r
+          );
+          leaf.rotation.z = -Math.cos(ang) * 0.55;
+          leaf.rotation.x = Math.sin(ang) * 0.55;
+          group.add(leaf);
+        });
+      }
+
+      group.userData = {
+        id: state.nextId++,
+        type,
+        category: catalogItem.category || 'living',
+        isWallMounted: Boolean(catalogItem.isWallMounted),
+        isRug: Boolean(catalogItem.isRug),
+        wallSide: 'back',
+        elevationCm: catalogItem.defaultElevationCm || 0,
+        name: catalogItem.name,
+        baseDimensions: { ...catalogItem.dims },
+        currentDimensions: { ...catalogItem.dims },
+        primaryColor: colorHex,
+        primaryMaterial: primaryMat,
+        lampLight,
+        lampShadeMat,
+        isFurnitureRoot: true,
+      };
+
+      updateItemLampState(group);
+      return group;
+    }
+
+    // =========================================================================
+    // 8. MANAJEMEN OBJEK, SNAP DINDING, CLEARANCE GUIDES, TABRAKAN & STATISTIK
+    // =========================================================================
+    function addFurniture(type, position = null, customOptions = null, recordHistory = true) {
+      const color = customOptions ? customOptions.primaryColor : null;
+      const item = createFurnitureModel(type, color);
+      if (!item) return null;
+
+      if (item.userData.isWallMounted) {
+        if (customOptions && customOptions.wallSide) item.userData.wallSide = customOptions.wallSide;
+        if (customOptions && typeof customOptions.elevationCm === 'number') item.userData.elevationCm = customOptions.elevationCm;
+        if (position) {
+          item.position.set(position.x, item.userData.elevationCm / 100, position.z);
+          if (!customOptions || !customOptions.wallSide) {
+            snapWallMountedToNearestWall(item, position.x, position.z);
+          }
+        } else {
+          const wallCount = state.furnitureItems.filter((f) => f.userData.isWallMounted).length;
+          const offset = ((wallCount % 3) - 1) * 1.1;
+          item.userData.wallSide = 'back';
+          item.position.set(offset, item.userData.elevationCm / 100, -state.room.widthCm / 200);
+        }
+      } else if (position) {
+        item.position.set(position.x, 0, position.z);
+      } else {
+        const offset = ((state.furnitureItems.length % 5) - 2) * 0.28;
+        item.position.set(offset, 0, offset * 0.6);
+      }
+
+      if (customOptions) {
+        if (!item.userData.isWallMounted && typeof customOptions.rotationY === 'number') {
+          item.rotation.y = customOptions.rotationY;
+        }
+        if (customOptions.currentDimensions) {
+          applyFurnitureDimensions(
+            item,
+            customOptions.currentDimensions.length,
+            customOptions.currentDimensions.width,
+            customOptions.currentDimensions.height,
+            false
+          );
+        }
+      }
+
+      snapPositionToGrid(item);
+      clampFurnitureToRoom(item);
+
+      scene.add(item);
+      state.furnitureItems.push(item);
+      updateFurnitureCount();
+      selectFurniture(item);
+      checkCollisions();
+      updateRoomStats();
+
+      if (recordHistory) pushHistorySnapshot();
+      return item;
+    }
+
+    function snapWallMountedToNearestWall(obj, targetX, targetZ) {
+      if (!obj || !obj.userData.isWallMounted) return;
+      const halfRoomL = state.room.lengthCm / 200;
+      const halfRoomW = state.room.widthCm / 200;
+
+      const distToBack = Math.abs(targetZ - (-halfRoomW));
+      const distToLeft = Math.abs(targetX - (-halfRoomL));
+
+      if (distToBack <= distToLeft) {
+        obj.userData.wallSide = 'back';
+        obj.position.x = targetX;
+      } else {
+        obj.userData.wallSide = 'left';
+        obj.position.z = targetZ;
+      }
+      clampWallMountedToRoom(obj);
+    }
+
+    function clampWallMountedToRoom(obj) {
+      const halfRoomL = state.room.lengthCm / 200;
+      const halfRoomW = state.room.widthCm / 200;
+      const roomH = state.room.heightCm / 100;
+      const wallCenterOffset = WALL_THICKNESS / 2;
+
+      const objLenM = obj.userData.currentDimensions.length / 100;
+      const objHeightM = obj.userData.currentDimensions.height / 100;
+      const halfObjLen = Math.min(objLenM / 2, obj.userData.wallSide === 'back' ? halfRoomL : halfRoomW);
+      const margin = 0.02;
+
+      const maxElevM = Math.max(0, roomH - objHeightM);
+      const isDoor = obj.userData.type === 'door_single' || obj.userData.type === 'door_sliding';
+      const elevM = isDoor ? 0 : Math.max(0, Math.min(maxElevM, (obj.userData.elevationCm || 0) / 100));
+      obj.userData.elevationCm = Math.round(elevM * 100);
+      obj.position.y = elevM;
+
+      if (obj.userData.wallSide === 'back') {
+        obj.rotation.y = 0;
+        const minX = -halfRoomL + halfObjLen + margin;
+        const maxX = halfRoomL - halfObjLen - margin;
+        obj.position.x = minX <= maxX ? Math.max(minX, Math.min(maxX, obj.position.x)) : 0;
+        obj.position.z = -halfRoomW - wallCenterOffset;
+      } else {
+        obj.rotation.y = Math.PI / 2;
+        const minZ = -halfRoomW + halfObjLen + margin;
+        const maxZ = halfRoomW - halfObjLen - margin;
+        obj.position.z = minZ <= maxZ ? Math.max(minZ, Math.min(maxZ, obj.position.z)) : 0;
+        obj.position.x = -halfRoomL - wallCenterOffset;
+      }
+    }
+
+    function selectFurniture(obj) {
+      if (selectionBoxHelper) {
+        scene.remove(selectionBoxHelper);
+        if (selectionBoxHelper.geometry) selectionBoxHelper.geometry.dispose();
+        if (selectionBoxHelper.material) selectionBoxHelper.material.dispose();
+        selectionBoxHelper = null;
+      }
+
+      state.selectedObject = obj || null;
+
+      if (state.selectedObject) {
+        selectionBoxHelper = new THREE.BoxHelper(state.selectedObject, 0x4f46e5);
+        scene.add(selectionBoxHelper);
+        updatePropertiesPanel(state.selectedObject);
+      } else {
+        document.getElementById('props-empty').classList.remove('hidden');
+        document.getElementById('props-active').classList.add('hidden');
+      }
+
+      updateClearanceGuides();
+    }
+
+    function updateSelectionBox() {
+      if (selectionBoxHelper && state.selectedObject) {
+        selectionBoxHelper.setFromObject(state.selectedObject);
+      }
+    }
+
+    /** Smart Clearance Guides: garis bantu tipis biru/oranye + angka jarak cm ke 4 sisi ruangan */
+    function updateClearanceGuides() {
+      disposeGroup(clearanceGroup);
+      const labelLayer = document.getElementById('clearance-labels-layer');
+      labelLayer.innerHTML = '';
+      clearanceActiveLines = [];
+
+      const obj = state.selectedObject;
+      if (!obj) return;
+
+      obj.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(obj);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+
+      const halfL = state.room.lengthCm / 200;
+      const halfW = state.room.widthCm / 200;
+      const yLine = obj.userData.isWallMounted ? Math.max(0.15, center.y) : 0.03;
+
+      const segments = [];
+
+      if (obj.userData.isWallMounted) {
+        // Untuk Pintu & Jendela, tampilkan jarak ke ujung kiri & kanan dinding tempat ia menempel
+        if (obj.userData.wallSide === 'back') {
+          segments.push({ p1: new THREE.Vector3(-halfL, yLine, -halfW + 0.04), p2: new THREE.Vector3(box.min.x, yLine, -halfW + 0.04) });
+          segments.push({ p1: new THREE.Vector3(box.max.x, yLine, -halfW + 0.04), p2: new THREE.Vector3(halfL, yLine, -halfW + 0.04) });
+        } else {
+          segments.push({ p1: new THREE.Vector3(-halfL + 0.04, yLine, -halfW), p2: new THREE.Vector3(-halfL + 0.04, yLine, box.min.z) });
+          segments.push({ p1: new THREE.Vector3(-halfL + 0.04, yLine, box.max.z), p2: new THREE.Vector3(-halfL + 0.04, yLine, halfW) });
+        }
+      } else {
+        // 4 Arah: Kiri (-X), Kanan (+X), Belakang (-Z), Depan (+Z)
+        segments.push({ p1: new THREE.Vector3(-halfL, yLine, center.z), p2: new THREE.Vector3(box.min.x, yLine, center.z) });
+        segments.push({ p1: new THREE.Vector3(box.max.x, yLine, center.z), p2: new THREE.Vector3(halfL, yLine, center.z) });
+        segments.push({ p1: new THREE.Vector3(center.x, yLine, -halfW), p2: new THREE.Vector3(center.x, yLine, box.min.z) });
+        segments.push({ p1: new THREE.Vector3(center.x, yLine, box.max.z), p2: new THREE.Vector3(center.x, yLine, halfW) });
+      }
+
+      segments.forEach(({ p1, p2 }) => {
+        const distM = p1.distanceTo(p2);
+        const distCm = Math.round(distM * 100);
+        if (distCm < 2) return;
+
+        // Biru jika lalu-lalang lega (>= 60 cm), Oranye jika sempit (< 60 cm)
+        const isTight = distCm < 60;
+        const lineColor = isTight ? 0xf97316 : 0x2563eb;
+
+        const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+        const mat = new THREE.LineBasicMaterial({ color: lineColor, transparent: true, opacity: 0.9 });
+        clearanceGroup.add(new THREE.Line(geo, mat));
+
+        const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+        const el = document.createElement('div');
+        el.className = `clearance-label ${isTight ? 'bg-orange-500 text-white' : 'bg-blue-600 text-white'}`;
+        el.textContent = `${distCm} cm`;
+        labelLayer.appendChild(el);
+
+        clearanceActiveLines.push({ midpoint: mid, labelEl: el });
+      });
+
+      projectClearanceLabels();
+    }
+
+    /** Memproyeksikan posisi 3D titik tengah garis clearance ke koordinat layar 2D */
+    function projectClearanceLabels() {
+      if (clearanceActiveLines.length === 0 || !renderer) return;
+      const width = renderer.domElement.clientWidth;
+      const height = renderer.domElement.clientHeight;
+
+      clearanceActiveLines.forEach((entry) => {
+        const projected = entry.midpoint.clone().project(camera);
+        if (projected.z > 1) {
+          entry.labelEl.style.display = 'none';
+          return;
+        }
+        const x = (projected.x * 0.5 + 0.5) * width;
+        const y = (-projected.y * 0.5 + 0.5) * height;
+        entry.labelEl.style.display = 'block';
+        entry.labelEl.style.left = `${x}px`;
+        entry.labelEl.style.top = `${y}px`;
+      });
+    }
+
+    /** Deteksi Tabrakan (Collision Warning) antar furnitur & batas lantai */
+    function checkCollisions() {
+      disposeGroup(collisionGroup);
+
+      const collidingSet = new Set();
+      const halfL = state.room.lengthCm / 200;
+      const halfW = state.room.widthCm / 200;
+      const tol = 0.025; // Toleransi 2.5 cm agar furnitur yang menempel rapi tidak dianggap bertabrakan
+
+      const boxes = state.furnitureItems.map((item) => {
+        item.updateMatrixWorld(true);
+        const b = new THREE.Box3().setFromObject(item);
+        return { item, box: b };
+      });
+
+      for (let i = 0; i < boxes.length; i++) {
+        const a = boxes[i];
+        if (a.item.userData.isRug) continue;
+
+        // Cek keluar batas lantai untuk objek non-dinding
+        if (!a.item.userData.isWallMounted) {
+          if (
+            a.box.min.x < -halfL - 0.03 || a.box.max.x > halfL + 0.03 ||
+            a.box.min.z < -halfW - 0.03 || a.box.max.z > halfW + 0.03
+          ) {
+            collidingSet.add(a);
+          }
+        }
+
+        // Cek tumpang tindih dengan objek lain
+        for (let j = i + 1; j < boxes.length; j++) {
+          const b = boxes[j];
+          if (b.item.userData.isRug) continue;
+
+          const overlapX = a.box.min.x + tol < b.box.max.x - tol && a.box.max.x - tol > b.box.min.x + tol;
+          const overlapY = a.box.min.y + tol < b.box.max.y - tol && a.box.max.y - tol > b.box.min.y + tol;
+          const overlapZ = a.box.min.z + tol < b.box.max.z - tol && a.box.max.z - tol > b.box.min.z + tol;
+
+          if (overlapX && overlapY && overlapZ) {
+            collidingSet.add(a);
+            collidingSet.add(b);
+          }
+        }
+      }
+
+      // Render kotak highlight merah transparan pada objek yang bertabrakan
+      const redMat = new THREE.MeshBasicMaterial({
+        color: 0xef4444,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+      });
+
+      collidingSet.forEach(({ box }) => {
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(size.x + 0.02, size.y + 0.02, size.z + 0.02), redMat);
+        mesh.position.copy(center);
+        collisionGroup.add(mesh);
+      });
+
+      const badge = document.getElementById('collision-warning-badge');
+      if (collidingSet.size > 0) {
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    /** Menghitung Total Luas Lantai (m²) dan Persentase Area Terisi (%) secara akurat */
+    function updateRoomStats() {
+      const L = state.room.lengthCm / 100;
+      const W = state.room.widthCm / 100;
+      const totalArea = L * W;
+
+      // Sampling grid 10 cm x 10 cm agar furnitur yang berdekatan/tumpang tindih tidak terhitung ganda
+      const step = 0.1;
+      const halfL = L / 2;
+      const halfW = W / 2;
+
+      const floorBoxes = state.furnitureItems
+        .filter((it) => !it.userData.isWallMounted && !it.userData.isRug)
+        .map((it) => {
+          it.updateMatrixWorld(true);
+          return new THREE.Box3().setFromObject(it);
+        });
+
+      let totalCells = 0;
+      let filledCells = 0;
+
+      for (let x = -halfL + step / 2; x < halfL; x += step) {
+        for (let z = -halfW + step / 2; z < halfW; z += step) {
+          totalCells++;
+          for (let i = 0; i < floorBoxes.length; i++) {
+            const b = floorBoxes[i];
+            if (x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z) {
+              filledCells++;
+              break;
+            }
+          }
+        }
+      }
+
+      const pct = totalCells > 0 ? Math.min(100, Math.round((filledCells / totalCells) * 100)) : 0;
+
+      document.getElementById('stat-dimensions').textContent =
+        `${state.room.lengthCm} × ${state.room.widthCm} × ${state.room.heightCm} cm`;
+      document.getElementById('stat-floor-area').textContent = `${totalArea.toFixed(1).replace('.', ',')} m²`;
+      document.getElementById('stat-occupancy').textContent = `${pct}%`;
+
+      const bar = document.getElementById('stat-occupancy-bar');
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${
+        pct > 75 ? 'bg-amber-400' : 'bg-sky-400'
+      }`;
+    }
+
+    function applyFurnitureDimensions(obj, lengthCm, widthCm, heightCm, recordHistory = true) {
+      if (!obj) return;
+      const base = obj.userData.baseDimensions;
+      const maxL = obj.userData.isWallMounted ? Math.max(state.room.lengthCm, state.room.widthCm) : 800;
+      const maxH = obj.userData.isWallMounted ? state.room.heightCm : 500;
+      const safeL = Math.max(15, Math.min(maxL, Number(lengthCm) || base.length));
+      const safeW = Math.max(5, Math.min(800, Number(widthCm) || base.width));
+      const safeH = Math.max(1, Math.min(maxH, Number(heightCm) || base.height));
+
+      obj.scale.set(safeL / base.length, safeH / base.height, safeW / base.width);
+      obj.userData.currentDimensions = { length: safeL, width: safeW, height: safeH };
+      clampFurnitureToRoom(obj);
+      updateSelectionBox();
+      updateClearanceGuides();
+      checkCollisions();
+      updateRoomStats();
+      if (recordHistory) pushHistorySnapshot();
+    }
+
+    function snapPositionToGrid(obj) {
+      const snapM = state.snapCm / 100;
+      if (obj.userData.isWallMounted) {
+        if (obj.userData.wallSide === 'back') obj.position.x = Math.round(obj.position.x / snapM) * snapM;
+        else obj.position.z = Math.round(obj.position.z / snapM) * snapM;
+        return;
+      }
+      obj.position.x = Math.round(obj.position.x / snapM) * snapM;
+      obj.position.z = Math.round(obj.position.z / snapM) * snapM;
+      obj.position.y = 0;
+    }
+
+    function clampFurnitureToRoom(obj) {
+      if (obj.userData.isWallMounted) {
+        clampWallMountedToRoom(obj);
+        return;
+      }
+
+      obj.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(obj);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+
+      const halfRoomL = state.room.lengthCm / 200;
+      const halfRoomW = state.room.widthCm / 200;
+      const halfObjX = Math.min(size.x / 2, halfRoomL);
+      const halfObjZ = Math.min(size.z / 2, halfRoomW);
+
+      obj.position.x = Math.max(-halfRoomL + halfObjX, Math.min(halfRoomL - halfObjX, obj.position.x));
+      obj.position.z = Math.max(-halfRoomW + halfObjZ, Math.min(halfRoomW - halfObjZ, obj.position.z));
+      obj.position.y = 0;
+    }
+
+    function addInitialDemoLayout() {
+      addFurniture('rug_rect', { x: -0.4, z: 0.3 }, null, false);
+      addFurniture('sofa_l', { x: -0.4, z: -0.7 }, null, false);
+      addFurniture('coffee_table', { x: -0.6, z: 0.4 }, null, false);
+      addFurniture('tv_stand', { x: -0.4, z: 1.65 }, { rotationY: Math.PI }, false);
+      addFurniture('standing_lamp', { x: -1.95, z: -1.55 }, null, false);
+      addFurniture('monstera', { x: 1.65, z: -1.55 }, null, false);
+      addFurniture('wood_slat', { x: 1.5, z: 0.3 }, { rotationY: Math.PI / 2 }, false);
+      addFurniture('window_large', { x: -0.2, z: -2.0 }, { wallSide: 'back', elevationCm: 85 }, false);
+      addFurniture('door_single', { x: -2.5, z: 1.0 }, { wallSide: 'left', elevationCm: 0 }, false);
+      selectFurniture(null);
+    }
+
+    // =========================================================================
+    // 9. PANEL PROPERTI KANAN
+    // =========================================================================
+    function updatePropertiesPanel(obj) {
+      if (!obj) return;
+      document.getElementById('props-empty').classList.add('hidden');
+      document.getElementById('props-active').classList.remove('hidden');
+
+      const data = obj.userData;
+      document.getElementById('prop-name').textContent = data.name;
+      updatePositionLabel(obj);
+
+      document.getElementById('prop-length').value = Math.round(data.currentDimensions.length);
+      document.getElementById('prop-width').value = Math.round(data.currentDimensions.width);
+      document.getElementById('prop-height').value = Math.round(data.currentDimensions.height);
+
+      let deg = Math.round(THREE.MathUtils.radToDeg(obj.rotation.y)) % 360;
+      if (deg < 0) deg += 360;
+      document.getElementById('prop-rotation-slider').value = deg;
+      document.getElementById('prop-rotation-input').value = deg;
+
+      const rotSection = document.getElementById('prop-rotation-section');
+      const wallSection = document.getElementById('prop-wall-section');
+      const elevWrapper = document.getElementById('prop-elevation-wrapper');
+
+      if (data.isWallMounted) {
+        rotSection.classList.add('hidden');
+        wallSection.classList.remove('hidden');
+        updateWallButtonsUI(data.wallSide);
+
+        const isDoor = data.type === 'door_single' || data.type === 'door_sliding';
+        if (isDoor) {
+          elevWrapper.classList.add('hidden');
+        } else {
+          elevWrapper.classList.remove('hidden');
+          const maxElev = Math.max(0, state.room.heightCm - Math.round(data.currentDimensions.height));
+          const elevSlider = document.getElementById('prop-elevation');
+          elevSlider.max = maxElev;
+          elevSlider.value = data.elevationCm;
+          document.getElementById('prop-elevation-val').textContent = `${data.elevationCm} cm`;
+        }
+      } else {
+        rotSection.classList.remove('hidden');
+        wallSection.classList.add('hidden');
+      }
+
+      document.getElementById('prop-color').value = data.primaryColor;
+    }
+
+    function updateWallButtonsUI(wallSide) {
+      const btnBack = document.getElementById('btn-wall-back');
+      const btnLeft = document.getElementById('btn-wall-left');
+      const activeCls = 'py-1.5 px-2.5 text-xs font-semibold rounded-lg border transition bg-indigo-600 text-white border-indigo-600 shadow-sm';
+      const inactiveCls = 'py-1.5 px-2.5 text-xs font-semibold rounded-lg border transition bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100';
+      btnBack.className = wallSide === 'back' ? activeCls : inactiveCls;
+      btnLeft.className = wallSide === 'left' ? activeCls : inactiveCls;
+    }
+
+    function updatePositionLabel(obj) {
+      if (!obj) return;
+      if (obj.userData.isWallMounted) {
+        const wallLabel = obj.userData.wallSide === 'back' ? 'Dinding Belakang' : 'Dinding Kiri';
+        const axisCm = obj.userData.wallSide === 'back' ? Math.round(obj.position.x * 100) : Math.round(obj.position.z * 100);
+        document.getElementById('prop-position').textContent = `${wallLabel} • Geser: ${axisCm} cm`;
+        return;
+      }
+      document.getElementById('prop-position').textContent =
+        `Posisi: X ${Math.round(obj.position.x * 100)} cm, Z ${Math.round(obj.position.z * 100)} cm`;
+    }
+
+    function updateFurnitureCount() {
+      document.getElementById('furniture-count').textContent = state.furnitureItems.length;
+    }
+
+    function deleteSelectedFurniture() {
+      if (!state.selectedObject) return;
+      const obj = state.selectedObject;
+      const name = obj.userData.name;
+      selectFurniture(null);
+      scene.remove(obj);
+      state.furnitureItems = state.furnitureItems.filter((item) => item !== obj);
+      updateFurnitureCount();
+      checkCollisions();
+      updateRoomStats();
+      pushHistorySnapshot();
+      showToast(`"${name}" dihapus`);
+    }
+
+    function duplicateSelectedFurniture() {
+      if (!state.selectedObject) return;
+      const src = state.selectedObject;
+      const newPos = src.userData.isWallMounted
+        ? {
+            x: src.userData.wallSide === 'back' ? src.position.x + 0.7 : src.position.x,
+            z: src.userData.wallSide === 'left' ? src.position.z + 0.7 : src.position.z,
+          }
+        : { x: src.position.x + 0.4, z: src.position.z + 0.4 };
+
+      addFurniture(src.userData.type, newPos, {
+        primaryColor: src.userData.primaryColor,
+        rotationY: src.rotation.y,
+        wallSide: src.userData.wallSide,
+        elevationCm: src.userData.elevationCm,
+        currentDimensions: { ...src.userData.currentDimensions },
+      }, true);
+      showToast(`"${src.userData.name}" diduplikasi`);
+    }
+
+    // =========================================================================
+    // 10. SISTEM UNDO/REDO, SIMPAN/MUAT LOCALSTORAGE, JSON & EXPORT PNG
+    // =========================================================================
+    function serializeProject() {
+      return {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        room: { ...state.room },
+        lightingMode: state.lightingMode,
+        items: state.furnitureItems.map((obj) => ({
+          type: obj.userData.type,
+          x: Number(obj.position.x.toFixed(4)),
+          y: Number(obj.position.y.toFixed(4)),
+          z: Number(obj.position.z.toFixed(4)),
+          rotationY: Number(obj.rotation.y.toFixed(4)),
+          wallSide: obj.userData.wallSide,
+          elevationCm: obj.userData.elevationCm,
+          primaryColor: obj.userData.primaryColor,
+          currentDimensions: { ...obj.userData.currentDimensions },
+        })),
+      };
+    }
+
+    function restoreProjectData(data) {
+      if (!data || !data.room || !Array.isArray(data.items)) {
+        showToast('Format data proyek tidak valid');
+        return;
+      }
+
+      state.history.isRestoring = true;
+      selectFurniture(null);
+
+      // Hapus seluruh furnitur lama
+      state.furnitureItems.forEach((item) => scene.remove(item));
+      state.furnitureItems = [];
+
+      // Terapkan pengaturan ruangan
+      state.room = {
+        lengthCm: Number(data.room.lengthCm) || 500,
+        widthCm: Number(data.room.widthCm) || 400,
+        heightCm: Number(data.room.heightCm) || 280,
+        floorMaterial: data.room.floorMaterial || 'oak',
+        wallColor: data.room.wallColor || '#f5f3ef',
+      };
+
+      document.getElementById('input-room-length').value = state.room.lengthCm;
+      document.getElementById('input-room-width').value = state.room.widthCm;
+      document.getElementById('input-room-height').value = state.room.heightCm;
+      document.getElementById('select-floor-material').value = state.room.floorMaterial;
+      document.getElementById('input-wall-color').value = state.room.wallColor;
+
+      buildRoom();
+      applyLightingMode(data.lightingMode === 'night' ? 'night' : 'day');
+
+      // Bangun kembali setiap objek
+      data.items.forEach((it) => {
+        const added = addFurniture(
+          it.type,
+          { x: it.x, z: it.z },
+          {
+            primaryColor: it.primaryColor,
+            rotationY: it.rotationY,
+            wallSide: it.wallSide,
+            elevationCm: it.elevationCm,
+            currentDimensions: it.currentDimensions,
+          },
+          false
+        );
+        if (added && !added.userData.isWallMounted) {
+          added.position.set(it.x, 0, it.z);
+        }
+      });
+
+      selectFurniture(null);
+      updateFurnitureCount();
+      checkCollisions();
+      updateRoomStats();
+      state.history.isRestoring = false;
+    }
+
+    function pushHistorySnapshot() {
+      if (state.history.isRestoring) return;
+      const snap = JSON.stringify(serializeProject());
+
+      // Hindari duplikasi snapshot identik beruntun
+      if (state.history.index >= 0 && state.history.stack[state.history.index] === snap) return;
+
+      state.history.stack = state.history.stack.slice(0, state.history.index + 1);
+      state.history.stack.push(snap);
+      if (state.history.stack.length > MAX_HISTORY) {
+        state.history.stack.shift();
+      } else {
+        state.history.index++;
+      }
+      updateHistoryButtons();
+    }
+
+    function undoAction() {
+      if (state.history.index <= 0) return;
+      state.history.index--;
+      restoreProjectData(JSON.parse(state.history.stack[state.history.index]));
+      updateHistoryButtons();
+      showToast('Perubahan diurungkan (Undo)');
+    }
+
+    function redoAction() {
+      if (state.history.index >= state.history.stack.length - 1) return;
+      state.history.index++;
+      restoreProjectData(JSON.parse(state.history.stack[state.history.index]));
+      updateHistoryButtons();
+      showToast('Perubahan diulangi (Redo)');
+    }
+
+    function updateHistoryButtons() {
+      document.getElementById('btn-undo').disabled = state.history.index <= 0;
+      document.getElementById('btn-redo').disabled = state.history.index >= state.history.stack.length - 1;
+    }
+
+    function saveProjectToLocalStorage() {
+      try {
+        const payload = JSON.stringify(serializeProject());
+        localStorage.setItem(STORAGE_KEY, payload);
+        showToast('Proyek berhasil disimpan di browser');
+      } catch (err) {
+        console.error('Gagal menyimpan ke localStorage:', err);
+        showToast('Penyimpanan browser diblokir, gunakan Export .JSON');
+      }
+    }
+
+    function loadProjectFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          showToast('Belum ada proyek tersimpan di browser');
+          return;
+        }
+        restoreProjectData(JSON.parse(raw));
+        pushHistorySnapshot();
+        showToast('Proyek berhasil dimuat dari browser');
+      } catch (err) {
+        console.error('Gagal memuat dari localStorage:', err);
+        showToast('Gagal memuat proyek tersimpan');
+      }
+    }
+
+    function exportProjectJSON() {
+      const dataStr = JSON.stringify(serializeProject(), null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `desain-interior-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File proyek .JSON berhasil diunduh');
+    }
+
+    function importProjectJSON(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          restoreProjectData(parsed);
+          pushHistorySnapshot();
+          showToast('File .JSON berhasil dimuat');
+        } catch (err) {
+          console.error('Gagal membaca JSON:', err);
+          showToast('File .JSON rusak atau tidak valid');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /** Export Presentasi PNG: sembunyikan grid, kotak seleksi, garis clearance & overlay tabrakan sementara */
+    function exportCleanPNG() {
+      const prevGrid = gridHelper ? gridHelper.visible : false;
+      const prevSel = selectionBoxHelper ? selectionBoxHelper.visible : false;
+      const prevClear = clearanceGroup.visible;
+      const prevCol = collisionGroup.visible;
+
+      if (gridHelper) gridHelper.visible = false;
+      if (selectionBoxHelper) selectionBoxHelper.visible = false;
+      clearanceGroup.visible = false;
+      collisionGroup.visible = false;
+
+      renderer.render(scene, camera);
+      const dataURL = renderer.domElement.toDataURL('image/png');
+
+      // Kembalikan elemen bantu seperti semula
+      if (gridHelper) gridHelper.visible = prevGrid;
+      if (selectionBoxHelper) selectionBoxHelper.visible = prevSel;
+      clearanceGroup.visible = prevClear;
+      collisionGroup.visible = prevCol;
+      renderer.render(scene, camera);
+
+      const a = document.createElement('a');
+      a.href = dataURL;
+      a.download = `render-interior-${Date.now()}.png`;
+      a.click();
+      showToast('Foto desain (PNG) berhasil diunduh!');
+    }
+
+    // =========================================================================
+    // 11. KONTROL KAMERA (TAMPILAN 3D & 2D BLUEPRINT)
+    // =========================================================================
+    function switchCameraView(mode) {
+      state.viewMode = mode;
+      const maxDim = Math.max(state.room.lengthCm, state.room.widthCm) / 100;
+
+      const btn3d = document.getElementById('btn-view-3d');
+      const btn2d = document.getElementById('btn-view-2d');
+
+      if (mode === '3d') {
+        btn3d.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm';
+        btn2d.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-700 hover:bg-slate-100';
+        controls.enableRotate = true;
+        startCameraTransition(new THREE.Vector3(maxDim * 1.15, maxDim * 0.98, maxDim * 1.25), new THREE.Vector3(0, 0.35, 0));
+      } else {
+        btn2d.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm';
+        btn3d.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-700 hover:bg-slate-100';
+        controls.enableRotate = false;
+        startCameraTransition(new THREE.Vector3(0, maxDim * 1.65, 0.01), new THREE.Vector3(0, 0, 0));
+      }
+    }
+
+    function startCameraTransition(targetPos, targetLookAt) {
+      state.cameraTransition = {
+        startPos: camera.position.clone(),
+        endPos: targetPos,
+        startTarget: controls.target.clone(),
+        endTarget: targetLookAt,
+        progress: 0,
+      };
+    }
+
+    // =========================================================================
+    // 12. INTERAKSI POINTER (RAYCASTING, SELEKSI & DRAG SNAP-TO-GRID)
+    // =========================================================================
+    function getPointerNDC(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      return pointer;
+    }
+
+    function findFurnitureRoot(object3D) {
+      let curr = object3D;
+      while (curr) {
+        if (curr.userData && curr.userData.isFurnitureRoot) return curr;
+        curr = curr.parent;
+      }
+      return null;
+    }
+
+    function onCanvasPointerDown(event) {
+      if (event.button !== 0) return;
+
+      getPointerNDC(event.clientX, event.clientY);
+      raycaster.setFromCamera(pointer, camera);
+
+      const intersects = raycaster.intersectObjects(state.furnitureItems, true);
+
+      if (intersects.length > 0) {
+        const furnitureRoot = findFurnitureRoot(intersects[0].object);
+        if (furnitureRoot) {
+          selectFurniture(furnitureRoot);
+
+          state.isDraggingFurniture = true;
+          state.dragMoved = false;
+          controls.enabled = false;
+          renderer.domElement.style.cursor = 'grabbing';
+
+          if (furnitureRoot.userData.isWallMounted) {
+            activeDragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), intersects[0].point);
+          } else {
+            activeDragPlane.copy(floorPlane);
+          }
+
+          const hitPoint = new THREE.Vector3();
+          raycaster.ray.intersectPlane(activeDragPlane, hitPoint);
+          state.dragOffset.subVectors(furnitureRoot.position, hitPoint);
+          return;
+        }
+      }
+
+      state.pointerDownPos = { x: event.clientX, y: event.clientY };
+    }
+
+    function onCanvasPointerMove(event) {
+      getPointerNDC(event.clientX, event.clientY);
+      raycaster.setFromCamera(pointer, camera);
+
+      if (state.isDraggingFurniture && state.selectedObject) {
+        const hitPoint = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(activeDragPlane, hitPoint)) {
+          const prevX = state.selectedObject.position.x;
+          const prevZ = state.selectedObject.position.z;
+          const targetX = hitPoint.x + state.dragOffset.x;
+          const targetZ = hitPoint.z + state.dragOffset.z;
+
+          if (state.selectedObject.userData.isWallMounted) {
+            snapWallMountedToNearestWall(state.selectedObject, targetX, targetZ);
+            snapPositionToGrid(state.selectedObject);
+            clampWallMountedToRoom(state.selectedObject);
+            updateWallButtonsUI(state.selectedObject.userData.wallSide);
+          } else {
+            state.selectedObject.position.x = targetX;
+            state.selectedObject.position.z = targetZ;
+            snapPositionToGrid(state.selectedObject);
+            clampFurnitureToRoom(state.selectedObject);
+          }
+
+          if (Math.abs(state.selectedObject.position.x - prevX) > 0.001 || Math.abs(state.selectedObject.position.z - prevZ) > 0.001) {
+            state.dragMoved = true;
+          }
+
+          updateSelectionBox();
+          updateClearanceGuides();
+          checkCollisions();
+          updatePositionLabel(state.selectedObject);
+        }
+        return;
+      }
+
+      const intersects = raycaster.intersectObjects(state.furnitureItems, true);
+      renderer.domElement.style.cursor = intersects.length > 0 ? 'move' : 'grab';
+    }
+
+    function onCanvasPointerUp(event) {
+      if (state.isDraggingFurniture) {
+        state.isDraggingFurniture = false;
+        controls.enabled = true;
+        renderer.domElement.style.cursor = 'grab';
+        if (state.dragMoved) {
+          updateRoomStats();
+          pushHistorySnapshot();
+        }
+        return;
+      }
+
+      if (state.pointerDownPos) {
+        const dx = event.clientX - state.pointerDownPos.x;
+        const dy = event.clientY - state.pointerDownPos.y;
+        if (Math.hypot(dx, dy) < 5) {
+          getPointerNDC(event.clientX, event.clientY);
+          raycaster.setFromCamera(pointer, camera);
+          const intersects = raycaster.intersectObjects(state.furnitureItems, true);
+          if (intersects.length === 0) selectFurniture(null);
+        }
+        state.pointerDownPos = null;
+      }
+    }
+
+    // =========================================================================
+    // 13. RENDER KATALOG ACCORDION & EVENT LISTENERS UI
+    // =========================================================================
+    function renderCatalogUI(filterText = '') {
+      const container = document.getElementById('catalog-list');
+      container.innerHTML = '';
+      const q = filterText.trim().toLowerCase();
+
+      CATALOG_CATEGORIES.forEach((cat) => {
+        const items = FURNITURE_CATALOG.filter(
+          (item) => item.category === cat.key && (!q || item.name.toLowerCase().includes(q) || cat.title.toLowerCase().includes(q))
+        );
+        if (items.length === 0) return;
+
+        const isOpen = q ? true : Boolean(state.openCategories[cat.key]);
+
+        const section = document.createElement('div');
+        section.className = 'border border-slate-200/90 rounded-xl overflow-hidden bg-white';
+
+        // Tombol Header Accordion
+        const headerBtn = document.createElement('button');
+        headerBtn.className = 'w-full flex items-center justify-between px-3 py-2 bg-slate-50/90 hover:bg-slate-100/90 transition text-left';
+        headerBtn.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-indigo-600 shrink-0">${cat.icon}</span>
+            <span class="text-xs font-bold text-slate-800 truncate">${cat.title}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded-md">${items.length}</span>
+            <svg class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        `;
+        headerBtn.addEventListener('click', () => {
+          state.openCategories[cat.key] = !state.openCategories[cat.key];
+          renderCatalogUI(document.getElementById('input-catalog-search').value);
+        });
+        section.appendChild(headerBtn);
+
+        // Konten Daftar Aset dalam Kategori
+        if (isOpen) {
+          const listWrap = document.createElement('div');
+          listWrap.className = 'p-2 space-y-1.5 bg-white border-t border-slate-100';
+
+          items.forEach((item) => {
+            const card = document.createElement('div');
+            card.draggable = true;
+            card.dataset.type = item.type;
+            card.className =
+              'group flex items-center gap-2.5 p-2 bg-slate-50/70 hover:bg-indigo-50/80 border border-slate-200/80 hover:border-indigo-300 rounded-lg cursor-pointer active:scale-[0.98] transition select-none';
+
+            card.innerHTML = `
+              <div class="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center shrink-0 bg-white shadow-xs">
+                <span class="w-4 h-4 rounded-full border border-slate-300 shadow-inner" style="background-color: ${item.defaultColor};"></span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold text-slate-800 group-hover:text-indigo-700 truncate">${item.name}</div>
+                <div class="text-[10px] text-slate-500 truncate">${item.desc}</div>
+              </div>
+              <div class="text-slate-300 group-hover:text-indigo-500 transition shrink-0" title="Tambah ke ruangan">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+            `;
+
+            card.addEventListener('click', () => {
+              addFurniture(item.type, null, null, true);
+              showToast(`"${item.name}" ditambahkan`);
+              closeMobileSidebars();
+            });
+
+            card.addEventListener('dragstart', (e) => {
+              e.dataTransfer.setData('text/plain', item.type);
+              e.dataTransfer.effectAllowed = 'copy';
+              document.getElementById('drop-overlay').classList.remove('hidden');
+            });
+
+            card.addEventListener('dragend', () => {
+              document.getElementById('drop-overlay').classList.add('hidden');
+            });
+
+            listWrap.appendChild(card);
+          });
+
+          section.appendChild(listWrap);
+        }
+
+        container.appendChild(section);
+      });
+    }
+
+    function setupEvents() {
+      const domElem = renderer.domElement;
+      const canvasContainer = document.getElementById('canvas-container');
+
+      domElem.addEventListener('pointerdown', onCanvasPointerDown);
+      window.addEventListener('pointermove', onCanvasPointerMove);
+      window.addEventListener('pointerup', onCanvasPointerUp);
+
+      // Pencarian Katalog
+      document.getElementById('input-catalog-search').addEventListener('input', (e) => {
+        renderCatalogUI(e.target.value);
+      });
+
+      // Drag & Drop dari Katalog ke Canvas 3D
+      canvasContainer.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      });
+
+      canvasContainer.addEventListener('drop', (e) => {
+        e.preventDefault();
+        document.getElementById('drop-overlay').classList.add('hidden');
+        const type = e.dataTransfer.getData('text/plain');
+        if (!type) return;
+
+        getPointerNDC(e.clientX, e.clientY);
+        raycaster.setFromCamera(pointer, camera);
+        const hitPoint = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(floorPlane, hitPoint)) {
+          const added = addFurniture(type, { x: hitPoint.x, z: hitPoint.z }, null, true);
+          if (added) showToast(`"${added.userData.name}" ditempatkan`);
+        }
+      });
+
+      // Pengaturan Dimensi Ruangan
+      document.getElementById('btn-apply-room').addEventListener('click', () => {
+        const l = Math.max(180, Math.min(1500, parseInt(document.getElementById('input-room-length').value, 10) || 500));
+        const w = Math.max(180, Math.min(1500, parseInt(document.getElementById('input-room-width').value, 10) || 400));
+        const h = Math.max(220, Math.min(600, parseInt(document.getElementById('input-room-height').value, 10) || 280));
+
+        document.getElementById('input-room-length').value = l;
+        document.getElementById('input-room-width').value = w;
+        document.getElementById('input-room-height').value = h;
+
+        state.room.lengthCm = l;
+        state.room.widthCm = w;
+        state.room.heightCm = h;
+
+        buildRoom();
+        pushHistorySnapshot();
+        showToast(`Ukuran ruangan: ${l} × ${w} × ${h} cm`);
+      });
+
+      // Material Lantai & Warna Dinding
+      document.getElementById('select-floor-material').addEventListener('change', (e) => {
+        state.room.floorMaterial = e.target.value;
+        buildRoom();
+        pushHistorySnapshot();
+      });
+
+      const wallColorInput = document.getElementById('input-wall-color');
+      wallColorInput.addEventListener('input', (e) => {
+        state.room.wallColor = e.target.value;
+        if (wallBackMesh) wallBackMesh.material.color.set(e.target.value);
+      });
+      wallColorInput.addEventListener('change', () => pushHistorySnapshot());
+
+      document.querySelectorAll('[data-wall-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const hex = btn.dataset.wallPreset;
+          wallColorInput.value = hex;
+          state.room.wallColor = hex;
+          if (wallBackMesh) wallBackMesh.material.color.set(hex);
+          pushHistorySnapshot();
+        });
+      });
+
+      // Pencahayaan Siang / Malam
+      document.getElementById('btn-light-day').addEventListener('click', () => {
+        applyLightingMode('day');
+        pushHistorySnapshot();
+      });
+      document.getElementById('btn-light-night').addEventListener('click', () => {
+        applyLightingMode('night');
+        pushHistorySnapshot();
+      });
+
+      // Quick Style Presets
+      document.querySelectorAll('[data-style-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => applyStylePreset(btn.dataset.stylePreset));
+      });
+
+      // Undo / Redo, Simpan / Muat, JSON & PNG
+      document.getElementById('btn-undo').addEventListener('click', undoAction);
+      document.getElementById('btn-redo').addEventListener('click', redoAction);
+      document.getElementById('btn-save-local').addEventListener('click', saveProjectToLocalStorage);
+      document.getElementById('btn-load-local').addEventListener('click', loadProjectFromLocalStorage);
+      document.getElementById('btn-export-json').addEventListener('click', exportProjectJSON);
+      document.getElementById('btn-import-json').addEventListener('click', () => {
+        document.getElementById('input-import-json').click();
+      });
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          importProjectJSON(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+      document.getElementById('btn-export-png').addEventListener('click', exportCleanPNG);
+
+      // Kamera 3D / 2D & Snap Grid
+      document.getElementById('btn-view-3d').addEventListener('click', () => switchCameraView('3d'));
+      document.getElementById('btn-view-2d').addEventListener('click', () => switchCameraView('2d'));
+      document.getElementById('select-snap-grid').addEventListener('change', (e) => {
+        state.snapCm = parseInt(e.target.value, 10);
+        showToast(`Snap grid: ${state.snapCm} cm`);
+      });
+
+      // Panel Properti: Ukuran Aktual
+      const onDimChange = () => {
+        if (!state.selectedObject) return;
+        const l = parseFloat(document.getElementById('prop-length').value);
+        const w = parseFloat(document.getElementById('prop-width').value);
+        const h = parseFloat(document.getElementById('prop-height').value);
+        applyFurnitureDimensions(state.selectedObject, l, w, h, true);
+        if (state.selectedObject.userData.isWallMounted) updatePropertiesPanel(state.selectedObject);
+      };
+      ['prop-length', 'prop-width', 'prop-height'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', onDimChange);
+      });
+
+      document.getElementById('btn-reset-size').addEventListener('click', () => {
+        if (!state.selectedObject) return;
+        const base = state.selectedObject.userData.baseDimensions;
+        applyFurnitureDimensions(state.selectedObject, base.length, base.width, base.height, true);
+        updatePropertiesPanel(state.selectedObject);
+        showToast('Ukuran dikembalikan ke default');
+      });
+
+      // Panel Properti: Pindah Dinding & Elevasi (Arsitektur)
+      const switchSelectedWall = (wallSide) => {
+        if (!state.selectedObject || !state.selectedObject.userData.isWallMounted) return;
+        state.selectedObject.userData.wallSide = wallSide;
+        clampWallMountedToRoom(state.selectedObject);
+        updateSelectionBox();
+        updateClearanceGuides();
+        checkCollisions();
+        updateWallButtonsUI(wallSide);
+        updatePositionLabel(state.selectedObject);
+        pushHistorySnapshot();
+      };
+      document.getElementById('btn-wall-back').addEventListener('click', () => switchSelectedWall('back'));
+      document.getElementById('btn-wall-left').addEventListener('click', () => switchSelectedWall('left'));
+
+      const elevInput = document.getElementById('prop-elevation');
+      elevInput.addEventListener('input', (e) => {
+        if (!state.selectedObject || !state.selectedObject.userData.isWallMounted) return;
+        state.selectedObject.userData.elevationCm = parseInt(e.target.value, 10) || 0;
+        clampWallMountedToRoom(state.selectedObject);
+        document.getElementById('prop-elevation-val').textContent = `${state.selectedObject.userData.elevationCm} cm`;
+        updateSelectionBox();
+        updateClearanceGuides();
+      });
+      elevInput.addEventListener('change', () => pushHistorySnapshot());
+
+      // Panel Properti: Rotasi
+      const setRotationDeg = (deg, record = false) => {
+        if (!state.selectedObject || state.selectedObject.userData.isWallMounted) return;
+        const normalized = ((deg % 360) + 360) % 360;
+        state.selectedObject.rotation.y = THREE.MathUtils.degToRad(normalized);
+        document.getElementById('prop-rotation-slider').value = normalized;
+        document.getElementById('prop-rotation-input').value = normalized;
+        clampFurnitureToRoom(state.selectedObject);
+        updateSelectionBox();
+        updateClearanceGuides();
+        checkCollisions();
+        updateRoomStats();
+        if (record) pushHistorySnapshot();
+      };
+
+      document.getElementById('prop-rotation-slider').addEventListener('input', (e) => setRotationDeg(parseFloat(e.target.value) || 0, false));
+      document.getElementById('prop-rotation-slider').addEventListener('change', () => pushHistorySnapshot());
+      document.getElementById('prop-rotation-input').addEventListener('change', (e) => setRotationDeg(parseFloat(e.target.value) || 0, true));
+      document.getElementById('btn-rotate-90').addEventListener('click', () => {
+        const cur = parseFloat(document.getElementById('prop-rotation-input').value) || 0;
+        setRotationDeg(cur + 90, true);
+      });
+
+      // Panel Properti: Warna Utama
+      const setFurnitureColor = (hex, record = false) => {
+        if (!state.selectedObject) return;
+        state.selectedObject.userData.primaryColor = hex;
+        state.selectedObject.userData.primaryMaterial.color.set(hex);
+        document.getElementById('prop-color').value = hex;
+        if (record) pushHistorySnapshot();
+      };
+      document.getElementById('prop-color').addEventListener('input', (e) => setFurnitureColor(e.target.value, false));
+      document.getElementById('prop-color').addEventListener('change', () => pushHistorySnapshot());
+      document.querySelectorAll('[data-furn-color]').forEach((btn) => {
+        btn.addEventListener('click', () => setFurnitureColor(btn.dataset.furnColor, true));
+      });
+
+      // Duplikat, Hapus, Batal Pilih, Kosongkan
+      document.getElementById('btn-duplicate').addEventListener('click', duplicateSelectedFurniture);
+      document.getElementById('btn-delete').addEventListener('click', deleteSelectedFurniture);
+      document.getElementById('btn-deselect').addEventListener('click', () => selectFurniture(null));
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        if (state.furnitureItems.length === 0) return;
+        selectFurniture(null);
+        state.furnitureItems.forEach((item) => scene.remove(item));
+        state.furnitureItems = [];
+        updateFurnitureCount();
+        checkCollisions();
+        updateRoomStats();
+        pushHistorySnapshot();
+        showToast('Ruangan dikosongkan (tekan Ctrl+Z untuk membatalkan)');
+      });
+
+      // Shortcut Keyboard: Ctrl+Z, Ctrl+Y, Delete, R
+      window.addEventListener('keydown', (e) => {
+        const inInput = document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
+
+        if ((e.ctrlKey || e.metaKey) && !inInput) {
+          if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
+            e.preventDefault();
+            undoAction();
+            return;
+          }
+          if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) {
+            e.preventDefault();
+            redoAction();
+            return;
+          }
+        }
+
+        if (inInput) return;
+
+        if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedObject) {
+          deleteSelectedFurniture();
+        } else if ((e.key === 'r' || e.key === 'R') && state.selectedObject && !state.selectedObject.userData.isWallMounted) {
+          const cur = parseFloat(document.getElementById('prop-rotation-input').value) || 0;
+          setRotationDeg(cur + 90, true);
+        }
+      });
+
+      // Toggle Sidebar Mobile
+      const sidebarLeft = document.getElementById('sidebar-left');
+      const sidebarRight = document.getElementById('sidebar-right');
+      document.getElementById('btn-toggle-left').addEventListener('click', () => {
+        sidebarLeft.classList.toggle('-translate-x-full');
+        sidebarRight.classList.add('translate-x-full');
+      });
+      document.getElementById('btn-close-left').addEventListener('click', () => sidebarLeft.classList.add('-translate-x-full'));
+      document.getElementById('btn-toggle-right').addEventListener('click', () => {
+        sidebarRight.classList.toggle('translate-x-full');
+        sidebarLeft.classList.add('-translate-x-full');
+      });
+      document.getElementById('btn-close-right').addEventListener('click', () => sidebarRight.classList.add('translate-x-full'));
+
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function closeMobileSidebars() {
+      document.getElementById('sidebar-left').classList.add('-translate-x-full');
+      document.getElementById('sidebar-right').classList.add('translate-x-full');
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width === 0 || height === 0) return;
+
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+
+    // =========================================================================
+    // 14. NOTIFIKASI TOAST & ANIMATION LOOP
+    // =========================================================================
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className =
+        'bg-slate-900/90 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg backdrop-blur-sm transition-all duration-300 opacity-0 translate-y-2';
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (state.cameraTransition) {
+        const t = state.cameraTransition;
+        t.progress = Math.min(1, t.progress + 0.07);
+        const ease = 1 - Math.pow(1 - t.progress, 3);
+        camera.position.lerpVectors(t.startPos, t.endPos, ease);
+        controls.target.lerpVectors(t.startTarget, t.endTarget, ease);
+        if (t.progress >= 1) state.cameraTransition = null;
+      }
+
+      controls.update();
+      projectClearanceLabels();
+      renderer.render(scene, camera);
+    }
+
+    // Mulai aplikasi setelah halaman termuat
+    window.onload = function () {
+      try {
+        renderCatalogUI();
+        initThree();
+        animate();
+      } catch (err) {
+        console.error('Gagal memuat 3D Floor Planner:', err);
+        showToast('Terjadi kesalahan saat menginisialisasi WebGL.');
+      }
+    };
+  </script>
+</body>
+</html>

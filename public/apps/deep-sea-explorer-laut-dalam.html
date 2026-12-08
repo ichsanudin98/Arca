@@ -1,0 +1,3124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Deep Sea Explorer - Eksplorasi Kapal Selam Laut Dalam</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #020617;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            touch-action: none;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.74);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(125, 211, 252, 0.24);
+        }
+        .dpad-btn {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
+            border: 1.5px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+            transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+        }
+        .dpad-btn:active, .dpad-btn.active {
+            transform: scale(0.91);
+            background: linear-gradient(145deg, rgba(14, 165, 233, 0.6), rgba(2, 132, 199, 0.8));
+            border-color: rgba(125, 211, 252, 0.9);
+        }
+        .sonar-btn {
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            box-shadow: 0 6px 20px rgba(14, 165, 233, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+        .sonar-btn:hover { filter: brightness(1.1); }
+        .sonar-btn:active, .sonar-btn.active { transform: scale(0.93); box-shadow: 0 0 28px rgba(56, 189, 248, 0.9); }
+        .camera-btn {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+        .camera-btn:hover { filter: brightness(1.1); }
+        .camera-btn:active, .camera-btn.active { transform: scale(0.93); box-shadow: 0 0 28px rgba(251, 191, 36, 0.9); }
+        .flare-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+        .flare-btn:hover { filter: brightness(1.1); }
+        .flare-btn:active, .flare-btn.active { transform: scale(0.93); box-shadow: 0 0 28px rgba(52, 211, 153, 0.9); }
+        .drill-btn {
+            background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%);
+            box-shadow: 0 6px 20px rgba(168, 85, 247, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+        .drill-btn:hover { filter: brightness(1.1); }
+        .drill-btn:active, .drill-btn.active { transform: scale(0.93); box-shadow: 0 0 28px rgba(192, 132, 252, 0.95); }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 99px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.45); border-radius: 99px; }
+    </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="text-slate-100">
+
+    <!-- Kanvas Utama Permainan -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Panel Atas -->
+    <div class="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-wrap items-start justify-between gap-2 p-3 sm:p-4">
+        <div class="glass-panel pointer-events-auto flex flex-wrap items-center gap-3 rounded-2xl px-3.5 py-2 shadow-xl">
+            <div class="flex flex-col">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Kedalaman</span>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="depthText" class="text-lg sm:text-xl font-black tabular-nums text-white">0 m</span>
+                    <span id="zoneBadge" class="rounded-lg bg-sky-500/25 px-2 py-0.5 text-[10px] font-bold text-sky-200">Permukaan</span>
+                </div>
+            </div>
+
+            <div class="h-8 w-px bg-sky-300/20"></div>
+
+            <!-- Bar Baterai -->
+            <div class="flex min-w-[110px] sm:min-w-[136px] flex-col gap-1">
+                <div class="flex items-center justify-between text-[10px] font-bold">
+                    <span class="text-sky-200">⚡ Baterai</span>
+                    <span id="batteryText" class="tabular-nums text-emerald-300">100%</span>
+                </div>
+                <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800/90 p-0.5">
+                    <div id="batteryBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-150" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div class="h-8 w-px bg-sky-300/20"></div>
+
+            <!-- Skor Koin -->
+            <div class="flex items-center gap-1.5">
+                <span class="text-lg">🪙</span>
+                <div class="flex flex-col leading-tight">
+                    <span class="text-[10px] font-bold uppercase text-amber-300/80">Koin</span>
+                    <span id="coinText" class="text-base sm:text-lg font-black tabular-nums text-amber-300">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi Kanan Atas -->
+        <div class="flex items-center gap-2">
+            <button id="upgradeBtn" title="Bengkel Upgrade Kapal Selam" class="glass-panel pointer-events-auto flex h-11 items-center gap-1.5 rounded-2xl px-3 text-xs sm:text-sm font-bold text-amber-200 shadow-lg transition hover:bg-amber-500/20 active:scale-95">
+                <span>🔧</span>
+                <span class="hidden sm:inline">Bengkel</span>
+                <span id="upgradeReadyDot" class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            </button>
+
+            <button id="encyclopediaBtn" title="Buku Ensiklopedia Biota Laut" class="glass-panel pointer-events-auto flex h-11 items-center gap-1.5 rounded-2xl px-3 text-xs sm:text-sm font-bold text-cyan-200 shadow-lg transition hover:bg-cyan-500/20 active:scale-95">
+                <span>📖</span>
+                <span class="hidden md:inline">Ensiklopedia</span>
+                <span id="encyBadge" class="rounded-lg bg-cyan-500/30 px-1.5 py-0.5 text-[10px] text-cyan-100">0/8</span>
+            </button>
+
+            <button id="helpBtn" title="Panduan Bermain" class="glass-panel pointer-events-auto flex h-11 w-11 items-center justify-center rounded-2xl text-base font-bold text-sky-200 shadow-lg transition hover:bg-sky-500/20 active:scale-95">
+                ❓
+            </button>
+
+            <button id="muteBtn" title="Suara Hidup/Mati" class="glass-panel pointer-events-auto flex h-11 w-11 items-center justify-center rounded-2xl text-base font-bold text-sky-200 shadow-lg transition hover:bg-sky-500/20 active:scale-95">
+                🔊
+            </button>
+        </div>
+    </div>
+
+    <!-- Papan Misi Peneliti -->
+    <div id="missionPanel" class="glass-panel pointer-events-none fixed left-3 top-24 sm:left-4 sm:top-20 z-20 w-52 sm:w-60 rounded-2xl p-2.5 sm:p-3 shadow-lg">
+        <div class="mb-1.5 flex items-center justify-between border-b border-sky-300/20 pb-1">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">📋 Misi Peneliti</span>
+            <span id="missionCountBadge" class="rounded-md bg-cyan-500/25 px-1.5 py-0.5 text-[10px] font-bold text-cyan-100">0/3</span>
+        </div>
+        <div id="missionList" class="space-y-1 text-[11px] text-slate-200"></div>
+    </div>
+
+    <!-- Mini-Radar Peta Gua Transparan -->
+    <div class="glass-panel pointer-events-none fixed right-3 top-24 sm:right-4 sm:top-20 z-20 flex flex-col items-center rounded-2xl p-2 shadow-lg">
+        <div class="mb-1 flex w-full items-center justify-between px-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">📡 Radar Gua</span>
+            <span id="radarStatusDot" class="h-2 w-2 rounded-full bg-emerald-400"></span>
+        </div>
+        <canvas id="radarCanvas" width="116" height="116" class="h-24 w-24 sm:h-28 sm:w-28 rounded-xl bg-slate-950/70 border border-cyan-400/25"></canvas>
+    </div>
+
+    <!-- Peringatan Tekanan Lambung & Toast Mengambang -->
+    <div class="pointer-events-none fixed inset-x-0 top-20 z-30 flex flex-col items-center gap-2 px-4">
+        <div id="pressureWarning" class="hidden animate-pulse rounded-xl border border-rose-400/80 bg-rose-600/90 px-4 py-1.5 text-xs sm:text-sm font-extrabold text-white shadow-xl">
+            ⚠️ TEKANAN BERLEBIH! Upgrade Lambung di Bengkel!
+        </div>
+        <div id="toastBox" class="glass-panel hidden rounded-2xl border px-4 py-2 text-xs sm:text-sm font-bold shadow-2xl transition-all duration-300"></div>
+    </div>
+
+    <!-- Kontrol Bawah (D-Pad Kiri & Tombol Aksi Kanan) -->
+    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between p-3 sm:p-5">
+        <div class="pointer-events-auto grid grid-cols-3 gap-1.5 sm:gap-2">
+            <div></div>
+            <button id="btnUp" aria-label="Naik" class="dpad-btn flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl text-lg font-black text-sky-100">▲</button>
+            <div></div>
+            <button id="btnLeft" aria-label="Kiri" class="dpad-btn flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl text-lg font-black text-sky-100">◀</button>
+            <button id="btnDown" aria-label="Turun" class="dpad-btn flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl text-lg font-black text-sky-100">▼</button>
+            <button id="btnRight" aria-label="Kanan" class="dpad-btn flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl text-lg font-black text-sky-100">▶</button>
+        </div>
+
+        <div class="pointer-events-auto flex flex-col items-end gap-2">
+            <div id="lowBatteryHint" class="hidden rounded-xl bg-rose-500/90 px-3 py-1.5 text-xs font-bold text-white shadow-lg">
+                ⚠️ Baterai menipis! Naik ke Kapal Peneliti atau Pos 500m!
+            </div>
+            <div class="flex flex-wrap justify-end items-center gap-2 sm:gap-2.5">
+                <button id="btnDrill" class="drill-btn relative flex items-center gap-1.5 rounded-2xl px-3 py-3 sm:px-3.5 sm:py-3.5 font-extrabold text-white">
+                    <span class="text-lg leading-none">💎</span>
+                    <div class="text-left leading-tight">
+                        <div class="text-xs sm:text-sm tracking-wide">BOR</div>
+                        <div class="text-[10px] font-semibold text-purple-100/90">Tombol B</div>
+                    </div>
+                </button>
+
+                <button id="btnFlare" class="flare-btn relative flex items-center gap-1.5 rounded-2xl px-3 py-3 sm:px-4 sm:py-3.5 font-extrabold text-white">
+                    <span class="text-lg leading-none">🧪</span>
+                    <div class="text-left leading-tight">
+                        <div class="text-xs sm:text-sm tracking-wide">SUAR</div>
+                        <div class="text-[10px] font-semibold text-emerald-100/90">Tombol E</div>
+                    </div>
+                </button>
+
+                <button id="btnCamera" class="camera-btn relative flex items-center gap-1.5 rounded-2xl px-3 py-3 sm:px-4 sm:py-3.5 font-extrabold text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <div class="text-left leading-tight">
+                        <div class="text-xs sm:text-sm tracking-wide">FOTO</div>
+                        <div class="text-[10px] font-semibold text-amber-100/90">Tombol F</div>
+                    </div>
+                </button>
+
+                <button id="btnSonar" class="sonar-btn relative flex items-center gap-1.5 rounded-2xl px-3.5 py-3 sm:px-5 sm:py-3.5 font-extrabold text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+                    </svg>
+                    <div class="text-left leading-tight">
+                        <div class="text-xs sm:text-sm tracking-wide">SONAR</div>
+                        <div class="text-[10px] font-semibold text-cyan-100/90">Spasi (-4)</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Layar Pembuka -->
+    <div id="startOverlay" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-lg rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
+            <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 text-3xl shadow-lg">
+                🚤
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Deep Sea Explorer</h1>
+            <p class="mt-1 text-sm font-semibold text-sky-300">Eksplorasi Kapal Selam Laut Dalam (0m – 1000m)</p>
+            <p class="mt-3 text-xs sm:text-sm leading-relaxed text-slate-300">
+                Selami 4 zona laut dari permukaan cerah hingga Palung Hadal terdalam! Pindai kegelapan dengan <b>Sonar</b>, jatuhkan <b>Suar Cahaya</b>, bor <b>Batu Kristal</b>, potret biota langka, selamatkan <b>Kapsul Riset</b>, dan tingkatkan kapal selammu di <b>Bengkel Upgrade</b>.
+            </p>
+            <div class="mt-4 grid grid-cols-2 gap-2 text-left text-xs text-slate-200">
+                <div class="rounded-xl bg-slate-900/70 p-2.5 border border-sky-400/20">
+                    <span class="font-bold text-sky-300">🎮 Gerak:</span> WASD / Panah / D-Pad
+                </div>
+                <div class="rounded-xl bg-slate-900/70 p-2.5 border border-cyan-400/20">
+                    <span class="font-bold text-cyan-300">📡 Sonar & Bor:</span> Spasi / B
+                </div>
+                <div class="rounded-xl bg-slate-900/70 p-2.5 border border-amber-400/20">
+                    <span class="font-bold text-amber-300">📷 Foto Biota:</span> Tombol F
+                </div>
+                <div class="rounded-xl bg-slate-900/70 p-2.5 border border-emerald-400/20">
+                    <span class="font-bold text-emerald-300">🧪 Suar Cahaya:</span> Tombol E
+                </div>
+            </div>
+            <button id="startBtn" class="mt-6 w-full rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 py-3.5 text-base font-extrabold text-white shadow-lg shadow-cyan-500/30 transition hover:brightness-110 active:scale-95">
+                🚀 Mulai Menyelam
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Bengkel Upgrade -->
+    <div id="upgradeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+        <div class="glass-panel flex max-h-[88vh] w-full max-w-xl flex-col rounded-3xl p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-sky-300/20 pb-3">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-black text-amber-300">🔧 Bengkel Upgrade Kapal Selam</h2>
+                    <p id="upgradeLocationHint" class="text-xs text-emerald-300">Berlabuh di permukaan (siap memasang upgrade)</p>
+                </div>
+                <button id="closeUpgradeBtn" class="rounded-xl bg-slate-800/90 px-3 py-1.5 text-sm font-bold text-slate-300 hover:bg-slate-700">✕</button>
+            </div>
+            <div class="mt-3 flex items-center justify-between rounded-xl bg-slate-900/70 px-3.5 py-2 text-xs font-bold">
+                <span class="text-slate-300">Saldo Koin Anda:</span>
+                <span id="upgradeCoinDisplay" class="text-base font-black text-amber-300">🪙 0</span>
+            </div>
+            <div id="upgradeList" class="custom-scroll mt-3 space-y-2.5 overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal Buku Ensiklopedia Biota Laut -->
+    <div id="encyclopediaModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+        <div class="glass-panel flex max-h-[88vh] w-full max-w-2xl flex-col rounded-3xl p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-sky-300/20 pb-3">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-black text-cyan-300">📖 Ensiklopedia Biota Laut</h2>
+                    <p class="text-xs text-slate-300">Gunakan Kamera (F) di depan biota laut untuk mendokumentasikan, meraih +15 Koin, & simpan kartu pos PNG!</p>
+                </div>
+                <button id="closeEncyclopediaBtn" class="rounded-xl bg-slate-800/90 px-3 py-1.5 text-sm font-bold text-slate-300 hover:bg-slate-700">✕</button>
+            </div>
+            <div id="encyclopediaGrid" class="custom-scroll mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal Panduan Singkat -->
+    <div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-sky-300/20 pb-3">
+                <h2 class="text-lg font-black text-sky-300">❓ Panduan Eksplorasi</h2>
+                <button id="closeHelpBtn" class="rounded-xl bg-slate-800/90 px-3 py-1.5 text-sm font-bold text-slate-300 hover:bg-slate-700">✕</button>
+            </div>
+            <ul class="mt-3 space-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                <li>• <b>Isi Ulang & Bengkel:</b> Naik ke permukaan dekat <b>Kapal Peneliti (0m–20m)</b> untuk mengisi baterai 100% dan memasang upgrade.</li>
+                <li>• <b>Sonar (Spasi):</b> Menyala terang saat menyentuh dinding gua, harta, biota, dan menampilkan sinyal Artefak/Kapsul di <b>Mini-Radar</b>.</li>
+                <li>• <b>Suar Cahaya (E):</b> Menjatuhkan tabung neon yang menerangi kegelapan selama 30 detik.</li>
+                <li>• <b>Kamera (F):</b> Foto biota laut di depan kapal selam untuk mengisi Ensiklopedia (+15 Koin) dan unduh Kartu Pos PNG.</li>
+                <li>• <b>Kapsul Riset Hilang:</b> Sentuh kapsul berkedip agar terikat tali derek, lalu bawa naik ke Kapal Peneliti (+50 Koin).</li>
+                <li>• <b>Pos Pengisian 500m:</b> Melayang tenang selama 1.5 detik di landasan dok kubah kaca (500m) untuk mengisi baterai 100%.</li>
+                <li>• <b>Bor Ultrasonik (B / Spasi):</b> Tempelkan kapal selam ke batu kristal retak (350m, 650m, 900m) lalu tekan <b>B</b> untuk membongkar peti rahasia!</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // === DATA & KONFIGURASI ===
+        const SAVE_KEY = 'deep_sea_explorer_save_v4';
+
+        const WORLD_CONFIG = {
+            pixelsPerMeter: 10,
+            maxDepthMeters: 1000,
+            worldHalfWidth: 760,
+            wallSegmentStep: 48,
+            shipRechargeRadiusX: 165,
+            shipRechargeMaxY: 160,
+            surfaceUpgradeMaxDepthM: 20
+        };
+
+        const SEA_ZONES = [
+            { id: 'sunlight', name: 'Zona Terang', minDepth: 0, maxDepth: 200, topColor: [14, 165, 233], bottomColor: [3, 105, 161], darkness: 0.0, badgeClass: 'bg-sky-500/25 text-sky-200' },
+            { id: 'twilight', name: 'Zona Senja', minDepth: 200, maxDepth: 450, topColor: [3, 105, 161], bottomColor: [15, 23, 66], darkness: 0.45, badgeClass: 'bg-indigo-500/30 text-indigo-200' },
+            { id: 'abyssal', name: 'Palung Gelap', minDepth: 450, maxDepth: 700, topColor: [15, 23, 66], bottomColor: [3, 7, 18], darkness: 0.94, badgeClass: 'bg-purple-500/30 text-purple-200' },
+            { id: 'hadal', name: 'Zona Hadal', minDepth: 700, maxDepth: 1000, topColor: [3, 7, 18], bottomColor: [9, 4, 24], darkness: 0.97, badgeClass: 'bg-fuchsia-500/30 text-fuchsia-200' }
+        ];
+
+        const UPGRADE_CONFIG = [
+            {
+                id: 'hull', name: 'Lambung Anti-Tekanan', icon: '🛡️',
+                desc: 'Membuka batas kedalaman aman tanpa kerusakan tekanan.',
+                costs: [0, 65, 150], values: [500, 750, 1000],
+                labels: ['Aman s/d 500m', 'Aman s/d 750m', 'Aman s/d 1000m']
+            },
+            {
+                id: 'spotlight', name: 'Lampu Sorot Ultra', icon: '🔦',
+                desc: 'Memperlebar sudut dan jangkauan cahaya di palung gelap.',
+                costs: [0, 50, 120],
+                values: [{ len: 310, spread: 0.38 }, { len: 430, spread: 0.50 }, { len: 560, spread: 0.64 }],
+                labels: ['Jangkauan Standar', 'Sorot Lebar +40%', 'Sorot Ultra +80%']
+            },
+            {
+                id: 'battery', name: 'Baterai Lithium Laut Dalam', icon: '🔋',
+                desc: 'Meningkatkan kapasitas energi agar menyelam lebih lama.',
+                costs: [0, 55, 130], values: [100, 150, 220],
+                labels: ['Kapasitas 100%', 'Kapasitas 150%', 'Kapasitas 220%']
+            },
+            {
+                id: 'magnet', name: 'Magnet Harta', icon: '🧲',
+                desc: 'Menarik koin emas dan mutiara di sekitar kapal selam.',
+                costs: [0, 60, 140], values: [0, 105, 195],
+                labels: ['Belum Aktif', 'Radius Tarik 105px', 'Radius Tarik 195px']
+            }
+        ];
+
+        const CREATURE_TYPES = [
+            { id: 'clownfish', name: 'Ikan Badut', icon: '🐠', habitat: 'Zona Terang (25m–180m)', fact: 'Hidup ceria di dekat terumbu karang warna-warni yang kaya sinar matahari.', minDepth: 25, maxDepth: 180, count: 10, speed: 46, size: 15, color: '#fb923c', glow: null },
+            { id: 'tang', name: 'Ikan Biru Karang', icon: '🐟', habitat: 'Zona Terang (40m–190m)', fact: 'Berenang lincah dalam kelompok kecil menyusuri celah karang dangkal.', minDepth: 40, maxDepth: 190, count: 8, speed: 58, size: 14, color: '#38bdf8', glow: null },
+            { id: 'jellyfish', name: 'Ubur-ubur Neon', icon: '🪼', habitat: 'Zona Senja (210m–440m)', fact: 'Memancarkan cahaya bioluminescent lembut untuk berkomunikasi di air temaram.', minDepth: 210, maxDepth: 440, count: 9, speed: 24, size: 20, color: '#e879f9', glow: '#f0abfc' },
+            { id: 'whale', name: 'Paus Biru Raksasa', icon: '🐋', habitat: 'Zona Senja (250m–400m)', fact: 'Mamalia terbesar di lautan! Melintas damai sambil melantunkan nyanyian frekuensi rendah.', minDepth: 260, maxDepth: 390, count: 1, speed: 28, size: 88, color: '#38bdf8', glow: '#7dd3fc' },
+            { id: 'anglerfish', name: 'Ikan Lentera (Anglerfish)', icon: '🐡', habitat: 'Palung Gelap (470m–740m)', fact: 'Memiliki antena bercahaya di depan dahi untuk menerangi kegelapan abadi.', minDepth: 470, maxDepth: 740, count: 6, speed: 34, size: 24, color: '#6366f1', glow: '#fde047' },
+            { id: 'squid', name: 'Cumi-cumi Bercahaya', icon: '🦑', habitat: 'Palung Gelap (500m–760m)', fact: 'Tubuhnya dipenuhi titik cahaya neon cyan yang berkedip saat meluncur cepat.', minDepth: 500, maxDepth: 760, count: 6, speed: 52, size: 22, color: '#22d3ee', glow: '#67e8f9' },
+            { id: 'giantsquid', name: 'Cumi Raksasa', icon: '🐙', habitat: 'Zona Hadal (720m–950m)', fact: 'Penghuni legendaris laut dalam dengan tentakel panjang dan mata bercahaya emas.', minDepth: 720, maxDepth: 950, count: 3, speed: 38, size: 38, color: '#fb7185', glow: '#fda4af' },
+            { id: 'oarfish', name: 'Naga Laut Purba (Oarfish)', icon: '🐉', habitat: 'Palung Terdalam (850m–985m)', fact: 'Ikan pita raksasa yang sangat langka, berenang bergelombang bagai naga bercahaya.', minDepth: 850, maxDepth: 985, count: 2, speed: 42, size: 46, color: '#c084fc', glow: '#f0abfc' }
+        ];
+
+        const TREASURE_TYPES = [
+            { id: 'coin', name: 'Koin Emas Kuno', value: 10, color: '#facc15', glow: '#fef08a', radius: 11, minDepth: 35, maxDepth: 920, count: 28 },
+            { id: 'pearl', name: 'Mutiara Laut Dalam', value: 25, color: '#f8fafc', glow: '#7dd3fc', radius: 13, minDepth: 150, maxDepth: 950, count: 14 },
+            { id: 'chest', name: 'Peti Harta Karun', value: 50, color: '#f59e0b', glow: '#fde047', radius: 17, minDepth: 320, maxDepth: 970, count: 8 },
+            { id: 'crown', name: 'Mahkota Atlantis', value: 120, color: '#fbbf24', glow: '#fde047', radius: 20, fixedDepth: 770, ratioX: 0.28, legendary: true },
+            { id: 'anchor', name: 'Jangkar Emas Kuno', value: 150, color: '#f59e0b', glow: '#fef08a', radius: 20, fixedDepth: 875, ratioX: 0.72, legendary: true },
+            { id: 'core', name: 'Inti Kristal Hadal', value: 200, color: '#e879f9', glow: '#c084fc', radius: 20, fixedDepth: 975, ratioX: 0.5, legendary: true }
+        ];
+
+        const RESEARCH_CAPSULES_CONFIG = [
+            { id: 'cap_1', name: 'Kapsul Riset Alpha', depthM: 270, ratioX: 0.3 },
+            { id: 'cap_2', name: 'Kapsul Riset Beta', depthM: 565, ratioX: 0.72 },
+            { id: 'cap_3', name: 'Kapsul Riset Omega', depthM: 830, ratioX: 0.42 }
+        ];
+
+        const MISSIONS_CONFIG = [
+            { id: 'm_photo', text: 'Dokumentasikan 4 Biota Laut', check: () => Object.keys(state.encyclopedia).length >= 4 },
+            { id: 'm_capsule', text: 'Selamatkan 1 Kapsul Riset', check: () => state.rescuedCapsules >= 1 },
+            { id: 'm_depth', text: 'Capai Kedalaman 950m', check: () => state.maxDepthReached >= 950 }
+        ];
+
+        const OUTPOST_CONFIG = {
+            depthM: 500,
+            dockDuration: 1.5,
+            padWidth: 96
+        };
+
+        const CRYSTAL_BOULDERS_CONFIG = [
+            { id: 'boulder_350', depthM: 350, side: 'left', chestValue: 85, chestName: 'Peti Kristal Senja' },
+            { id: 'boulder_650', depthM: 650, side: 'right', chestValue: 130, chestName: 'Peti Rahasia Abyssal' },
+            { id: 'boulder_900', depthM: 900, side: 'left', chestValue: 180, chestName: 'Peti Harta Hadal' }
+        ];
+
+        // === AUDIO ===
+        const SoundEngine = {
+            ctx: null,
+            muted: false,
+            lastBubbleTime: 0,
+            lastChargeTime: 0,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            },
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            },
+
+            playSonarPing() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1180, now);
+                    osc.frequency.exponentialRampToValueAtTime(920, now + 0.35);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.5);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 1.55);
+
+                    const echo = this.ctx.createOscillator();
+                    const eGain = this.ctx.createGain();
+                    echo.type = 'sine';
+                    echo.frequency.setValueAtTime(920, now + 0.45);
+                    eGain.gain.setValueAtTime(0.001, now + 0.45);
+                    eGain.gain.linearRampToValueAtTime(0.06, now + 0.48);
+                    eGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.6);
+                    echo.connect(eGain);
+                    eGain.connect(this.ctx.destination);
+                    echo.start(now + 0.45);
+                    echo.stop(now + 1.65);
+                } catch (e) {}
+            },
+
+            playBubble() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastBubbleTime < 0.24) return;
+                this.lastBubbleTime = now;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const baseFreq = 260 + Math.random() * 180;
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.9, now + 0.09);
+                    gain.gain.setValueAtTime(0.035, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.11);
+                } catch (e) {}
+            },
+
+            playTreasureCollect(isLegendary) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = isLegendary ? [587.3, 784, 987.8, 1318.5] : [880, 1318.5];
+                    notes.forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        const t = now + idx * 0.085;
+                        osc.frequency.setValueAtTime(freq, t);
+                        gain.gain.setValueAtTime(0.14, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.36);
+                    });
+                } catch (e) {}
+            },
+
+            playChargeTick(progress) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastChargeTime < 0.22) return;
+                this.lastChargeTime = now;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(340 + progress * 380, now);
+                    gain.gain.setValueAtTime(0.055, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                } catch (e) {}
+            },
+
+            playFullCharge() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        const t = now + idx * 0.07;
+                        osc.frequency.setValueAtTime(freq, t);
+                        gain.gain.setValueAtTime(0.11, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.32);
+                    });
+                } catch (e) {}
+            },
+
+            playCameraShutter() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const bufLen = Math.floor(this.ctx.sampleRate * 0.08);
+                    const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < bufLen; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
+                    }
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = buf;
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'highpass';
+                    filter.frequency.value = 1400;
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    src.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    src.start(now);
+                } catch (e) {}
+            },
+
+            playFlareDrop() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(220, now + 0.22);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } catch (e) {}
+            },
+
+            playWhaleCall(volume = 0.12) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const subOsc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    subOsc.type = 'triangle';
+                    osc.frequency.setValueAtTime(145, now);
+                    osc.frequency.exponentialRampToValueAtTime(195, now + 1.1);
+                    osc.frequency.exponentialRampToValueAtTime(112, now + 3.4);
+                    subOsc.frequency.setValueAtTime(72, now);
+                    subOsc.frequency.exponentialRampToValueAtTime(56, now + 3.4);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(volume, now + 0.7);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 3.6);
+                    osc.connect(gain);
+                    subOsc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    subOsc.start(now);
+                    osc.stop(now + 3.7);
+                    subOsc.stop(now + 3.7);
+                } catch (e) {}
+            },
+
+            playDrillBreak() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const oscGain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(42, now + 0.45);
+                    oscGain.gain.setValueAtTime(0.14, now);
+                    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                    osc.connect(oscGain);
+                    oscGain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+
+                    const bufLen = Math.floor(this.ctx.sampleRate * 0.42);
+                    const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < bufLen; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.35));
+                    }
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buf;
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(520, now);
+                    const nGain = this.ctx.createGain();
+                    nGain.gain.setValueAtTime(0.22, now);
+                    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                    noise.connect(filter);
+                    filter.connect(nGain);
+                    nGain.connect(this.ctx.destination);
+                    noise.start(now);
+                } catch (e) {}
+            },
+
+            playDrillPulse() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(120, now + 0.18);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } catch (e) {}
+            }
+        };
+
+        // === LOGIKA GAME ===
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const lightCanvas = document.createElement('canvas');
+        const lightCtx = lightCanvas.getContext('2d');
+
+        const ui = {
+            depthText: document.getElementById('depthText'),
+            zoneBadge: document.getElementById('zoneBadge'),
+            batteryText: document.getElementById('batteryText'),
+            batteryBar: document.getElementById('batteryBar'),
+            coinText: document.getElementById('coinText'),
+            lowBatteryHint: document.getElementById('lowBatteryHint'),
+            pressureWarning: document.getElementById('pressureWarning'),
+            toastBox: document.getElementById('toastBox'),
+            startOverlay: document.getElementById('startOverlay'),
+            startBtn: document.getElementById('startBtn'),
+            muteBtn: document.getElementById('muteBtn'),
+            upgradeBtn: document.getElementById('upgradeBtn'),
+            upgradeReadyDot: document.getElementById('upgradeReadyDot'),
+            upgradeModal: document.getElementById('upgradeModal'),
+            closeUpgradeBtn: document.getElementById('closeUpgradeBtn'),
+            upgradeLocationHint: document.getElementById('upgradeLocationHint'),
+            upgradeCoinDisplay: document.getElementById('upgradeCoinDisplay'),
+            upgradeList: document.getElementById('upgradeList'),
+            encyclopediaBtn: document.getElementById('encyclopediaBtn'),
+            encyBadge: document.getElementById('encyBadge'),
+            encyclopediaModal: document.getElementById('encyclopediaModal'),
+            closeEncyclopediaBtn: document.getElementById('closeEncyclopediaBtn'),
+            encyclopediaGrid: document.getElementById('encyclopediaGrid'),
+            helpBtn: document.getElementById('helpBtn'),
+            helpModal: document.getElementById('helpModal'),
+            closeHelpBtn: document.getElementById('closeHelpBtn'),
+            missionList: document.getElementById('missionList'),
+            missionCountBadge: document.getElementById('missionCountBadge'),
+            radarCanvas: document.getElementById('radarCanvas'),
+            radarStatusDot: document.getElementById('radarStatusDot'),
+            btnUp: document.getElementById('btnUp'),
+            btnDown: document.getElementById('btnDown'),
+            btnLeft: document.getElementById('btnLeft'),
+            btnRight: document.getElementById('btnRight'),
+            btnSonar: document.getElementById('btnSonar'),
+            btnCamera: document.getElementById('btnCamera'),
+            btnFlare: document.getElementById('btnFlare'),
+            btnDrill: document.getElementById('btnDrill')
+        };
+
+        const radarCtx = ui.radarCanvas.getContext('2d');
+
+        const state = {
+            started: false,
+            width: window.innerWidth,
+            height: window.innerHeight,
+            dpr: Math.min(window.devicePixelRatio || 1, 2),
+            time: 0,
+            score: 0,
+            totalTreasures: 0,
+            rescuedCapsules: 0,
+            maxDepthReached: 0,
+            missionsCompleted: {},
+            radarSonarTimer: 0,
+            flareCooldown: 0,
+            toastTimer: 0,
+            whaleCallTimer: 0,
+
+            upgrades: { hull: 1, spotlight: 1, battery: 1, magnet: 1 },
+            encyclopedia: {},
+            encyclopediaPhotos: {},
+
+            keys: { up: false, down: false, left: false, right: false },
+
+            sub: {
+                x: 0,
+                y: 48,
+                vx: 0,
+                vy: 0,
+                radius: 22,
+                facing: 1,
+                tilt: 0,
+                propellerAngle: 0,
+                battery: 100,
+                maxBattery: 100,
+                isCharging: false,
+                overPressure: false,
+                sonarCooldown: 0,
+                drillTimer: 0,
+                drillCooldown: 0
+            },
+
+            outpost: null,
+            outpostDockTimer: 0,
+            outpostChargeEffect: 0,
+
+            camera: { x: 0, y: 48 },
+            cameraFlash: { alpha: 0, timer: 0, cooldown: 0, boxX: 0, boxY: 0, boxW: 190, boxH: 135 },
+
+            clouds: [],
+            leftWall: [],
+            rightWall: [],
+            corals: [],
+            rockLedges: [],
+            crystals: [],
+            vents: [],
+            boulders: [],
+            creatures: [],
+            treasures: [],
+            capsules: [],
+            flares: [],
+            sonarWaves: [],
+            bubbles: [],
+            particles: [],
+            floatingTexts: []
+        };
+
+        const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+        const lerp = (a, b, t) => a + (b - a) * t;
+
+        function getUpgradeValue(id) {
+            const cfg = UPGRADE_CONFIG.find(u => u.id === id);
+            const lvl = clamp(state.upgrades[id] || 1, 1, 3);
+            return cfg.values[lvl - 1];
+        }
+
+        function showToast(msg, colorClass = 'border-sky-400/60 text-sky-100') {
+            ui.toastBox.textContent = msg;
+            ui.toastBox.className = `glass-panel rounded-2xl border px-4 py-2 text-xs sm:text-sm font-bold shadow-2xl transition-all duration-300 ${colorClass}`;
+            ui.toastBox.classList.remove('hidden');
+            state.toastTimer = 3.2;
+        }
+
+        function spawnFloatingText(x, y, text, color) {
+            state.floatingTexts.push({ x, y, text, color, life: 1.5 });
+        }
+
+        function saveProgress() {
+            try {
+                const payload = {
+                    score: state.score,
+                    upgrades: state.upgrades,
+                    encyclopedia: state.encyclopedia,
+                    encyclopediaPhotos: state.encyclopediaPhotos,
+                    rescuedCapsules: state.rescuedCapsules,
+                    maxDepthReached: state.maxDepthReached,
+                    missionsCompleted: state.missionsCompleted
+                };
+                localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                try {
+                    const fallback = {
+                        score: state.score,
+                        upgrades: state.upgrades,
+                        encyclopedia: state.encyclopedia,
+                        rescuedCapsules: state.rescuedCapsules,
+                        maxDepthReached: state.maxDepthReached,
+                        missionsCompleted: state.missionsCompleted
+                    };
+                    localStorage.setItem(SAVE_KEY, JSON.stringify(fallback));
+                } catch (err) {}
+            }
+        }
+
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                if (typeof data.score === 'number') state.score = data.score;
+                if (typeof data.rescuedCapsules === 'number') state.rescuedCapsules = data.rescuedCapsules;
+                if (typeof data.maxDepthReached === 'number') state.maxDepthReached = data.maxDepthReached;
+                if (data.missionsCompleted && typeof data.missionsCompleted === 'object') state.missionsCompleted = data.missionsCompleted;
+                if (data.upgrades && typeof data.upgrades === 'object') {
+                    ['hull', 'spotlight', 'battery', 'magnet'].forEach(k => {
+                        if (typeof data.upgrades[k] === 'number') state.upgrades[k] = clamp(data.upgrades[k], 1, 3);
+                    });
+                }
+                if (data.encyclopedia && typeof data.encyclopedia === 'object') state.encyclopedia = data.encyclopedia;
+                if (data.encyclopediaPhotos && typeof data.encyclopediaPhotos === 'object') state.encyclopediaPhotos = data.encyclopediaPhotos;
+                state.sub.maxBattery = getUpgradeValue('battery');
+                state.sub.battery = state.sub.maxBattery;
+            } catch (e) {}
+        }
+
+        function resizeCanvas() {
+            state.width = window.innerWidth;
+            state.height = window.innerHeight;
+            state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.floor(state.width * state.dpr);
+            canvas.height = Math.floor(state.height * state.dpr);
+            canvas.style.width = state.width + 'px';
+            canvas.style.height = state.height + 'px';
+
+            lightCanvas.width = Math.floor(state.width);
+            lightCanvas.height = Math.floor(state.height);
+        }
+
+        function getWallBoundsAtY(y) {
+            const maxY = WORLD_CONFIG.maxDepthMeters * WORLD_CONFIG.pixelsPerMeter;
+            const cy = clamp(y, 0, maxY);
+            const idx = Math.floor(cy / WORLD_CONFIG.wallSegmentStep);
+            const t = (cy % WORLD_CONFIG.wallSegmentStep) / WORLD_CONFIG.wallSegmentStep;
+            const l1 = state.leftWall[idx] ? state.leftWall[idx].x : -WORLD_CONFIG.worldHalfWidth;
+            const l2 = state.leftWall[idx + 1] ? state.leftWall[idx + 1].x : l1;
+            const r1 = state.rightWall[idx] ? state.rightWall[idx].x : WORLD_CONFIG.worldHalfWidth;
+            const r2 = state.rightWall[idx + 1] ? state.rightWall[idx + 1].x : r1;
+            return { left: lerp(l1, l2, t), right: lerp(r1, r2, t) };
+        }
+
+        function getZoneAtDepth(depthM) {
+            for (let i = 0; i < SEA_ZONES.length; i++) {
+                if (depthM <= SEA_ZONES[i].maxDepth) return SEA_ZONES[i];
+            }
+            return SEA_ZONES[SEA_ZONES.length - 1];
+        }
+
+        function generateWorld() {
+            const maxY = WORLD_CONFIG.maxDepthMeters * WORLD_CONFIG.pixelsPerMeter;
+
+            // 1. Awan di langit
+            state.clouds = [];
+            for (let i = 0; i < 9; i++) {
+                state.clouds.push({
+                    x: -900 + i * 230 + (Math.random() - 0.5) * 80,
+                    y: -150 - Math.random() * 140,
+                    scale: 0.7 + Math.random() * 0.75,
+                    speed: 6 + Math.random() * 8
+                });
+            }
+
+            // 2. Dinding gua kiri & kanan (0m - 1000m)
+            state.leftWall = [];
+            state.rightWall = [];
+            for (let y = 0; y <= maxY + WORLD_CONFIG.wallSegmentStep; y += WORLD_CONFIG.wallSegmentStep) {
+                const depthM = y / WORLD_CONFIG.pixelsPerMeter;
+                const narrowFactor = depthM < 180 ? 0 : clamp((depthM - 180) / 820, 0, 1);
+                const baseHalf = lerp(WORLD_CONFIG.worldHalfWidth, 340, narrowFactor);
+                const waveL = Math.sin(y * 0.0032) * 85 + Math.cos(y * 0.0085) * 42;
+                const waveR = Math.cos(y * 0.0029) * 85 + Math.sin(y * 0.0078) * 42;
+                state.leftWall.push({ x: -baseHalf + waveL, y });
+                state.rightWall.push({ x: baseHalf + waveR, y });
+            }
+
+            // 3. Terumbu karang (Zona Terang) & Tebing Batu (Zona Senja - Hadal)
+            state.corals = [];
+            const coralColors = ['#fb7185', '#f472b6', '#fbbf24', '#34d399', '#a78bfa'];
+            for (let i = 0; i < 24; i++) {
+                const depthM = 28 + Math.random() * 165;
+                const y = depthM * WORLD_CONFIG.pixelsPerMeter;
+                const b = getWallBoundsAtY(y);
+                const onLeft = i % 2 === 0;
+                state.corals.push({
+                    x: onLeft ? b.left + 12 + Math.random() * 28 : b.right - 12 - Math.random() * 28,
+                    y,
+                    side: onLeft ? 1 : -1,
+                    size: 18 + Math.random() * 22,
+                    color: coralColors[i % coralColors.length]
+                });
+            }
+
+            state.rockLedges = [];
+            for (let d = 220; d <= 960; d += 65) {
+                const y = d * WORLD_CONFIG.pixelsPerMeter;
+                const b = getWallBoundsAtY(y);
+                const onLeft = Math.random() < 0.5;
+                state.rockLedges.push({
+                    x: onLeft ? b.left + 35 : b.right - 35,
+                    y,
+                    w: 70 + Math.random() * 65,
+                    h: 22 + Math.random() * 18,
+                    sonarGlow: 0
+                });
+            }
+
+            // 4. Kristal Ungu Zona Hadal (700m - 1000m)
+            state.crystals = [];
+            for (let d = 710; d <= 985; d += 26) {
+                const y = d * WORLD_CONFIG.pixelsPerMeter;
+                const b = getWallBoundsAtY(y);
+                const onLeft = Math.random() < 0.5;
+                state.crystals.push({
+                    x: onLeft ? b.left + 14 : b.right - 14,
+                    y,
+                    angle: onLeft ? (Math.random() * 0.6 - 0.1) : (Math.PI - (Math.random() * 0.6 - 0.1)),
+                    size: 14 + Math.random() * 16,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // 5. 5 Titik Arus Gelembung Panas (Hydrothermal Vents)
+            state.vents = [];
+            const ventDepths = [380, 540, 690, 820, 960];
+            ventDepths.forEach((d, idx) => {
+                const y = d * WORLD_CONFIG.pixelsPerMeter;
+                const b = getWallBoundsAtY(y);
+                const ratio = idx % 2 === 0 ? 0.34 : 0.66;
+                state.vents.push({
+                    x: lerp(b.left + 90, b.right - 90, ratio),
+                    y,
+                    height: 290,
+                    width: 68
+                });
+            });
+
+            // 6. Biota Laut
+            state.creatures = [];
+            CREATURE_TYPES.forEach(type => {
+                for (let i = 0; i < type.count; i++) {
+                    const depthM = lerp(type.minDepth, type.maxDepth, Math.random());
+                    const y = depthM * WORLD_CONFIG.pixelsPerMeter;
+                    const b = getWallBoundsAtY(y);
+                    state.creatures.push({
+                        type,
+                        x: lerp(b.left + 90, b.right - 90, Math.random()),
+                        y,
+                        baseY: y,
+                        dir: Math.random() < 0.5 ? 1 : -1,
+                        phase: Math.random() * Math.PI * 2,
+                        sonarGlow: 0
+                    });
+                }
+            });
+
+            // 7. Harta Karun & 3 Artefak Legendaris
+            state.treasures = [];
+            TREASURE_TYPES.forEach(type => {
+                if (type.legendary) {
+                    const y = type.fixedDepth * WORLD_CONFIG.pixelsPerMeter;
+                    const b = getWallBoundsAtY(y);
+                    state.treasures.push({
+                        type,
+                        x: lerp(b.left + 85, b.right - 85, type.ratioX),
+                        y,
+                        collected: false,
+                        sonarGlow: 0,
+                        bobPhase: Math.random() * Math.PI * 2
+                    });
+                } else {
+                    for (let i = 0; i < type.count; i++) {
+                        const depthM = lerp(type.minDepth, type.maxDepth, Math.random());
+                        const y = depthM * WORLD_CONFIG.pixelsPerMeter;
+                        const b = getWallBoundsAtY(y);
+                        state.treasures.push({
+                            type,
+                            x: lerp(b.left + 70, b.right - 70, Math.random()),
+                            y,
+                            collected: false,
+                            sonarGlow: 0,
+                            bobPhase: Math.random() * Math.PI * 2
+                        });
+                    }
+                }
+            });
+
+            // 8. 3 Kapsul Riset Hilang
+            state.capsules = RESEARCH_CAPSULES_CONFIG.map(cfg => {
+                const y = cfg.depthM * WORLD_CONFIG.pixelsPerMeter;
+                const b = getWallBoundsAtY(y);
+                return {
+                    id: cfg.id,
+                    name: cfg.name,
+                    x: lerp(b.left + 95, b.right - 95, cfg.ratioX),
+                    y,
+                    status: 'lost',
+                    sonarGlow: 0,
+                    blinkPhase: Math.random() * Math.PI * 2
+                };
+            });
+
+            // 9. Pos Pengisian Bawah Laut di kedalaman 500m
+            const outpostY = OUTPOST_CONFIG.depthM * WORLD_CONFIG.pixelsPerMeter;
+            const outpostBounds = getWallBoundsAtY(outpostY);
+            state.outpost = {
+                x: outpostBounds.right - 105,
+                y: outpostY,
+                padX: outpostBounds.right - 172,
+                padY: outpostY + 14,
+                sonarGlow: 0
+            };
+
+            // 10. 3 Bongkahan Batu Kristal Retak & Peti Harta Rahasia
+            state.boulders = CRYSTAL_BOULDERS_CONFIG.map(cfg => {
+                const y = cfg.depthM * WORLD_CONFIG.pixelsPerMeter;
+                const b = getWallBoundsAtY(y);
+                const isLeft = cfg.side === 'left';
+                const bx = isLeft ? b.left + 58 : b.right - 58;
+                const chestX = isLeft ? b.left + 26 : b.right - 26;
+
+                state.treasures.push({
+                    type: {
+                        id: 'chest',
+                        name: cfg.chestName,
+                        value: cfg.chestValue,
+                        color: '#f59e0b',
+                        glow: '#c084fc',
+                        radius: 18,
+                        legendary: true
+                    },
+                    x: chestX,
+                    y,
+                    collected: false,
+                    sonarGlow: 0,
+                    bobPhase: Math.random() * Math.PI * 2,
+                    lockedByBoulderId: cfg.id
+                });
+
+                return {
+                    id: cfg.id,
+                    x: bx,
+                    y,
+                    radius: 34,
+                    side: cfg.side,
+                    broken: false,
+                    sonarGlow: 0
+                };
+            });
+
+            state.totalTreasures = state.treasures.length;
+            updateHUD();
+            renderMissionPanel();
+            updateEncyclopediaBadge();
+        }
+
+        function triggerDrill() {
+            SoundEngine.init();
+            const sub = state.sub;
+            if (sub.drillCooldown > 0) return;
+
+            sub.drillTimer = 0.45;
+            sub.drillCooldown = 0.6;
+            const noseX = sub.x + sub.facing * 32;
+            const noseY = sub.y;
+
+            let hitBoulder = false;
+            for (let i = 0; i < state.boulders.length; i++) {
+                const bld = state.boulders[i];
+                if (bld.broken) continue;
+                const dist = Math.hypot(bld.x - noseX, bld.y - noseY);
+                if (dist < bld.radius + 46) {
+                    bld.broken = true;
+                    hitBoulder = true;
+                    SoundEngine.playDrillBreak();
+                    showToast('💎 Batu Kristal Hancur! Peti harta rahasia terbuka!', 'border-fuchsia-400/80 text-fuchsia-100');
+                    spawnFloatingText(bld.x, bld.y - 24, '💥 TERBUKA!', '#e879f9');
+
+                    const shardColors = ['#c084fc', '#e879f9', '#64748b', '#94a3b8', '#f5d0fe'];
+                    for (let p = 0; p < 24; p++) {
+                        const ang = Math.random() * Math.PI * 2;
+                        const spd = 65 + Math.random() * 140;
+                        state.particles.push({
+                            x: bld.x + (Math.random() - 0.5) * 20,
+                            y: bld.y + (Math.random() - 0.5) * 20,
+                            vx: Math.cos(ang) * spd,
+                            vy: Math.sin(ang) * spd,
+                            r: 3 + Math.random() * 4.5,
+                            color: shardColors[p % shardColors.length],
+                            life: 1.15
+                        });
+                    }
+                    break;
+                }
+            }
+
+            if (!hitBoulder) {
+                SoundEngine.playDrillPulse();
+                showToast('💎 Bor Ultrasonik aktif! Dekatkan ke batu kristal retak.', 'border-purple-400/60 text-purple-100');
+            }
+        }
+
+        function triggerSonar() {
+            SoundEngine.init();
+            const sub = state.sub;
+
+            for (let i = 0; i < state.boulders.length; i++) {
+                const bld = state.boulders[i];
+                if (!bld.broken && Math.hypot(bld.x - sub.x, bld.y - sub.y) < bld.radius + sub.radius + 32) {
+                    triggerDrill();
+                    return;
+                }
+            }
+
+            if (sub.sonarCooldown > 0) return;
+            if (sub.battery < 4) {
+                showToast('⚡ Baterai tidak cukup untuk Sonar!', 'border-rose-400/70 text-rose-100');
+                return;
+            }
+
+            sub.battery = Math.max(0, sub.battery - 4);
+            sub.sonarCooldown = 1.1;
+            state.radarSonarTimer = 6.5;
+
+            state.sonarWaves.push({
+                x: sub.x,
+                y: sub.y,
+                radius: 22,
+                maxRadius: 560,
+                speed: 410
+            });
+            SoundEngine.playSonarPing();
+
+            const depthM = sub.y / WORLD_CONFIG.pixelsPerMeter;
+            if (depthM > 210 && Math.random() < 0.55) {
+                setTimeout(() => SoundEngine.playWhaleCall(0.1), 850);
+            }
+        }
+
+        function triggerFlare() {
+            SoundEngine.init();
+            if (state.flareCooldown > 0) return;
+            state.flareCooldown = 1.0;
+            const sub = state.sub;
+            state.flares.push({
+                x: sub.x,
+                y: sub.y + 18,
+                vx: sub.vx * 0.25,
+                vy: 42,
+                life: 30,
+                maxLife: 30,
+                landed: false
+            });
+            SoundEngine.playFlareDrop();
+            showToast('🧪 Suar Cahaya dijatuhkan! Menyala selama 30 detik.', 'border-emerald-400/70 text-emerald-100');
+        }
+
+        function captureViewfinderPhoto(boxX, boxY, boxW, boxH) {
+            try {
+                const outW = 260;
+                const outH = 185;
+                const snapCanvas = document.createElement('canvas');
+                snapCanvas.width = outW;
+                snapCanvas.height = outH;
+                const sCtx = snapCanvas.getContext('2d');
+
+                sCtx.fillStyle = '#020617';
+                sCtx.fillRect(0, 0, outW, outH);
+
+                const screenCX = state.width * 0.5 + (boxX - state.camera.x);
+                const screenCY = state.height * 0.5 + (boxY - state.camera.y);
+                const srcX = clamp(Math.floor((screenCX - boxW * 0.5) * state.dpr), 0, Math.max(0, canvas.width - 2));
+                const srcY = clamp(Math.floor((screenCY - boxH * 0.5) * state.dpr), 0, Math.max(0, canvas.height - 2));
+                const srcW = clamp(Math.floor(boxW * state.dpr), 2, canvas.width - srcX);
+                const srcH = clamp(Math.floor(boxH * state.dpr), 2, canvas.height - srcY);
+
+                sCtx.drawImage(canvas, srcX, srcY, srcW, srcH, 0, 0, outW, outH);
+                return snapCanvas.toDataURL('image/png');
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function downloadCreaturePostcard(creatureId) {
+            const cr = CREATURE_TYPES.find(c => c.id === creatureId);
+            const photoUrl = state.encyclopediaPhotos[creatureId];
+            if (!cr || !photoUrl) return;
+
+            const img = new Image();
+            img.onload = () => {
+                const pc = document.createElement('canvas');
+                pc.width = 360;
+                pc.height = 300;
+                const pCtx = pc.getContext('2d');
+
+                const bg = pCtx.createLinearGradient(0, 0, 0, pc.height);
+                bg.addColorStop(0, '#0f172a');
+                bg.addColorStop(1, '#1e293b');
+                pCtx.fillStyle = bg;
+                pCtx.fillRect(0, 0, pc.width, pc.height);
+
+                pCtx.strokeStyle = '#38bdf8';
+                pCtx.lineWidth = 4;
+                pCtx.strokeRect(8, 8, pc.width - 16, pc.height - 16);
+
+                pCtx.drawImage(img, 24, 24, 312, 200);
+                pCtx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+                pCtx.lineWidth = 2;
+                pCtx.strokeRect(24, 24, 312, 200);
+
+                pCtx.fillStyle = '#f8fafc';
+                pCtx.font = '800 16px Inter, sans-serif';
+                pCtx.fillText(`${cr.icon} ${cr.name}`, 24, 250);
+
+                pCtx.fillStyle = '#7dd3fc';
+                pCtx.font = '600 11px Inter, sans-serif';
+                pCtx.fillText(`Habitat: ${cr.habitat}`, 24, 270);
+
+                pCtx.fillStyle = '#94a3b8';
+                pCtx.textAlign = 'right';
+                pCtx.font = '700 10px Inter, sans-serif';
+                pCtx.fillText('DEEP SEA EXPLORER', pc.width - 24, 270);
+
+                const link = document.createElement('a');
+                link.download = `kartu-pos-${cr.id}.png`;
+                link.href = pc.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast(`💾 Kartu Pos ${cr.name} berhasil diunduh!`, 'border-emerald-400/70 text-emerald-100');
+            };
+            img.src = photoUrl;
+        }
+
+        function triggerCameraPhoto() {
+            SoundEngine.init();
+            const cf = state.cameraFlash;
+            if (cf.cooldown > 0) return;
+            const sub = state.sub;
+
+            cf.cooldown = 0.75;
+            cf.boxX = sub.x + sub.facing * 135;
+            cf.boxY = sub.y;
+
+            const capturedPhoto = captureViewfinderPhoto(cf.boxX, cf.boxY, cf.boxW, cf.boxH);
+
+            cf.alpha = 0.9;
+            cf.timer = 0.65;
+            SoundEngine.playCameraShutter();
+
+            let foundNew = false;
+            let foundExisting = null;
+            for (let i = 0; i < state.creatures.length; i++) {
+                const cr = state.creatures[i];
+                const inX = Math.abs(cr.x - cf.boxX) <= cf.boxW * 0.55 + cr.type.size * 0.6;
+                const inY = Math.abs(cr.y - cf.boxY) <= cf.boxH * 0.55 + cr.type.size * 0.6;
+                if (inX && inY) {
+                    if (capturedPhoto) state.encyclopediaPhotos[cr.type.id] = capturedPhoto;
+                    if (!state.encyclopedia[cr.type.id]) {
+                        state.encyclopedia[cr.type.id] = true;
+                        state.score += 15;
+                        foundNew = true;
+                        saveProgress();
+                        updateEncyclopediaBadge();
+                        spawnFloatingText(cr.x, cr.y - 24, '📷 +15 Koin!', '#38bdf8');
+                        showToast(`📸 Terdokumentasi: ${cr.type.icon} ${cr.type.name} (+15 Koin!)`, 'border-cyan-400/70 text-cyan-100');
+                        SoundEngine.playTreasureCollect(false);
+                        break;
+                    } else {
+                        saveProgress();
+                        foundExisting = cr.type;
+                        break;
+                    }
+                }
+            }
+
+            if (!foundNew) {
+                if (foundExisting) {
+                    showToast(`📷 Foto ${foundExisting.name} di Ensiklopedia diperbarui!`, 'border-amber-400/50 text-amber-100');
+                } else {
+                    showToast('📷 Jepret! Dekatkan biota laut ke dalam bingkai bidik.', 'border-slate-400/50 text-slate-200');
+                }
+            }
+            checkMissions();
+        }
+
+        function updateEncyclopediaBadge() {
+            const count = Object.keys(state.encyclopedia).length;
+            ui.encyBadge.textContent = `${count}/${CREATURE_TYPES.length}`;
+        }
+
+        function checkMissions() {
+            let changed = false;
+            MISSIONS_CONFIG.forEach(m => {
+                if (!state.missionsCompleted[m.id] && m.check()) {
+                    state.missionsCompleted[m.id] = true;
+                    changed = true;
+                    showToast(`🏆 Misi Tercapai: ${m.text}!`, 'border-amber-400/80 text-amber-100');
+                    SoundEngine.playFullCharge();
+                }
+            });
+            if (changed) {
+                saveProgress();
+                renderMissionPanel();
+            }
+        }
+
+        function renderMissionPanel() {
+            let doneCount = 0;
+            ui.missionList.innerHTML = MISSIONS_CONFIG.map(m => {
+                const done = Boolean(state.missionsCompleted[m.id]);
+                if (done) doneCount++;
+                return `
+                    <div class="flex items-center gap-1.5 ${done ? 'text-emerald-300 line-through opacity-85' : 'text-slate-200'}">
+                        <span>${done ? '✅' : '⬜'}</span>
+                        <span>${m.text}</span>
+                    </div>
+                `;
+            }).join('');
+            ui.missionCountBadge.textContent = `${doneCount}/${MISSIONS_CONFIG.length}`;
+        }
+
+        function renderUpgradeModal() {
+            const depthM = state.sub.y / WORLD_CONFIG.pixelsPerMeter;
+            const atSurface = depthM <= WORLD_CONFIG.surfaceUpgradeMaxDepthM;
+            ui.upgradeCoinDisplay.textContent = `🪙 ${state.score}`;
+            ui.upgradeLocationHint.textContent = atSurface
+                ? '✓ Berlabuh di permukaan (0m–20m) — Siap memasang upgrade!'
+                : '⚠️ Kembali ke permukaan (0m–20m) dekat Kapal Peneliti untuk memasang upgrade.';
+            ui.upgradeLocationHint.className = atSurface ? 'text-xs font-semibold text-emerald-300' : 'text-xs font-semibold text-amber-300';
+
+            ui.upgradeList.innerHTML = UPGRADE_CONFIG.map(u => {
+                const lvl = state.upgrades[u.id] || 1;
+                const isMax = lvl >= 3;
+                const nextCost = isMax ? 0 : u.costs[lvl];
+                const canAfford = state.score >= nextCost;
+                const canBuy = !isMax && atSurface && canAfford;
+
+                return `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border border-sky-300/20 bg-slate-900/75 p-3.5">
+                        <div class="flex items-start gap-3">
+                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-xl">${u.icon}</span>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-extrabold text-white">${u.name}</span>
+                                    <span class="rounded-md bg-sky-500/25 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">Lv.${lvl}/3</span>
+                                </div>
+                                <p class="text-xs text-slate-300 mt-0.5">${u.desc}</p>
+                                <div class="text-[11px] font-bold text-emerald-300 mt-1">Saat ini: ${u.labels[lvl - 1]}${!isMax ? ` → ${u.labels[lvl]}` : ' (Maksimal)'}</div>
+                            </div>
+                        </div>
+                        <button data-upgrade-id="${u.id}" ${!canBuy ? 'disabled' : ''} class="shrink-0 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${isMax ? 'bg-emerald-500/20 text-emerald-300 cursor-default' : canBuy ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 hover:brightness-110 active:scale-95' : 'bg-slate-800 text-slate-400 cursor-not-allowed'}">
+                            ${isMax ? '✓ MAKSIMAL' : `Upgrade 🪙 ${nextCost}`}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            ui.upgradeList.querySelectorAll('button[data-upgrade-id]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-upgrade-id');
+                    const cfg = UPGRADE_CONFIG.find(item => item.id === id);
+                    const lvl = state.upgrades[id] || 1;
+                    if (lvl >= 3) return;
+                    const cost = cfg.costs[lvl];
+                    if (state.score < cost) return;
+                    if (state.sub.y / WORLD_CONFIG.pixelsPerMeter > WORLD_CONFIG.surfaceUpgradeMaxDepthM) return;
+
+                    state.score -= cost;
+                    state.upgrades[id] = lvl + 1;
+                    if (id === 'battery') {
+                        state.sub.maxBattery = getUpgradeValue('battery');
+                        state.sub.battery = state.sub.maxBattery;
+                    }
+                    saveProgress();
+                    SoundEngine.playFullCharge();
+                    showToast(`🔧 ${cfg.name} ditingkatkan ke Level ${lvl + 1}!`, 'border-amber-400/80 text-amber-100');
+                    renderUpgradeModal();
+                    updateHUD();
+                });
+            });
+        }
+
+        function renderEncyclopediaModal() {
+            ui.encyclopediaGrid.innerHTML = CREATURE_TYPES.map(cr => {
+                const found = Boolean(state.encyclopedia[cr.id]);
+                const photoSrc = state.encyclopediaPhotos[cr.id];
+                return `
+                    <div class="flex flex-col justify-between rounded-2xl border p-3.5 transition ${found ? 'border-cyan-400/40 bg-slate-900/80' : 'border-slate-700/60 bg-slate-950/60 opacity-75'}">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="flex h-10 w-10 items-center justify-center rounded-xl text-xl ${found ? 'bg-cyan-500/20' : 'bg-slate-800 grayscale'}">${cr.icon}</span>
+                                    <div>
+                                        <div class="text-sm font-extrabold ${found ? 'text-white' : 'text-slate-400'}">${found ? cr.name : '??? (Belum Ditemukan)'}</div>
+                                        <div class="text-[11px] font-semibold text-sky-300/80">${cr.habitat}</div>
+                                    </div>
+                                </div>
+                                <span class="rounded-lg px-2 py-0.5 text-[10px] font-bold ${found ? 'bg-emerald-500/25 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+                                    ${found ? '✓ Terpotret' : 'Belum'}
+                                </span>
+                            </div>
+                            ${found && photoSrc ? `
+                                <div class="mt-2.5 overflow-hidden rounded-xl border border-sky-400/30 bg-slate-950">
+                                    <img src="${photoSrc}" alt="Foto ${cr.name}" class="h-32 w-full object-cover" />
+                                </div>
+                            ` : ''}
+                            <p class="mt-2 text-xs leading-relaxed ${found ? 'text-slate-200' : 'text-slate-500 italic'}">
+                                ${found ? cr.fact : 'Selami habitatnya dan potret dengan Kamera (F) untuk membuka catatan ilmiah.'}
+                            </p>
+                        </div>
+                        ${found && photoSrc ? `
+                            <button data-download-photo="${cr.id}" class="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 py-2 text-xs font-extrabold text-white shadow transition hover:brightness-110 active:scale-95">
+                                💾 Simpan Foto PNG
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            ui.encyclopediaGrid.querySelectorAll('button[data-download-photo]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    downloadCreaturePostcard(btn.getAttribute('data-download-photo'));
+                });
+            });
+        }
+
+        function updateHUD() {
+            const sub = state.sub;
+            const depthM = Math.max(0, Math.round(sub.y / WORLD_CONFIG.pixelsPerMeter));
+            const zone = getZoneAtDepth(depthM);
+            const battPct = Math.round((sub.battery / sub.maxBattery) * 100);
+
+            ui.depthText.textContent = `${depthM} m`;
+            ui.zoneBadge.textContent = depthM <= 12 ? 'Permukaan' : zone.name;
+            ui.zoneBadge.className = `rounded-lg px-2 py-0.5 text-[10px] font-bold ${zone.badgeClass}`;
+            ui.coinText.textContent = state.score;
+
+            ui.batteryText.textContent = `${battPct}%`;
+            ui.batteryBar.style.width = `${clamp(battPct, 0, 100)}%`;
+
+            if (battPct <= 22) {
+                ui.batteryBar.className = 'h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-500 transition-all duration-150';
+                ui.batteryText.className = 'tabular-nums text-rose-300';
+                ui.lowBatteryHint.classList.remove('hidden');
+            } else {
+                ui.batteryBar.className = 'h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-150';
+                ui.batteryText.className = 'tabular-nums text-emerald-300';
+                ui.lowBatteryHint.classList.add('hidden');
+            }
+
+            if (sub.overPressure) {
+                ui.pressureWarning.classList.remove('hidden');
+            } else {
+                ui.pressureWarning.classList.add('hidden');
+            }
+
+            const atSurface = depthM <= WORLD_CONFIG.surfaceUpgradeMaxDepthM;
+            ui.upgradeReadyDot.className = atSurface ? 'h-2 w-2 rounded-full bg-emerald-400' : 'h-2 w-2 rounded-full bg-amber-400/50';
+            ui.radarStatusDot.className = state.radarSonarTimer > 0 ? 'h-2 w-2 rounded-full bg-cyan-400 animate-ping' : 'h-2 w-2 rounded-full bg-emerald-400';
+        }
+
+        function update(dt) {
+            state.time += dt;
+            const sub = state.sub;
+
+            if (sub.sonarCooldown > 0) sub.sonarCooldown = Math.max(0, sub.sonarCooldown - dt);
+            if (sub.drillTimer > 0) sub.drillTimer = Math.max(0, sub.drillTimer - dt);
+            if (sub.drillCooldown > 0) sub.drillCooldown = Math.max(0, sub.drillCooldown - dt);
+            if (state.outpostChargeEffect > 0) state.outpostChargeEffect = Math.max(0, state.outpostChargeEffect - dt);
+            if (state.flareCooldown > 0) state.flareCooldown = Math.max(0, state.flareCooldown - dt);
+            if (state.radarSonarTimer > 0) state.radarSonarTimer = Math.max(0, state.radarSonarTimer - dt);
+            if (state.whaleCallTimer > 0) state.whaleCallTimer = Math.max(0, state.whaleCallTimer - dt);
+
+            if (state.toastTimer > 0) {
+                state.toastTimer -= dt;
+                if (state.toastTimer <= 0) ui.toastBox.classList.add('hidden');
+            }
+
+            if (state.cameraFlash.cooldown > 0) state.cameraFlash.cooldown = Math.max(0, state.cameraFlash.cooldown - dt);
+            if (state.cameraFlash.timer > 0) state.cameraFlash.timer = Math.max(0, state.cameraFlash.timer - dt);
+            if (state.cameraFlash.alpha > 0) state.cameraFlash.alpha = Math.max(0, state.cameraFlash.alpha - dt * 2.8);
+
+            // Awan bergerak pelan
+            for (let i = 0; i < state.clouds.length; i++) {
+                const c = state.clouds[i];
+                c.x += c.speed * dt;
+                if (c.x > 1100) c.x = -1100;
+            }
+
+            // 1. Fisika Kapal Selam
+            const hasPower = sub.battery > 0.5;
+            const accel = hasPower ? 430 : 145;
+            let ax = 0;
+            let ay = 0;
+            if (state.started) {
+                if (state.keys.left) ax -= accel;
+                if (state.keys.right) ax += accel;
+                if (state.keys.up) ay -= accel;
+                if (state.keys.down) ay += accel;
+            }
+
+            // Gaya dorong naik dari Arus Gelembung Panas (Hydrothermal Vents)
+            for (let i = 0; i < state.vents.length; i++) {
+                const v = state.vents[i];
+                if (Math.abs(sub.x - v.x) < v.width * 0.55 && sub.y < v.y && sub.y > v.y - v.height) {
+                    ay -= 390;
+                }
+                if (Math.random() < 0.25) {
+                    state.bubbles.push({
+                        x: v.x + (Math.random() - 0.5) * 24,
+                        y: v.y - 6,
+                        vx: (Math.random() - 0.5) * 14,
+                        vy: -95 - Math.random() * 65,
+                        r: 2.5 + Math.random() * 4,
+                        life: 2.1,
+                        hot: true
+                    });
+                }
+            }
+
+            sub.vx += ax * dt;
+            sub.vy += ay * dt;
+            const drag = Math.pow(0.16, dt);
+            sub.vx *= drag;
+            sub.vy *= drag;
+
+            const maxSpeed = hasPower ? 235 : 90;
+            const speed = Math.hypot(sub.vx, sub.vy);
+            if (speed > maxSpeed) {
+                sub.vx = (sub.vx / speed) * maxSpeed;
+                sub.vy = (sub.vy / speed) * maxSpeed;
+            }
+
+            sub.x += sub.vx * dt;
+            sub.y += sub.vy * dt;
+
+            const maxY = WORLD_CONFIG.maxDepthMeters * WORLD_CONFIG.pixelsPerMeter - 35;
+            if (sub.y < 14) {
+                sub.y = 14;
+                if (sub.vy < 0) sub.vy = 0;
+            }
+            if (sub.y > maxY) {
+                sub.y = maxY;
+                if (sub.vy > 0) sub.vy = 0;
+            }
+
+            const bounds = getWallBoundsAtY(sub.y);
+            if (sub.x < bounds.left + sub.radius + 8) {
+                sub.x = bounds.left + sub.radius + 8;
+                if (sub.vx < 0) sub.vx *= -0.3;
+            }
+            if (sub.x > bounds.right - sub.radius - 8) {
+                sub.x = bounds.right - sub.radius - 8;
+                if (sub.vx > 0) sub.vx *= -0.3;
+            }
+
+            // Tumbukan dengan Bongkahan Batu Kristal yang belum pecah
+            for (let i = 0; i < state.boulders.length; i++) {
+                const bld = state.boulders[i];
+                if (bld.broken) continue;
+                const dx = sub.x - bld.x;
+                const dy = sub.y - bld.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = sub.radius + bld.radius;
+                if (dist < minDist && dist > 0.01) {
+                    const overlap = minDist - dist;
+                    sub.x += (dx / dist) * overlap;
+                    sub.y += (dy / dist) * overlap;
+                    sub.vx *= 0.4;
+                    sub.vy *= 0.4;
+                }
+            }
+
+            if (Math.abs(sub.vx) > 8) sub.facing = sub.vx > 0 ? 1 : -1;
+            sub.tilt = lerp(sub.tilt, clamp(sub.vy * 0.0014 * sub.facing, -0.28, 0.28), dt * 7);
+            sub.propellerAngle += (4 + speed * 0.08) * dt;
+
+            if (speed > 26 && Math.random() < 0.42) {
+                state.bubbles.push({
+                    x: sub.x - sub.facing * 30,
+                    y: sub.y + (Math.random() - 0.5) * 8,
+                    vx: -sub.facing * (18 + Math.random() * 20),
+                    vy: -28 - Math.random() * 25,
+                    r: 2 + Math.random() * 3.5,
+                    life: 1.5
+                });
+                SoundEngine.playBubble();
+            }
+
+            const depthM = sub.y / WORLD_CONFIG.pixelsPerMeter;
+            if (depthM > state.maxDepthReached) {
+                state.maxDepthReached = depthM;
+                if (depthM >= 950) checkMissions();
+            }
+
+            const safeDepth = getUpgradeValue('hull');
+            sub.overPressure = depthM > safeDepth;
+
+            // 2. Pengisian Baterai di Kapal Peneliti (0m) atau Pos Pengisian Bawah Laut (500m)
+            const nearShip = Math.abs(sub.x) < WORLD_CONFIG.shipRechargeRadiusX && sub.y < WORLD_CONFIG.shipRechargeMaxY;
+            let onOutpostPad = false;
+            if (state.outpost) {
+                const op = state.outpost;
+                if (Math.abs(sub.x - op.padX) < 58 && Math.abs(sub.y - (op.padY - 24)) < 46 && speed < 75) {
+                    onOutpostPad = true;
+                }
+            }
+
+            if (nearShip && sub.battery < sub.maxBattery) {
+                sub.isCharging = true;
+                state.outpostDockTimer = 0;
+                const prevBatt = sub.battery;
+                sub.battery = Math.min(sub.maxBattery, sub.battery + 36 * dt);
+                SoundEngine.playChargeTick(sub.battery / sub.maxBattery);
+                if (prevBatt < sub.maxBattery && sub.battery >= sub.maxBattery) {
+                    SoundEngine.playFullCharge();
+                    showToast('⚡ Baterai terisi penuh 100%!', 'border-emerald-400/70 text-emerald-100');
+                }
+            } else if (onOutpostPad && sub.battery < sub.maxBattery) {
+                sub.isCharging = true;
+                state.outpostDockTimer += dt;
+                SoundEngine.playChargeTick(state.outpostDockTimer / OUTPOST_CONFIG.dockDuration);
+                if (state.outpostDockTimer >= OUTPOST_CONFIG.dockDuration) {
+                    sub.battery = sub.maxBattery;
+                    state.outpostDockTimer = 0;
+                    state.outpostChargeEffect = 1.8;
+                    SoundEngine.playFullCharge();
+                    spawnFloatingText(sub.x, sub.y - 28, '⚡ BATERAI 100%!', '#34d399');
+                    showToast('🏛️ Pos Bawah Laut 500m: Baterai terisi penuh 100%!', 'border-emerald-400/80 text-emerald-100');
+                }
+            } else {
+                sub.isCharging = false;
+                state.outpostDockTimer = Math.max(0, state.outpostDockTimer - dt * 2);
+                if (state.started && depthM > 14) {
+                    const baseDrain = 0.55 + (speed > 25 ? 0.55 : 0);
+                    const pressureDrain = sub.overPressure ? 3.8 : 0;
+                    sub.battery = Math.max(0, sub.battery - (baseDrain + pressureDrain) * dt);
+                }
+            }
+
+            // 3. Kamera mengikuti kapal selam secara halus
+            state.camera.x = lerp(state.camera.x, sub.x, dt * 5.2);
+            state.camera.y = lerp(state.camera.y, sub.y, dt * 5.2);
+
+            // 4. Gelombang Sonar & Peluruhan Cahaya Sonar
+            const glowDecay = dt * 0.24;
+            for (let i = 0; i < state.rockLedges.length; i++) {
+                if (state.rockLedges[i].sonarGlow > 0) state.rockLedges[i].sonarGlow = Math.max(0, state.rockLedges[i].sonarGlow - glowDecay);
+            }
+            if (state.outpost && state.outpost.sonarGlow > 0) {
+                state.outpost.sonarGlow = Math.max(0, state.outpost.sonarGlow - glowDecay);
+            }
+            for (let i = 0; i < state.boulders.length; i++) {
+                if (state.boulders[i].sonarGlow > 0) state.boulders[i].sonarGlow = Math.max(0, state.boulders[i].sonarGlow - glowDecay);
+            }
+
+            for (let i = state.sonarWaves.length - 1; i >= 0; i--) {
+                const wave = state.sonarWaves[i];
+                const prevR = wave.radius;
+                wave.radius += wave.speed * dt;
+
+                for (let j = 0; j < state.rockLedges.length; j++) {
+                    const r = state.rockLedges[j];
+                    const d = Math.hypot(r.x - wave.x, r.y - wave.y);
+                    if (d >= prevR - 35 && d <= wave.radius + 35) r.sonarGlow = 1.0;
+                }
+                for (let j = 0; j < state.treasures.length; j++) {
+                    const tr = state.treasures[j];
+                    if (tr.collected) continue;
+                    const d = Math.hypot(tr.x - wave.x, tr.y - wave.y);
+                    if (d >= prevR - 30 && d <= wave.radius + 30) tr.sonarGlow = 1.0;
+                }
+                for (let j = 0; j < state.creatures.length; j++) {
+                    const cr = state.creatures[j];
+                    const d = Math.hypot(cr.x - wave.x, cr.y - wave.y);
+                    if (d >= prevR - 35 && d <= wave.radius + 35) cr.sonarGlow = 1.0;
+                }
+                for (let k = 0; k < state.capsules.length; k++) {
+                    const cap = state.capsules[k];
+                    if (cap.status !== 'lost') continue;
+                    const d = Math.hypot(cap.x - wave.x, cap.y - wave.y);
+                    if (d >= prevR - 30 && d <= wave.radius + 30) cap.sonarGlow = 1.0;
+                }
+                for (let b = 0; b < state.boulders.length; b++) {
+                    const bld = state.boulders[b];
+                    if (bld.broken) continue;
+                    const d = Math.hypot(bld.x - wave.x, bld.y - wave.y);
+                    if (d >= prevR - 35 && d <= wave.radius + 35) bld.sonarGlow = 1.0;
+                }
+                if (state.outpost) {
+                    const dOp = Math.hypot(state.outpost.x - wave.x, state.outpost.y - wave.y);
+                    if (dOp >= prevR - 50 && dOp <= wave.radius + 50) state.outpost.sonarGlow = 1.0;
+                }
+
+                if (wave.radius >= wave.maxRadius) state.sonarWaves.splice(i, 1);
+            }
+
+            // 5. Update Biota Laut
+            for (let i = 0; i < state.creatures.length; i++) {
+                const cr = state.creatures[i];
+                cr.phase += dt * 2.2;
+                if (cr.sonarGlow > 0) cr.sonarGlow = Math.max(0, cr.sonarGlow - glowDecay);
+
+                cr.x += cr.dir * cr.type.speed * dt;
+                cr.y = cr.baseY + Math.sin(cr.phase) * (cr.type.id === 'jellyfish' ? 18 : 10);
+
+                const cb = getWallBoundsAtY(cr.y);
+                const pad = cr.type.size + 42;
+                if (cr.x < cb.left + pad) { cr.x = cb.left + pad; cr.dir = 1; }
+                if (cr.x > cb.right - pad) { cr.x = cb.right - pad; cr.dir = -1; }
+
+                if (cr.type.id === 'whale' && state.whaleCallTimer <= 0) {
+                    const distToSub = Math.hypot(cr.x - sub.x, cr.y - sub.y);
+                    if (distToSub < 440) {
+                        SoundEngine.playWhaleCall(0.14);
+                        state.whaleCallTimer = 14;
+                        showToast('🐋 Seekor Paus Biru Raksasa sedang melintas di dekatmu!', 'border-sky-400/80 text-sky-100');
+                    }
+                }
+            }
+
+            // 6. Update Harta Karun & Magnet Harta
+            const magnetRadius = getUpgradeValue('magnet');
+            for (let i = 0; i < state.treasures.length; i++) {
+                const tr = state.treasures[i];
+                if (tr.collected) continue;
+                tr.bobPhase += dt * 2.5;
+                if (tr.sonarGlow > 0) tr.sonarGlow = Math.max(0, tr.sonarGlow - glowDecay);
+
+                if (tr.lockedByBoulderId) {
+                    const parentBoulder = state.boulders.find(b => b.id === tr.lockedByBoulderId);
+                    if (parentBoulder && !parentBoulder.broken) continue;
+                }
+
+                const dx = sub.x - tr.x;
+                const dy = sub.y - tr.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (magnetRadius > 0 && dist < magnetRadius && dist > 10 && !tr.type.legendary) {
+                    const pull = 210 * dt;
+                    tr.x += (dx / dist) * pull;
+                    tr.y += (dy / dist) * pull;
+                }
+
+                if (dist < sub.radius + tr.type.radius + 10) {
+                    tr.collected = true;
+                    state.score += tr.type.value;
+                    saveProgress();
+                    SoundEngine.playTreasureCollect(Boolean(tr.type.legendary));
+                    spawnFloatingText(tr.x, tr.y - 16, `+${tr.type.value} 🪙`, tr.type.legendary ? '#fde047' : '#34d399');
+                    if (tr.type.legendary) {
+                        showToast(`✨ Harta Legendaris Ditemukan: ${tr.type.name} (+${tr.type.value} Koin!)`, 'border-amber-400/80 text-amber-100');
+                    }
+                    for (let p = 0; p < (tr.type.legendary ? 20 : 10); p++) {
+                        const ang = Math.random() * Math.PI * 2;
+                        const spd = 45 + Math.random() * 85;
+                        state.particles.push({
+                            x: tr.x, y: tr.y,
+                            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                            r: 2.5 + Math.random() * 3, color: tr.type.glow, life: 0.9
+                        });
+                    }
+                }
+            }
+
+            // 7. Update Kapsul Riset Hilang
+            for (let i = 0; i < state.capsules.length; i++) {
+                const cap = state.capsules[i];
+                cap.blinkPhase += dt * 4.5;
+                if (cap.sonarGlow > 0) cap.sonarGlow = Math.max(0, cap.sonarGlow - glowDecay);
+
+                if (cap.status === 'lost') {
+                    if (Math.hypot(sub.x - cap.x, sub.y - cap.y) < 42) {
+                        cap.status = 'towed';
+                        SoundEngine.playTreasureCollect(false);
+                        showToast(`🔗 ${cap.name} terikat! Bawa naik ke Kapal Peneliti (+50 Koin)!`, 'border-orange-400/80 text-orange-100');
+                    }
+                } else if (cap.status === 'towed') {
+                    const targetX = sub.x - sub.facing * 52;
+                    const targetY = sub.y + 18;
+                    cap.x = lerp(cap.x, targetX, dt * 4.5);
+                    cap.y = lerp(cap.y, targetY, dt * 4.5);
+
+                    if (nearShip && sub.y < 110) {
+                        cap.status = 'rescued';
+                        state.score += 50;
+                        state.rescuedCapsules += 1;
+                        saveProgress();
+                        checkMissions();
+                        SoundEngine.playTreasureCollect(true);
+                        spawnFloatingText(sub.x, sub.y - 28, '+50 Koin! 🎉', '#fde047');
+                        showToast(`🎉 ${cap.name} berhasil diselamatkan! (+50 Koin!)`, 'border-emerald-400/80 text-emerald-100');
+
+                        const confettiColors = ['#38bdf8', '#fde047', '#34d399', '#f472b6', '#c084fc'];
+                        for (let p = 0; p < 28; p++) {
+                            const ang = -Math.PI * Math.random();
+                            const spd = 80 + Math.random() * 140;
+                            state.particles.push({
+                                x: sub.x + (Math.random() - 0.5) * 40,
+                                y: sub.y,
+                                vx: Math.cos(ang) * spd,
+                                vy: Math.sin(ang) * spd - 40,
+                                r: 3.5 + Math.random() * 3.5,
+                                color: confettiColors[p % confettiColors.length],
+                                life: 1.4
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 8. Update Suar Cahaya (Glow Flares)
+            for (let i = state.flares.length - 1; i >= 0; i--) {
+                const fl = state.flares[i];
+                fl.life -= dt;
+                if (!fl.landed) {
+                    fl.x += fl.vx * dt;
+                    fl.y += fl.vy * dt;
+                    fl.vx *= Math.pow(0.25, dt);
+                    const fb = getWallBoundsAtY(fl.y);
+                    if (fl.x < fb.left + 20) fl.x = fb.left + 20;
+                    if (fl.x > fb.right - 20) fl.x = fb.right - 20;
+                    if (fl.y >= maxY + 12) {
+                        fl.y = maxY + 12;
+                        fl.landed = true;
+                    }
+                    for (let r = 0; r < state.rockLedges.length; r++) {
+                        const lg = state.rockLedges[r];
+                        if (Math.abs(fl.x - lg.x) < lg.w * 0.5 && Math.abs(fl.y - (lg.y - lg.h * 0.5)) < 12) {
+                            fl.y = lg.y - lg.h * 0.5;
+                            fl.landed = true;
+                        }
+                    }
+                }
+                if (fl.life <= 0) state.flares.splice(i, 1);
+            }
+
+            // 9. Update Gelembung, Partikel & Teks Melayang
+            for (let i = state.bubbles.length - 1; i >= 0; i--) {
+                const b = state.bubbles[i];
+                b.x += b.vx * dt + Math.sin(state.time * 5 + i) * 6 * dt;
+                b.y += b.vy * dt;
+                b.life -= dt;
+                if (b.life <= 0 || b.y < 0) state.bubbles.splice(i, 1);
+            }
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vx *= Math.pow(0.3, dt);
+                p.vy *= Math.pow(0.3, dt);
+                p.life -= dt;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+            for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = state.floatingTexts[i];
+                ft.y -= 34 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+
+        // === RENDERER ===
+        function drawRoundRect(context, x, y, w, h, r) {
+            context.beginPath();
+            context.moveTo(x + r, y);
+            context.arcTo(x + w, y, x + w, y + h, r);
+            context.arcTo(x + w, y + h, x, y + h, r);
+            context.arcTo(x, y + h, x, y, r);
+            context.arcTo(x, y, x + w, y, r);
+            context.closePath();
+        }
+
+        function getWaterColorAtDepth(depthM) {
+            const z = getZoneAtDepth(depthM);
+            const t = clamp((depthM - z.minDepth) / (z.maxDepth - z.minDepth), 0, 1);
+            const r = Math.round(lerp(z.topColor[0], z.bottomColor[0], t));
+            const g = Math.round(lerp(z.topColor[1], z.bottomColor[1], t));
+            const b = Math.round(lerp(z.topColor[2], z.bottomColor[2], t));
+            return `rgb(${r},${g},${b})`;
+        }
+
+        function getDarknessAtDepth(depthM) {
+            if (depthM < 180) return 0;
+            if (depthM < 450) return lerp(0, 0.48, (depthM - 180) / 270);
+            if (depthM < 560) return lerp(0.48, 0.94, (depthM - 450) / 110);
+            return 0.96;
+        }
+
+        function render() {
+            const w = state.width;
+            const h = state.height;
+            const camX = state.camera.x;
+            const camY = state.camera.y;
+
+            ctx.save();
+            ctx.scale(state.dpr, state.dpr);
+
+            // 1. Gradien Air Berdasarkan Kedalaman Kamera
+            const topDepth = Math.max(0, (camY - h * 0.5) / WORLD_CONFIG.pixelsPerMeter);
+            const botDepth = Math.max(0, (camY + h * 0.5) / WORLD_CONFIG.pixelsPerMeter);
+            const waterGrad = ctx.createLinearGradient(0, 0, 0, h);
+            waterGrad.addColorStop(0, getWaterColorAtDepth(topDepth));
+            waterGrad.addColorStop(1, getWaterColorAtDepth(botDepth));
+            ctx.fillStyle = waterGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.save();
+            ctx.translate(w * 0.5 - camX, h * 0.5 - camY);
+
+            // 2. Langit, Awan, Permukaan Ombak & Kapal Peneliti
+            renderSkyAndSurface(camX, camY, w, h);
+
+            // 3. Sinar Matahari di Zona Terang
+            renderSunbeams(camY, h);
+
+            // 4. Terumbu Karang & Arus Gelembung Panas
+            renderCorals(camY, h);
+            renderVents(camY, h);
+
+            // 5. Dinding Gua, Tebing Batu, Kristal & Pos Pengisian 500m
+            renderCaveWallsAndFloor(camY, h);
+            renderOutpost(camY, h);
+
+            // 6. Harta Karun, Batu Kristal, Suar Cahaya & Kapsul Riset
+            renderTreasures(camY, h);
+            renderCrystalBoulders(camY, h);
+            renderFlares(camY, h);
+            renderResearchCapsules(camY, h);
+
+            // 7. Biota Laut
+            renderCreatures(camY, h);
+
+            // 8. Gelembung & Partikel
+            renderBubblesAndParticles(camY, h);
+
+            // 9. Kapal Selam & Kerucut Lampu Sorot Volumetrik
+            renderVolumetricSpotlight();
+            renderSubmarine();
+
+            // 10. Gelombang Sonar
+            renderSonarWaves();
+
+            ctx.restore();
+
+            // 11. Lapisan Kegelapan Laut Dalam (globalCompositeOperation)
+            renderDarknessLayer(w, h, camX, camY);
+
+            // 12. Overlay Wireframe Sonar, Bingkai Kamera & Teks Melayang (di atas kegelapan)
+            ctx.save();
+            ctx.translate(w * 0.5 - camX, h * 0.5 - camY);
+            renderSonarOverlays();
+            renderCameraViewfinder();
+            renderFloatingTexts();
+            ctx.restore();
+
+            // 13. Kilatan Flash Putih Kamera
+            if (state.cameraFlash.alpha > 0.01) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${state.cameraFlash.alpha})`;
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            ctx.restore();
+
+            // 14. Mini-Radar Peta Gua
+            renderMiniRadar();
+        }
+
+        function renderSkyAndSurface(camX, camY, w, h) {
+            if (camY - h * 0.6 > 80) return;
+            const skyGrad = ctx.createLinearGradient(0, -600, 0, 12);
+            skyGrad.addColorStop(0, '#0284c7');
+            skyGrad.addColorStop(0.55, '#38bdf8');
+            skyGrad.addColorStop(1, '#bae6fd');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(camX - w, -650, w * 2, 665);
+
+            // Matahari
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(240, -190, 42, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Awan
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            for (let i = 0; i < state.clouds.length; i++) {
+                const c = state.clouds[i];
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 24 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 22 * c.scale, c.y - 8 * c.scale, 28 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 48 * c.scale, c.y, 22 * c.scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Kapal Peneliti di x = 0, y = 0
+            const bob = Math.sin(state.time * 2.2) * 3;
+            ctx.save();
+            ctx.translate(0, bob);
+
+            // Lambung kapal
+            ctx.fillStyle = '#e11d48';
+            ctx.beginPath();
+            ctx.moveTo(-115, -24);
+            ctx.lineTo(115, -24);
+            ctx.lineTo(95, 10);
+            ctx.lineTo(-98, 10);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-105, -34, 210, 12);
+
+            // Kabin & Menara Radar
+            ctx.fillStyle = '#e2e8f0';
+            drawRoundRect(ctx, -56, -78, 92, 44, 6);
+            ctx.fill();
+            ctx.fillStyle = '#0ea5e9';
+            drawRoundRect(ctx, -44, -68, 28, 16, 4);
+            ctx.fill();
+            drawRoundRect(ctx, -6, -68, 28, 16, 4);
+            ctx.fill();
+
+            // Tiang & Label
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(10, -78);
+            ctx.lineTo(10, -114);
+            ctx.stroke();
+
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(10, -116, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('KAPAL PENELITI • ISI BATERAI', 0, -4);
+            ctx.restore();
+
+            // Ombak permukaan air
+            ctx.beginPath();
+            const startX = camX - w * 0.7;
+            const endX = camX + w * 0.7;
+            ctx.moveTo(startX, 18);
+            for (let x = startX; x <= endX; x += 24) {
+                const wy = Math.sin(x * 0.02 + state.time * 2.6) * 4.5;
+                ctx.lineTo(x, wy);
+            }
+            ctx.lineTo(endX, 30);
+            ctx.lineTo(startX, 30);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.35)';
+            ctx.fill();
+        }
+
+        function renderSunbeams(camY, viewH) {
+            if (camY - viewH * 0.6 > 2100) return;
+            ctx.save();
+            for (let i = -3; i <= 3; i++) {
+                const bx = i * 210 + Math.sin(state.time * 0.6 + i) * 28;
+                const grad = ctx.createLinearGradient(bx, 0, bx + 120, 1850);
+                grad.addColorStop(0, 'rgba(186, 230, 253, 0.22)');
+                grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(bx - 30, 0);
+                ctx.lineTo(bx + 55, 0);
+                ctx.lineTo(bx + 200, 1850);
+                ctx.lineTo(bx + 50, 1850);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function renderCorals(camY, viewH) {
+            for (let i = 0; i < state.corals.length; i++) {
+                const c = state.corals[i];
+                if (Math.abs(c.y - camY) > viewH * 0.8) continue;
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.fillStyle = c.color;
+                for (let b = -1; b <= 1; b++) {
+                    ctx.beginPath();
+                    ctx.ellipse(c.side * c.size * 0.45, b * 10, c.size * 0.65, 7, b * 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        function renderVents(camY, viewH) {
+            for (let i = 0; i < state.vents.length; i++) {
+                const v = state.vents[i];
+                if (Math.abs(v.y - camY) > viewH * 1.1) continue;
+                const grad = ctx.createLinearGradient(v.x, v.y, v.x, v.y - v.height);
+                grad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+                grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(v.x - v.width * 0.45, v.y - v.height, v.width * 0.9, v.height);
+
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.moveTo(v.x - 24, v.y + 12);
+                ctx.lineTo(v.x - 12, v.y - 10);
+                ctx.lineTo(v.x + 12, v.y - 10);
+                ctx.lineTo(v.x + 24, v.y + 12);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#fb923c';
+                ctx.fillRect(v.x - 10, v.y - 10, 20, 4);
+            }
+        }
+
+        function renderCaveWallsAndFloor(camY, viewH) {
+            const minY = Math.max(0, camY - viewH * 0.75);
+            const maxY = camY + viewH * 0.75;
+            const startIdx = Math.max(0, Math.floor(minY / WORLD_CONFIG.wallSegmentStep) - 1);
+            const endIdx = Math.min(state.leftWall.length - 1, Math.ceil(maxY / WORLD_CONFIG.wallSegmentStep) + 1);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+            ctx.lineWidth = 3;
+
+            // Dinding kiri
+            ctx.beginPath();
+            ctx.moveTo(-2200, state.leftWall[startIdx].y);
+            for (let i = startIdx; i <= endIdx; i++) ctx.lineTo(state.leftWall[i].x, state.leftWall[i].y);
+            ctx.lineTo(-2200, state.leftWall[endIdx].y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Dinding kanan
+            ctx.beginPath();
+            ctx.moveTo(2200, state.rightWall[startIdx].y);
+            for (let i = startIdx; i <= endIdx; i++) ctx.lineTo(state.rightWall[i].x, state.rightWall[i].y);
+            ctx.lineTo(2200, state.rightWall[endIdx].y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Tebing batu
+            ctx.fillStyle = '#1e293b';
+            for (let i = 0; i < state.rockLedges.length; i++) {
+                const lg = state.rockLedges[i];
+                if (Math.abs(lg.y - camY) > viewH * 0.8) continue;
+                drawRoundRect(ctx, lg.x - lg.w * 0.5, lg.y - lg.h * 0.5, lg.w, lg.h, 8);
+                ctx.fill();
+            }
+
+            // Kristal ungu Zona Hadal
+            for (let i = 0; i < state.crystals.length; i++) {
+                const c = state.crystals[i];
+                if (Math.abs(c.y - camY) > viewH * 0.8) continue;
+                const glow = 0.65 + Math.sin(state.time * 3 + c.phase) * 0.35;
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.rotate(c.angle);
+                ctx.fillStyle = `rgba(192, 132, 252, ${glow})`;
+                ctx.beginPath();
+                ctx.moveTo(0, -6);
+                ctx.lineTo(c.size, 0);
+                ctx.lineTo(0, 6);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Dasar Palung 1000m
+            const floorY = WORLD_CONFIG.maxDepthMeters * WORLD_CONFIG.pixelsPerMeter;
+            if (Math.abs(floorY - camY) < viewH) {
+                ctx.fillStyle = '#090d1c';
+                ctx.fillRect(-1200, floorY - 10, 2400, 300);
+                ctx.strokeStyle = '#a855f7';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-1200, floorY - 10);
+                ctx.lineTo(1200, floorY - 10);
+                ctx.stroke();
+            }
+        }
+
+        function renderOutpost(camY, viewH) {
+            const op = state.outpost;
+            if (!op || Math.abs(op.y - camY) > viewH * 0.9) return;
+
+            ctx.save();
+            ctx.fillStyle = '#334155';
+            drawRoundRect(ctx, op.padX - 54, op.padY, 190, 22, 6);
+            ctx.fill();
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(op.padX - 48, op.padY - 4, 96, 6);
+
+            const beaconPulse = 0.65 + Math.sin(state.time * 4.5) * 0.35;
+            ctx.fillStyle = `rgba(52, 211, 153, ${beaconPulse})`;
+            ctx.beginPath();
+            ctx.arc(op.padX - 40, op.padY - 6, 4, 0, Math.PI * 2);
+            ctx.arc(op.padX + 40, op.padY - 6, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            const domeGrad = ctx.createRadialGradient(op.x, op.y - 12, 6, op.x, op.y - 6, 56);
+            domeGrad.addColorStop(0, 'rgba(254, 240, 138, 0.92)');
+            domeGrad.addColorStop(0.55, 'rgba(251, 191, 36, 0.52)');
+            domeGrad.addColorStop(1, 'rgba(56, 189, 248, 0.25)');
+            ctx.fillStyle = domeGrad;
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(op.x, op.y + 4, 48, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(op.x, op.y + 4, 22, 48, 0, Math.PI, 0);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(op.x, op.y - 44);
+            ctx.lineTo(op.x, op.y - 68);
+            ctx.stroke();
+
+            ctx.fillStyle = `rgba(16, 185, 129, ${beaconPulse})`;
+            ctx.beginPath();
+            ctx.arc(op.x, op.y - 71, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#a7f3d0';
+            ctx.font = '800 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('POS PENGISIAN 500m', op.padX, op.padY + 15);
+
+            if (state.outpostDockTimer > 0) {
+                const prog = clamp(state.outpostDockTimer / OUTPOST_CONFIG.dockDuration, 0, 1);
+                ctx.strokeStyle = 'rgba(52, 211, 153, 0.9)';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(state.sub.x, state.sub.y, 44, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = '#6ee7b7';
+                ctx.font = '800 11px Inter, sans-serif';
+                ctx.fillText(`MENGISI... ${Math.round(prog * 100)}%`, state.sub.x, state.sub.y - 48);
+            }
+
+            if (state.outpostChargeEffect > 0) {
+                const eff = state.outpostChargeEffect / 1.8;
+                const ringR = 40 + (1 - eff) * 95;
+                ctx.strokeStyle = `rgba(52, 211, 153, ${eff})`;
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(op.padX, op.padY - 24, ringR, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function renderTreasures(camY, viewH) {
+            for (let i = 0; i < state.treasures.length; i++) {
+                const tr = state.treasures[i];
+                if (tr.collected || Math.abs(tr.y - camY) > viewH * 0.8) continue;
+
+                const bob = Math.sin(tr.bobPhase) * 3.5;
+                ctx.save();
+                ctx.translate(tr.x, tr.y + bob);
+
+                if (tr.type.legendary) {
+                    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 32);
+                    grad.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+                    grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (tr.type.id === 'coin') {
+                    ctx.fillStyle = '#facc15';
+                    ctx.strokeStyle = '#ca8a04';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                } else if (tr.type.id === 'pearl') {
+                    const pGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, 12);
+                    pGrad.addColorStop(0, '#ffffff');
+                    pGrad.addColorStop(1, '#7dd3fc');
+                    ctx.fillStyle = pGrad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Peti harta karun atau artefak legendaris
+                    ctx.fillStyle = tr.type.color;
+                    ctx.strokeStyle = '#fef08a';
+                    ctx.lineWidth = 2;
+                    drawRoundRect(ctx, -14, -10, 28, 20, 4);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = '#78350f';
+                    ctx.fillRect(-14, -2, 28, 4);
+                    ctx.fillStyle = '#fde047';
+                    ctx.fillRect(-3, -4, 6, 7);
+                }
+                ctx.restore();
+            }
+        }
+
+        function renderCrystalBoulders(camY, viewH) {
+            for (let i = 0; i < state.boulders.length; i++) {
+                const bld = state.boulders[i];
+                if (bld.broken || Math.abs(bld.y - camY) > viewH * 0.85) continue;
+
+                ctx.save();
+                ctx.translate(bld.x, bld.y);
+                ctx.fillStyle = '#334155';
+                ctx.strokeStyle = '#c084fc';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(-30, -14);
+                ctx.lineTo(-10, -34);
+                ctx.lineTo(22, -26);
+                ctx.lineTo(34, 4);
+                ctx.lineTo(18, 32);
+                ctx.lineTo(-20, 28);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#e879f9';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(-16, -18);
+                ctx.lineTo(-2, -2);
+                ctx.lineTo(14, -12);
+                ctx.moveTo(-2, -2);
+                ctx.lineTo(6, 18);
+                ctx.moveTo(-2, -2);
+                ctx.lineTo(-18, 12);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function renderFlares(camY, viewH) {
+            for (let i = 0; i < state.flares.length; i++) {
+                const fl = state.flares[i];
+                if (Math.abs(fl.y - camY) > viewH * 0.9) continue;
+                const alpha = clamp(fl.life / 4, 0, 1);
+                ctx.save();
+                ctx.translate(fl.x, fl.y);
+                const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, 32);
+                grad.addColorStop(0, `rgba(52, 211, 153, ${0.85 * alpha})`);
+                grad.addColorStop(1, 'rgba(52, 211, 153, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 0, 32, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#a7f3d0';
+                drawRoundRect(ctx, -4, -9, 8, 18, 3);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function renderResearchCapsules(camY, viewH) {
+            for (let i = 0; i < state.capsules.length; i++) {
+                const cap = state.capsules[i];
+                if (cap.status === 'rescued' || Math.abs(cap.y - camY) > viewH * 0.9) continue;
+
+                if (cap.status === 'towed') {
+                    ctx.strokeStyle = '#fb923c';
+                    ctx.lineWidth = 2.5;
+                    ctx.setLineDash([5, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(state.sub.x, state.sub.y);
+                    ctx.lineTo(cap.x, cap.y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                ctx.save();
+                ctx.translate(cap.x, cap.y);
+                ctx.fillStyle = '#f8fafc';
+                ctx.strokeStyle = '#f97316';
+                ctx.lineWidth = 2.5;
+                drawRoundRect(ctx, -12, -16, 24, 32, 10);
+                ctx.fill();
+                ctx.stroke();
+
+                const blink = Math.sin(cap.blinkPhase) > 0 ? 1 : 0.2;
+                ctx.fillStyle = `rgba(249, 115, 22, ${blink})`;
+                ctx.beginPath();
+                ctx.arc(0, -19, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function renderCreatures(camY, viewH) {
+            for (let i = 0; i < state.creatures.length; i++) {
+                const cr = state.creatures[i];
+                if (Math.abs(cr.y - camY) > viewH * 0.85) continue;
+
+                ctx.save();
+                ctx.translate(cr.x, cr.y);
+                ctx.scale(cr.dir, 1);
+
+                const s = cr.type.size;
+                if (cr.type.id === 'jellyfish') {
+                    ctx.fillStyle = cr.type.color;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, s * 0.75, Math.PI, 0);
+                    ctx.fill();
+                    ctx.strokeStyle = cr.type.glow;
+                    ctx.lineWidth = 2;
+                    for (let t = -2; t <= 2; t++) {
+                        ctx.beginPath();
+                        ctx.moveTo(t * 5, 0);
+                        ctx.quadraticCurveTo(t * 5 + Math.sin(cr.phase + t) * 5, s * 0.6, t * 4, s * 1.1);
+                        ctx.stroke();
+                    }
+                } else if (cr.type.id === 'whale') {
+                    // Paus Biru Raksasa
+                    ctx.fillStyle = '#0369a1';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, s * 1.25, s * 0.45, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#7dd3fc';
+                    ctx.beginPath();
+                    ctx.ellipse(s * 0.15, s * 0.18, s * 0.9, s * 0.2, 0, 0, Math.PI);
+                    ctx.fill();
+                    // Ekor
+                    ctx.fillStyle = '#0284c7';
+                    ctx.beginPath();
+                    ctx.moveTo(-s * 1.15, 0);
+                    ctx.lineTo(-s * 1.65, -s * 0.35 + Math.sin(cr.phase) * 10);
+                    ctx.lineTo(-s * 1.65, s * 0.35 + Math.sin(cr.phase) * 10);
+                    ctx.closePath();
+                    ctx.fill();
+                    // Mata
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.beginPath();
+                    ctx.arc(s * 0.85, -s * 0.06, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (cr.type.id === 'oarfish') {
+                    // Naga Laut Purba bergelombang
+                    ctx.strokeStyle = cr.type.color;
+                    ctx.lineWidth = 10;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    for (let k = 0; k < 6; k++) {
+                        const px = s * 0.8 - k * 18;
+                        const py = Math.sin(cr.phase * 1.6 + k * 0.9) * 10;
+                        if (k === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.stroke();
+                    ctx.fillStyle = '#f43f5e';
+                    ctx.beginPath();
+                    ctx.arc(s * 0.85, -6, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Ikan Badut, Ikan Biru, Anglerfish, Cumi
+                    ctx.fillStyle = cr.type.color;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, s, s * 0.58, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Ekor
+                    ctx.beginPath();
+                    ctx.moveTo(-s * 0.85, 0);
+                    ctx.lineTo(-s * 1.4, -s * 0.45);
+                    ctx.lineTo(-s * 1.4, s * 0.45);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    if (cr.type.id === 'clownfish') {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(-3, -s * 0.52, 5, s * 1.04);
+                    }
+                    if (cr.type.id === 'anglerfish') {
+                        ctx.strokeStyle = '#94a3b8';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(s * 0.4, -s * 0.4);
+                        ctx.quadraticCurveTo(s * 1.1, -s * 1.1, s * 1.35, -s * 0.3);
+                        ctx.stroke();
+                        ctx.fillStyle = '#fde047';
+                        ctx.beginPath();
+                        ctx.arc(s * 1.35, -s * 0.3, 4.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(s * 0.45, -s * 0.12, 2.8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function renderBubblesAndParticles(camY, viewH) {
+            for (let i = 0; i < state.bubbles.length; i++) {
+                const b = state.bubbles[i];
+                if (Math.abs(b.y - camY) > viewH * 0.8) continue;
+                ctx.strokeStyle = b.hot ? 'rgba(186, 230, 253, 0.7)' : 'rgba(224, 242, 254, 0.55)';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            for (let i = 0; i < state.particles.length; i++) {
+                const p = state.particles[i];
+                ctx.globalAlpha = clamp(p.life, 0, 1);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function renderVolumetricSpotlight() {
+            const sub = state.sub;
+            const spot = getUpgradeValue('spotlight');
+            ctx.save();
+            ctx.translate(sub.x, sub.y);
+            ctx.scale(sub.facing, 1);
+            ctx.rotate(sub.tilt);
+
+            const grad = ctx.createRadialGradient(28, 3, 6, 28, 3, spot.len);
+            grad.addColorStop(0, 'rgba(254, 249, 195, 0.36)');
+            grad.addColorStop(0.6, 'rgba(186, 230, 253, 0.14)');
+            grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(28, 3);
+            ctx.arc(28, 3, spot.len, -spot.spread, spot.spread);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function renderSubmarine() {
+            const sub = state.sub;
+            ctx.save();
+            ctx.translate(sub.x, sub.y);
+            ctx.scale(sub.facing, 1);
+            ctx.rotate(sub.tilt);
+
+            // Efek pengisian baterai di permukaan
+            if (sub.isCharging && state.outpostDockTimer === 0) {
+                const pulse = 0.5 + Math.sin(state.time * 8) * 0.35;
+                ctx.strokeStyle = `rgba(52, 211, 153, ${pulse})`;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, 38, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Baling-baling belakang
+            ctx.fillStyle = '#94a3b8';
+            const propH = 8 + Math.abs(Math.sin(sub.propellerAngle)) * 7;
+            ctx.fillRect(-34, -propH * 0.5, 5, propH);
+
+            // Periskop / menara atas
+            ctx.fillStyle = '#eab308';
+            drawRoundRect(ctx, -10, -24, 18, 12, 4);
+            ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-4, -31, 4, 8);
+            ctx.fillRect(-4, -31, 9, 3);
+
+            // Badan utama kapal selam kuning
+            const bodyGrad = ctx.createLinearGradient(0, -16, 0, 16);
+            bodyGrad.addColorStop(0, '#fde047');
+            bodyGrad.addColorStop(1, '#ca8a04');
+            ctx.fillStyle = bodyGrad;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 29, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Garis aksen merah
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-20, 4, 34, 3.5);
+
+            // Jendela kaca kokpit
+            ctx.fillStyle = '#38bdf8';
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(10, -2, 8.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            ctx.beginPath();
+            ctx.arc(12.5, -4.5, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Lampu Sorot Depan
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(28, 3, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Efek gelombang getar Bor Ultrasonik di moncong
+            if (sub.drillTimer > 0) {
+                const prog = 1 - sub.drillTimer / 0.45;
+                for (let r = 0; r < 3; r++) {
+                    const dist = 34 + prog * 36 + r * 12;
+                    ctx.strokeStyle = `rgba(216, 180, 254, ${(1 - prog) * (0.95 - r * 0.25)})`;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(dist, 0, 10 + r * 6, -0.75, 0.75);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        function renderSonarWaves() {
+            for (let i = 0; i < state.sonarWaves.length; i++) {
+                const wave = state.sonarWaves[i];
+                const alpha = clamp(1 - wave.radius / wave.maxRadius, 0, 1);
+                ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.9})`;
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(wave.x, wave.y, wave.radius, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        function renderDarknessLayer(w, h, camX, camY) {
+            const depthM = state.sub.y / WORLD_CONFIG.pixelsPerMeter;
+            const darkness = getDarknessAtDepth(depthM);
+            if (darkness <= 0.02) return;
+
+            lightCtx.clearRect(0, 0, w, h);
+            lightCtx.globalCompositeOperation = 'source-over';
+            lightCtx.fillStyle = `rgba(2, 6, 23, ${darkness})`;
+            lightCtx.fillRect(0, 0, w, h);
+
+            lightCtx.globalCompositeOperation = 'destination-out';
+
+            const sub = state.sub;
+            const subSX = w * 0.5 + (sub.x - camX);
+            const subSY = h * 0.5 + (sub.y - camY);
+
+            // 1. Cahaya ambien di sekitar kapal selam
+            const ambGrad = lightCtx.createRadialGradient(subSX, subSY, 18, subSX, subSY, 115);
+            ambGrad.addColorStop(0, 'rgba(0,0,0,0.96)');
+            ambGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            lightCtx.fillStyle = ambGrad;
+            lightCtx.beginPath();
+            lightCtx.arc(subSX, subSY, 115, 0, Math.PI * 2);
+            lightCtx.fill();
+
+            // 2. Kerucut Lampu Sorot
+            const spot = getUpgradeValue('spotlight');
+            lightCtx.save();
+            lightCtx.translate(subSX, subSY);
+            lightCtx.scale(sub.facing, 1);
+            lightCtx.rotate(sub.tilt);
+            const coneGrad = lightCtx.createRadialGradient(26, 3, 8, 26, 3, spot.len);
+            coneGrad.addColorStop(0, 'rgba(0,0,0,0.98)');
+            coneGrad.addColorStop(0.75, 'rgba(0,0,0,0.75)');
+            coneGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            lightCtx.fillStyle = coneGrad;
+            lightCtx.beginPath();
+            lightCtx.moveTo(26, 3);
+            lightCtx.arc(26, 3, spot.len, -spot.spread, spot.spread);
+            lightCtx.closePath();
+            lightCtx.fill();
+            lightCtx.restore();
+
+            // 3. Cincin Gelombang Sonar membuka kegelapan sementara
+            for (let i = 0; i < state.sonarWaves.length; i++) {
+                const wave = state.sonarWaves[i];
+                const wx = w * 0.5 + (wave.x - camX);
+                const wy = h * 0.5 + (wave.y - camY);
+                const alpha = clamp(1 - wave.radius / wave.maxRadius, 0, 1);
+                lightCtx.strokeStyle = `rgba(0,0,0,${alpha * 0.78})`;
+                lightCtx.lineWidth = 48;
+                lightCtx.beginPath();
+                lightCtx.arc(wx, wy, wave.radius, 0, Math.PI * 2);
+                lightCtx.stroke();
+            }
+
+            // 4. Cahaya Suar (Glow Flares)
+            for (let i = 0; i < state.flares.length; i++) {
+                const fl = state.flares[i];
+                const fx = w * 0.5 + (fl.x - camX);
+                const fy = h * 0.5 + (fl.y - camY);
+                const r = 185 * clamp(fl.life / 3, 0.2, 1);
+                const fGrad = lightCtx.createRadialGradient(fx, fy, 10, fx, fy, r);
+                fGrad.addColorStop(0, 'rgba(0,0,0,0.96)');
+                fGrad.addColorStop(0.65, 'rgba(0,0,0,0.68)');
+                fGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                lightCtx.fillStyle = fGrad;
+                lightCtx.beginPath();
+                lightCtx.arc(fx, fy, r, 0, Math.PI * 2);
+                lightCtx.fill();
+            }
+
+            // 5. Biota Bioluminescent
+            for (let i = 0; i < state.creatures.length; i++) {
+                const cr = state.creatures[i];
+                if (!cr.type.glow) continue;
+                const cx = w * 0.5 + (cr.x - camX);
+                const cy = h * 0.5 + (cr.y - camY);
+                if (cx < -100 || cx > w + 100 || cy < -100 || cy > h + 100) continue;
+                const gR = cr.type.size * 2.4;
+                const cGrad = lightCtx.createRadialGradient(cx, cy, 4, cx, cy, gR);
+                cGrad.addColorStop(0, 'rgba(0,0,0,0.85)');
+                cGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                lightCtx.fillStyle = cGrad;
+                lightCtx.beginPath();
+                lightCtx.arc(cx, cy, gR, 0, Math.PI * 2);
+                lightCtx.fill();
+            }
+
+            // 6. Kristal Ungu Hadal
+            for (let i = 0; i < state.crystals.length; i++) {
+                const c = state.crystals[i];
+                const sx = w * 0.5 + (c.x - camX);
+                const sy = h * 0.5 + (c.y - camY);
+                if (sx < -70 || sx > w + 70 || sy < -70 || sy > h + 70) continue;
+                const cGrad = lightCtx.createRadialGradient(sx, sy, 4, sx, sy, 58);
+                cGrad.addColorStop(0, 'rgba(0,0,0,0.72)');
+                cGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                lightCtx.fillStyle = cGrad;
+                lightCtx.beginPath();
+                lightCtx.arc(sx, sy, 58, 0, Math.PI * 2);
+                lightCtx.fill();
+            }
+
+            // 7. Pos Pengisian Bawah Laut 500m & Batu Kristal Retak
+            if (state.outpost) {
+                const op = state.outpost;
+                const ox = w * 0.5 + (op.x - camX);
+                const oy = h * 0.5 + (op.y - camY);
+                if (ox > -260 && ox < w + 260 && oy > -260 && oy < h + 260) {
+                    const opGrad = lightCtx.createRadialGradient(ox - 24, oy - 12, 18, ox - 24, oy - 12, 230);
+                    opGrad.addColorStop(0, 'rgba(0,0,0,0.98)');
+                    opGrad.addColorStop(0.6, 'rgba(0,0,0,0.72)');
+                    opGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                    lightCtx.fillStyle = opGrad;
+                    lightCtx.beginPath();
+                    lightCtx.arc(ox - 24, oy - 12, 230, 0, Math.PI * 2);
+                    lightCtx.fill();
+                }
+            }
+
+            for (let i = 0; i < state.boulders.length; i++) {
+                const bld = state.boulders[i];
+                if (bld.broken) continue;
+                const bx = w * 0.5 + (bld.x - camX);
+                const by = h * 0.5 + (bld.y - camY);
+                if (bx < -90 || bx > w + 90 || by < -90 || by > h + 90) continue;
+                const bGrad = lightCtx.createRadialGradient(bx, by, 6, bx, by, 72);
+                bGrad.addColorStop(0, 'rgba(0,0,0,0.75)');
+                bGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                lightCtx.fillStyle = bGrad;
+                lightCtx.beginPath();
+                lightCtx.arc(bx, by, 72, 0, Math.PI * 2);
+                lightCtx.fill();
+            }
+
+            ctx.drawImage(lightCanvas, 0, 0, w, h);
+        }
+
+        function renderSonarOverlays() {
+            ctx.save();
+            // 1. Tebing batu terpindai
+            for (let i = 0; i < state.rockLedges.length; i++) {
+                const lg = state.rockLedges[i];
+                if (lg.sonarGlow <= 0.02) continue;
+                ctx.strokeStyle = `rgba(56, 189, 248, ${lg.sonarGlow})`;
+                ctx.lineWidth = 2.2;
+                drawRoundRect(ctx, lg.x - lg.w * 0.5, lg.y - lg.h * 0.5, lg.w, lg.h, 8);
+                ctx.stroke();
+            }
+            // 2. Harta karun terpindai
+            for (let i = 0; i < state.treasures.length; i++) {
+                const tr = state.treasures[i];
+                if (tr.collected || tr.sonarGlow <= 0.02) continue;
+                ctx.strokeStyle = tr.type.legendary ? `rgba(253, 224, 71, ${tr.sonarGlow})` : `rgba(52, 211, 153, ${tr.sonarGlow})`;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(tr.x, tr.y, tr.type.radius + 7, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            // 3. Biota laut terpindai
+            for (let i = 0; i < state.creatures.length; i++) {
+                const cr = state.creatures[i];
+                if (cr.sonarGlow <= 0.02) continue;
+                ctx.strokeStyle = `rgba(34, 211, 238, ${cr.sonarGlow})`;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.arc(cr.x, cr.y, cr.type.size + 8, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            // 4. Kapsul Riset Hilang terpindai
+            for (let i = 0; i < state.capsules.length; i++) {
+                const cap = state.capsules[i];
+                if (cap.status !== 'lost' || cap.sonarGlow <= 0.02) continue;
+                ctx.strokeStyle = `rgba(251, 146, 60, ${cap.sonarGlow})`;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(cap.x, cap.y, 24 + Math.sin(state.time * 8) * 3, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            // 5. Batu Kristal Retak terpindai
+            for (let i = 0; i < state.boulders.length; i++) {
+                const bld = state.boulders[i];
+                if (bld.broken || bld.sonarGlow <= 0.02) continue;
+                ctx.strokeStyle = `rgba(216, 180, 254, ${bld.sonarGlow})`;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(bld.x, bld.y, bld.radius + 8, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function renderCameraViewfinder() {
+            const cf = state.cameraFlash;
+            if (cf.timer <= 0) return;
+            const alpha = clamp(cf.timer / 0.65, 0, 1);
+            ctx.save();
+            ctx.strokeStyle = `rgba(251, 191, 36, ${alpha})`;
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(cf.boxX - cf.boxW * 0.5, cf.boxY - cf.boxH * 0.5, cf.boxW, cf.boxH);
+            ctx.restore();
+        }
+
+        function renderFloatingTexts() {
+            ctx.save();
+            ctx.font = '800 14px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            for (let i = 0; i < state.floatingTexts.length; i++) {
+                const ft = state.floatingTexts[i];
+                ctx.globalAlpha = clamp(ft.life, 0, 1);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.restore();
+        }
+
+        function renderMiniRadar() {
+            const rCtx = radarCtx;
+            const rw = ui.radarCanvas.width;
+            const rh = ui.radarCanvas.height;
+            const cx = rw * 0.5;
+            const cy = rh * 0.5;
+            const scale = 0.055;
+            const sub = state.sub;
+
+            rCtx.clearRect(0, 0, rw, rh);
+
+            // Grid lingkaran radar
+            rCtx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+            rCtx.lineWidth = 1;
+            rCtx.beginPath();
+            rCtx.arc(cx, cy, rw * 0.25, 0, Math.PI * 2);
+            rCtx.arc(cx, cy, rw * 0.44, 0, Math.PI * 2);
+            rCtx.stroke();
+
+            // Siluet dinding gua sekitar kapal selam
+            rCtx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+            rCtx.lineWidth = 2;
+            rCtx.beginPath();
+            for (let dy = -900; dy <= 900; dy += 80) {
+                const wy = sub.y + dy;
+                if (wy < 0 || wy > WORLD_CONFIG.maxDepthMeters * WORLD_CONFIG.pixelsPerMeter) continue;
+                const b = getWallBoundsAtY(wy);
+                const lx = cx + (b.left - sub.x) * scale;
+                const py = cy + dy * scale;
+                if (dy === -900) rCtx.moveTo(lx, py); else rCtx.lineTo(lx, py);
+            }
+            rCtx.stroke();
+
+            rCtx.beginPath();
+            for (let dy = -900; dy <= 900; dy += 80) {
+                const wy = sub.y + dy;
+                if (wy < 0 || wy > WORLD_CONFIG.maxDepthMeters * WORLD_CONFIG.pixelsPerMeter) continue;
+                const b = getWallBoundsAtY(wy);
+                const rx = cx + (b.right - sub.x) * scale;
+                const py = cy + dy * scale;
+                if (dy === -900) rCtx.moveTo(rx, py); else rCtx.lineTo(rx, py);
+            }
+            rCtx.stroke();
+
+            // Sinyal Artefak, Kapsul & Batu Kristal saat Sonar aktif
+            if (state.radarSonarTimer > 0 && Math.sin(state.time * 10) > -0.3) {
+                for (let i = 0; i < state.treasures.length; i++) {
+                    const tr = state.treasures[i];
+                    if (tr.collected || !tr.type.legendary) continue;
+                    const rx = clamp(cx + (tr.x - sub.x) * scale, 5, rw - 5);
+                    const ry = clamp(cy + (tr.y - sub.y) * scale, 5, rh - 5);
+                    rCtx.fillStyle = '#fde047';
+                    rCtx.beginPath();
+                    rCtx.arc(rx, ry, 3.2, 0, Math.PI * 2);
+                    rCtx.fill();
+                }
+                for (let i = 0; i < state.capsules.length; i++) {
+                    const cap = state.capsules[i];
+                    if (cap.status !== 'lost') continue;
+                    const rx = clamp(cx + (cap.x - sub.x) * scale, 5, rw - 5);
+                    const ry = clamp(cy + (cap.y - sub.y) * scale, 5, rh - 5);
+                    rCtx.fillStyle = '#fb923c';
+                    rCtx.beginPath();
+                    rCtx.arc(rx, ry, 3.5, 0, Math.PI * 2);
+                    rCtx.fill();
+                }
+                for (let i = 0; i < state.boulders.length; i++) {
+                    const bld = state.boulders[i];
+                    if (bld.broken) continue;
+                    const rx = clamp(cx + (bld.x - sub.x) * scale, 5, rw - 5);
+                    const ry = clamp(cy + (bld.y - sub.y) * scale, 5, rh - 5);
+                    rCtx.fillStyle = '#c084fc';
+                    rCtx.fillRect(rx - 3, ry - 3, 6, 6);
+                }
+            }
+
+            // Penanda Pos Pengisian 500m
+            if (state.outpost) {
+                const ox = cx + (state.outpost.x - sub.x) * scale;
+                const oy = cy + (state.outpost.y - sub.y) * scale;
+                if (ox > 4 && ox < rw - 4 && oy > 4 && oy < rh - 4) {
+                    rCtx.fillStyle = '#34d399';
+                    rCtx.fillRect(ox - 3.5, oy - 3.5, 7, 7);
+                }
+            }
+
+            // Titik posisi Kapal Selam
+            rCtx.fillStyle = '#facc15';
+            rCtx.beginPath();
+            rCtx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+            rCtx.fill();
+        }
+
+        function bindControls() {
+            window.addEventListener('keydown', (e) => {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                    e.preventDefault();
+                }
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.up = true;
+                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') state.keys.down = true;
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = true;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = true;
+                if (e.code === 'Space' && state.started) {
+                    ui.btnSonar.classList.add('active');
+                    triggerSonar();
+                }
+                if ((e.key === 'f' || e.key === 'F') && state.started) {
+                    ui.btnCamera.classList.add('active');
+                    triggerCameraPhoto();
+                }
+                if ((e.key === 'e' || e.key === 'E') && state.started) {
+                    ui.btnFlare.classList.add('active');
+                    triggerFlare();
+                }
+                if ((e.key === 'b' || e.key === 'B') && state.started) {
+                    ui.btnDrill.classList.add('active');
+                    triggerDrill();
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') state.keys.up = false;
+                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') state.keys.down = false;
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+                if (e.code === 'Space') ui.btnSonar.classList.remove('active');
+                if (e.key === 'f' || e.key === 'F') ui.btnCamera.classList.remove('active');
+                if (e.key === 'e' || e.key === 'E') ui.btnFlare.classList.remove('active');
+                if (e.key === 'b' || e.key === 'B') ui.btnDrill.classList.remove('active');
+            });
+
+            const bindDpad = (el, keyName) => {
+                const start = (e) => { e.preventDefault(); state.keys[keyName] = true; el.classList.add('active'); };
+                const stop = (e) => { e.preventDefault(); state.keys[keyName] = false; el.classList.remove('active'); };
+                el.addEventListener('pointerdown', start);
+                el.addEventListener('pointerup', stop);
+                el.addEventListener('pointerleave', stop);
+                el.addEventListener('pointercancel', stop);
+            };
+            bindDpad(ui.btnUp, 'up');
+            bindDpad(ui.btnDown, 'down');
+            bindDpad(ui.btnLeft, 'left');
+            bindDpad(ui.btnRight, 'right');
+
+            ui.btnSonar.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state.started) triggerSonar(); });
+            ui.btnCamera.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state.started) triggerCameraPhoto(); });
+            ui.btnFlare.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state.started) triggerFlare(); });
+            ui.btnDrill.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state.started) triggerDrill(); });
+
+            ui.startBtn.addEventListener('click', () => {
+                SoundEngine.init();
+                state.started = true;
+                ui.startOverlay.classList.add('hidden');
+                showToast('🚤 Selamat menjelajah! Gunakan WASD/Panah & Spasi untuk Sonar.', 'border-sky-400/60 text-sky-100');
+            });
+
+            ui.muteBtn.addEventListener('click', () => {
+                SoundEngine.init();
+                const isMuted = SoundEngine.toggleMute();
+                ui.muteBtn.textContent = isMuted ? '🔇' : '🔊';
+            });
+
+            ui.upgradeBtn.addEventListener('click', () => {
+                renderUpgradeModal();
+                ui.upgradeModal.classList.remove('hidden');
+                ui.upgradeModal.classList.add('flex');
+            });
+            ui.closeUpgradeBtn.addEventListener('click', () => {
+                ui.upgradeModal.classList.add('hidden');
+                ui.upgradeModal.classList.remove('flex');
+            });
+
+            ui.encyclopediaBtn.addEventListener('click', () => {
+                renderEncyclopediaModal();
+                ui.encyclopediaModal.classList.remove('hidden');
+                ui.encyclopediaModal.classList.add('flex');
+            });
+            ui.closeEncyclopediaBtn.addEventListener('click', () => {
+                ui.encyclopediaModal.classList.add('hidden');
+                ui.encyclopediaModal.classList.remove('flex');
+            });
+
+            ui.helpBtn.addEventListener('click', () => {
+                ui.helpModal.classList.remove('hidden');
+                ui.helpModal.classList.add('flex');
+            });
+            ui.closeHelpBtn.addEventListener('click', () => {
+                ui.helpModal.classList.add('hidden');
+                ui.helpModal.classList.remove('flex');
+            });
+
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        let lastFrameTime = 0;
+        function gameLoop(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+            lastFrameTime = timestamp;
+
+            update(dt);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            loadProgress();
+            generateWorld();
+            bindControls();
+            requestAnimationFrame(gameLoop);
+        };
+    })();
+    </script>
+</body>
+</html>

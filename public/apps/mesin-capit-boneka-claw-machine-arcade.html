@@ -1,0 +1,2896 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mesin Capit Boneka - Claw Machine Arcade</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Matter.js Physics Engine CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <!-- Google Fonts: Fredoka (ceria arkade) & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --neon-pink: #ff5ca1;
+      --neon-cyan: #4ee6ff;
+      --neon-yellow: #ffe156;
+      --pastel-purple: #5b2a86;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at top, #ffd6ec 0%, #e0c3fc 42%, #8ec5fc 100%);
+      user-select: none;
+    }
+
+    .font-arcade {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .arcade-bg-pattern {
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.45) 2px, transparent 2px),
+        radial-gradient(circle at top, #ffd6ec 0%, #e0c3fc 45%, #8ec5fc 100%);
+      background-size: 26px 26px, 100% 100%;
+    }
+
+    /* Bingkai Kabinet Arkade Pastel Neon */
+    .cabinet-shell {
+      background: linear-gradient(180deg, #ff7eb9 0%, #ff5ca1 35%, #a855f7 100%);
+      border: 4px solid #ffffff;
+      box-shadow:
+        0 18px 40px rgba(91, 42, 134, 0.35),
+        0 0 0 4px rgba(255, 92, 161, 0.35),
+        inset 0 4px 12px rgba(255, 255, 255, 0.65);
+    }
+
+    /* Lampu Marquee Berkedip */
+    @keyframes bulbBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .marquee-bulb {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      animation: bulbBlink 1.2s infinite ease-in-out;
+      box-shadow: 0 0 8px currentColor;
+    }
+    .marquee-bulb:nth-child(even) {
+      animation-delay: 0.6s;
+    }
+
+    /* Tombol Arkade 3D */
+    .btn-arcade {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .btn-arcade:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+    .btn-arcade:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-dir {
+      background: linear-gradient(180deg, #67e8f9 0%, #0ea5e9 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 6px 0 #0369a1, 0 10px 18px rgba(3, 105, 161, 0.35);
+      color: #ffffff;
+    }
+    .btn-dir:active:not(:disabled) {
+      box-shadow: 0 2px 0 #0369a1, 0 4px 10px rgba(3, 105, 161, 0.35);
+    }
+
+    .btn-grab {
+      background: linear-gradient(180deg, #fff176 0%, #f59e0b 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 6px 0 #b45309, 0 10px 22px rgba(245, 158, 11, 0.45);
+      color: #5a2d00;
+    }
+    .btn-grab:active:not(:disabled) {
+      box-shadow: 0 2px 0 #b45309, 0 4px 10px rgba(245, 158, 11, 0.45);
+    }
+
+    /* Animasi Denyut Tombol Koin Gratis saat Koin Habis */
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(255, 225, 86, 0.85); }
+      70% { box-shadow: 0 0 0 10px rgba(255, 225, 86, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 225, 86, 0); }
+    }
+    .pulse-coin {
+      animation: pulseRing 1.3s infinite;
+    }
+
+    /* Efek Getaran Kabinet saat Goyang Mesin (Nudge) */
+    @keyframes cabinetShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-6px, -2px) rotate(-0.8deg); }
+      30% { transform: translate(6px, 2px) rotate(0.8deg); }
+      45% { transform: translate(-5px, 1px) rotate(-0.6deg); }
+      60% { transform: translate(4px, -1px) rotate(0.5deg); }
+      75% { transform: translate(-2px, 1px) rotate(-0.2deg); }
+    }
+    .cabinet-shake {
+      animation: cabinetShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    /* Pemilih Mode Capit Spesial */
+    .claw-mode-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+      cursor: pointer;
+    }
+    .claw-mode-btn.is-active {
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 14px rgba(255, 225, 86, 0.75);
+    }
+
+    /* Tombol Goyang Mesin (Nudge) */
+    .btn-nudge {
+      background: linear-gradient(180deg, #ff9ebb 0%, #f43f5e 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 6px 0 #be123c, 0 10px 18px rgba(190, 18, 60, 0.3);
+      color: #ffffff;
+    }
+    .btn-nudge:active:not(:disabled) {
+      box-shadow: 0 2px 0 #be123c, 0 4px 10px rgba(190, 18, 60, 0.3);
+    }
+    .btn-nudge:disabled {
+      filter: grayscale(0.55) brightness(0.88);
+      cursor: not-allowed;
+    }
+
+    /* Rak Pajangan Koleksi & Animasi Squeak saat Diklik */
+    .shelf-card {
+      border-bottom: 5px solid #e9d5ff;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .shelf-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(124, 58, 237, 0.14);
+    }
+    @keyframes squeakBounce {
+      0%, 100% { transform: scale(1, 1); }
+      25% { transform: scale(1.16, 0.84); }
+      55% { transform: scale(0.92, 1.12); }
+      80% { transform: scale(1.04, 0.97); }
+    }
+    .squeak-bounce {
+      animation: squeakBounce 0.38s ease;
+    }
+
+    /* Efek Visual Api Kecil untuk Penghitung Combo */
+    @keyframes flameFlicker {
+      0%, 100% { transform: scale(1) rotate(-1deg); box-shadow: 0 0 10px rgba(255, 115, 0, 0.75); }
+      50% { transform: scale(1.07) rotate(1.5deg); box-shadow: 0 0 18px rgba(255, 225, 86, 0.95); }
+    }
+    .combo-flame {
+      animation: flameFlicker 0.65s infinite ease-in-out;
+    }
+
+    /* Canvas Container menjaga rasio aspek ideal 540:620 */
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 540 / 620;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 4px solid #ffffff;
+      background: linear-gradient(180deg, #e0f7ff 0%, #fff0f8 65%, #fce7f3 100%);
+      box-shadow: inset 0 0 22px rgba(78, 230, 255, 0.35), 0 8px 18px rgba(46, 18, 77, 0.25);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="arcade-bg-pattern flex flex-col items-center justify-center p-2 sm:p-4">
+
+  <!-- Container Utama Kabinet Arkade -->
+  <div id="cabinetShell" class="cabinet-shell w-full max-w-[580px] rounded-[30px] p-3 sm:p-4 relative">
+
+    <!-- Marquee Atas & Lampu Neon -->
+    <div id="marqueeBar" class="bg-gradient-to-r from-[#5b2a86] via-[#7c3aed] to-[#5b2a86] rounded-2xl px-3 py-2 border-2 border-white/85 shadow-lg mb-2.5">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <div class="flex items-center gap-1.5">
+          <span class="marquee-bulb bg-[#ffe156] text-[#ffe156]"></span>
+          <span class="marquee-bulb bg-[#4ee6ff] text-[#4ee6ff]"></span>
+          <span class="marquee-bulb bg-[#ff85c0] text-[#ff85c0]"></span>
+        </div>
+        <h1 class="font-arcade text-base sm:text-xl font-bold tracking-wide text-white drop-shadow text-center">
+          ✨ MESIN CAPIT BONEKA ✨
+        </h1>
+        <div class="flex items-center gap-1.5">
+          <span class="marquee-bulb bg-[#ff85c0] text-[#ff85c0]"></span>
+          <span class="marquee-bulb bg-[#4ee6ff] text-[#4ee6ff]"></span>
+          <span class="marquee-bulb bg-[#ffe156] text-[#ffe156]"></span>
+        </div>
+      </div>
+
+      <!-- Panel HUD Atas: Koin, Koin Gratis, Isi Ulang, Koleksi, Mute -->
+      <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-white/20">
+        <!-- Indikator Koin & Tombol Koin Gratis -->
+        <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 bg-[#2e124d]/85 border border-[#ffe156]/80 rounded-xl px-2.5 py-1 text-white shadow-inner">
+            <span class="text-sm sm:text-base">🪙</span>
+            <span id="coinDisplay" class="font-arcade text-base sm:text-lg font-bold text-[#ffe156] leading-none">10</span>
+          </div>
+          <button id="btnFreeCoin" type="button"
+            class="btn-arcade bg-gradient-to-b from-[#fde047] to-[#f59e0b] text-[#5a2d00] font-arcade text-xs sm:text-sm font-bold px-2.5 py-1.5 rounded-xl border-2 border-white shadow">
+            + Koin Gratis
+          </button>
+        </div>
+
+        <!-- Tombol Aksi Atas -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btnTheme" type="button"
+            class="btn-arcade bg-gradient-to-b from-[#c084fc] to-[#7c3aed] text-white font-arcade text-xs sm:text-sm font-bold px-2.5 py-1.5 rounded-xl border-2 border-white shadow"
+            title="Ganti tema kabinet arkade">
+            🎨 Tema
+          </button>
+          <button id="btnBgm" type="button"
+            class="btn-arcade bg-white/20 hover:bg-white/30 text-white font-arcade text-xs sm:text-sm font-bold px-2 py-1.5 rounded-xl border-2 border-white/80"
+            title="Nyalakan/Matikan Musik Latar Chiptune">
+            🎵 BGM
+          </button>
+          <button id="btnRefill" type="button"
+            class="btn-arcade bg-gradient-to-b from-[#67e8f9] to-[#06b6d4] text-[#083344] font-arcade text-xs sm:text-sm font-bold px-2.5 py-1.5 rounded-xl border-2 border-white shadow"
+            title="Isi ulang tumpukan boneka baru">
+            🔄 Isi Ulang
+          </button>
+          <button id="btnCollection" type="button"
+            class="btn-arcade bg-gradient-to-b from-[#f9a8d4] to-[#ec4899] text-white font-arcade text-xs sm:text-sm font-bold px-2.5 py-1.5 rounded-xl border-2 border-white shadow flex items-center gap-1">
+            <span>🧸 Koleksi</span>
+            <span id="collectionCountBadge" class="bg-white text-[#be185d] rounded-full px-1.5 py-0.2 text-[11px] font-extrabold">0</span>
+          </button>
+          <button id="btnMute" type="button"
+            class="btn-arcade bg-white/20 hover:bg-white/30 text-white font-arcade text-sm px-2 py-1.5 rounded-xl border-2 border-white/80"
+            aria-label="Matikan atau nyalakan suara" title="Suara On/Off">
+            🔊
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Area Kaca Bermain (HTML5 Canvas) -->
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Badge Status Fase Mesin & Penghitung Combo -->
+      <div class="absolute top-2.5 left-2.5 pointer-events-none flex flex-col items-start gap-1.5">
+        <span id="statusBadge"
+          class="inline-block bg-[#2e124d]/85 text-[#ffe156] border border-white/75 font-arcade text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full shadow">
+          SIAP MAIN!
+        </span>
+        <span id="comboBadge"
+          class="hidden inline-flex items-center gap-1 bg-gradient-to-r from-[#ff512f] to-[#f09819] text-white border-2 border-[#ffe156] font-arcade text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full shadow-lg combo-flame">
+          🔥 COMBO x2 (+4 🪙)
+        </span>
+      </div>
+
+      <!-- Toast Pemberitahuan Singkat (pengganti alert) -->
+      <div id="toastBanner"
+        class="hidden absolute top-2.5 right-2.5 max-w-[75%] bg-[#2e124d]/90 text-white border-2 border-[#4ee6ff] font-arcade text-xs sm:text-sm px-3 py-1.5 rounded-2xl shadow-lg pointer-events-none text-right">
+      </div>
+    </div>
+
+    <!-- Panel Kontrol Arkade Bawah -->
+    <div id="controlPanel" class="mt-3 bg-gradient-to-b from-[#4a2075] to-[#2e124d] rounded-2xl p-3 border-2 border-white/75 shadow-inner">
+      <!-- Baris Pemilih 3 Jenis Capit Spesial -->
+      <div class="grid grid-cols-3 gap-1.5 sm:gap-2 mb-2.5">
+        <button id="btnModeStandard" type="button" data-mode="standard"
+          class="claw-mode-btn is-active rounded-xl py-1.5 px-2 bg-white/15 border border-white/30 text-white text-center">
+          <div class="font-arcade text-[11px] sm:text-xs font-bold leading-tight">🦾 Standar</div>
+          <div class="text-[10px] font-extrabold text-[#ffe866]">1 Koin 🪙</div>
+        </button>
+        <button id="btnModeMega" type="button" data-mode="mega"
+          class="claw-mode-btn rounded-xl py-1.5 px-2 bg-gradient-to-b from-[#fb923c]/85 to-[#ea580c]/85 border border-white/30 text-white text-center">
+          <div class="font-arcade text-[11px] sm:text-xs font-bold leading-tight">🦖 Raksasa</div>
+          <div class="text-[10px] font-extrabold text-[#fff3b0]">3 Koin 🪙</div>
+        </button>
+        <button id="btnModeMagnet" type="button" data-mode="magnet"
+          class="claw-mode-btn rounded-xl py-1.5 px-2 bg-gradient-to-b from-[#38bdf8]/85 to-[#0284c7]/85 border border-white/30 text-white text-center">
+          <div class="font-arcade text-[11px] sm:text-xs font-bold leading-tight">🧲 Magnet</div>
+          <div class="text-[10px] font-extrabold text-[#e0f2fe]">4 Koin 🪙</div>
+        </button>
+      </div>
+
+      <!-- Kontrol Arah, Tombol CAPIT!, & Goyang Mesin! -->
+      <div class="grid grid-cols-12 gap-1.5 sm:gap-2 items-center">
+        <!-- Tombol Kiri -->
+        <button id="btnLeft" type="button"
+          class="col-span-2 btn-arcade btn-dir rounded-2xl py-3 sm:py-3.5 flex flex-col items-center justify-center font-arcade"
+          aria-label="Geser Kiri">
+          <svg class="w-5 h-5 sm:w-7 sm:h-7" fill="none" stroke="currentColor" stroke-width="3.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span class="text-[10px] sm:text-xs font-bold leading-none mt-0.5">KIRI</span>
+        </button>
+
+        <!-- Tombol Kanan -->
+        <button id="btnRight" type="button"
+          class="col-span-2 btn-arcade btn-dir rounded-2xl py-3 sm:py-3.5 flex flex-col items-center justify-center font-arcade"
+          aria-label="Geser Kanan">
+          <svg class="w-5 h-5 sm:w-7 sm:h-7" fill="none" stroke="currentColor" stroke-width="3.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+          <span class="text-[10px] sm:text-xs font-bold leading-none mt-0.5">KANAN</span>
+        </button>
+
+        <!-- Tombol Besar CAPIT! -->
+        <button id="btnGrab" type="button"
+          class="col-span-5 btn-arcade btn-grab rounded-2xl py-3 sm:py-3.5 px-2 flex flex-col items-center justify-center font-arcade">
+          <span class="text-base sm:text-2xl font-bold tracking-wide leading-none">CAPIT!</span>
+          <span id="grabCostLabel" class="text-[10px] sm:text-xs font-extrabold opacity-85 mt-0.5">Spasi • 1 Koin 🪙</span>
+        </button>
+
+        <!-- Tombol Goyang Mesin (Nudge) -->
+        <button id="btnNudge" type="button"
+          class="col-span-3 btn-arcade btn-nudge rounded-2xl py-2.5 sm:py-3 px-1 flex flex-col items-center justify-center font-arcade"
+          title="Goyang mesin untuk menggeser boneka (Cooldown 5 detik)">
+          <span class="text-base sm:text-lg leading-none">📳</span>
+          <span id="nudgeLabel" class="text-[10px] sm:text-xs font-bold leading-tight mt-0.5 text-center">Goyang!</span>
+        </button>
+      </div>
+
+      <!-- Petunjuk Singkat Keyboard -->
+      <p class="text-center text-[11px] text-purple-200/90 mt-2 font-medium">
+        Keyboard: <span class="font-bold text-white">◀ ▶</span> atau <span class="font-bold text-white">A / D</span> untuk geser • <span class="font-bold text-[#ffe156]">Spasi</span> untuk mencapit
+      </p>
+    </div>
+  </div>
+
+  <!-- Modal Perayaan Menang Hadiah -->
+  <div id="winModal" class="hidden fixed inset-0 z-50 bg-[#1e0b36]/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] max-w-sm w-full p-5 text-center border-4 border-[#ff7eb9] shadow-2xl relative">
+      <div class="text-3xl mb-1">🎉✨🎉</div>
+      <h2 class="font-arcade text-2xl font-bold text-[#7c3aed]">SELAMAT!</h2>
+      <p id="winSubtitle" class="font-arcade text-lg font-semibold text-[#ec4899] mt-0.5">Dapat Boneka!</p>
+
+      <!-- Preview Canvas Mini Boneka yang Didapat -->
+      <div class="my-4 mx-auto w-32 h-32 rounded-full bg-gradient-to-br from-[#ffe4f2] via-[#fff7d6] to-[#d9f7ff] border-4 border-white shadow-inner flex items-center justify-center">
+        <canvas id="winPreviewCanvas" width="120" height="120" class="w-28 h-28"></canvas>
+      </div>
+
+      <!-- Banner Bonus Kapsul Kejutan (muncul khusus saat dapat Kapsul) -->
+      <div id="winCapsuleBonus" class="hidden mb-2.5 px-3 py-1.5 rounded-2xl bg-gradient-to-r from-[#fff3b0] to-[#ffe156] border-2 border-[#f4a200] text-[#5a2d00] font-arcade text-sm font-bold shadow-sm">
+        🪙 Bonus +5 Koin!
+      </div>
+
+      <div id="winRarityBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-3">
+        Langka
+      </div>
+
+      <p id="winDesc" class="text-xs sm:text-sm text-gray-600 mb-4 px-2">
+        Boneka lucu ini sudah masuk ke rak koleksimu!
+      </p>
+
+      <div class="flex gap-2">
+        <button id="btnOpenCollectionFromWin" type="button"
+          class="flex-1 btn-arcade bg-purple-100 hover:bg-purple-200 text-purple-800 font-arcade font-bold py-2.5 rounded-2xl border-2 border-purple-300">
+          🧸 Lihat Koleksi
+        </button>
+        <button id="btnCloseWin" type="button"
+          class="flex-1 btn-arcade bg-gradient-to-b from-[#ff7eb9] to-[#ec4899] text-white font-arcade font-bold py-2.5 rounded-2xl border-2 border-white shadow">
+          Main Lagi!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Rak Pajangan Koleksi Saya -->
+  <div id="collectionModal" class="hidden fixed inset-0 z-50 bg-[#1e0b36]/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] max-w-lg w-full max-h-[86vh] flex flex-col border-4 border-[#4ee6ff] shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-[#7c3aed] to-[#ec4899] px-5 py-3.5 flex items-center justify-between text-white">
+        <div>
+          <h2 class="font-arcade text-xl font-bold leading-tight">🧸 Rak Koleksi Saya</h2>
+          <p id="collectionSummaryText" class="text-xs text-pink-100 mt-0.5">0 dari 8 jenis terkumpul</p>
+        </div>
+        <button id="btnCloseCollection" type="button"
+          class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 font-bold text-lg flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <div id="collectionGrid" class="p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto bg-[#faf5ff]">
+        <!-- Diisi secara dinamis oleh renderCollectionModal() -->
+      </div>
+
+      <div class="px-5 py-3 bg-white border-t border-purple-100 flex items-center justify-between gap-2">
+        <button id="btnResetCollection" type="button"
+          class="text-xs font-bold text-rose-500 hover:text-rose-700 px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50">
+          Reset Koleksi
+        </button>
+        <button id="btnCloseCollectionBottom" type="button"
+          class="btn-arcade bg-gradient-to-b from-[#67e8f9] to-[#0ea5e9] text-white font-arcade font-bold px-5 py-2 rounded-2xl border-2 border-white shadow">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // === DATA & KONFIGURASI ===
+    // =========================================================================
+
+    const WORLD_CONFIG = {
+      width: 540,
+      height: 620,
+      railY: 64,
+      trolleyMinX: 84,
+      trolleyMaxX: 456,
+      trolleySpeed: 3.4,
+      chuteDividerX: 138,
+      chuteDividerTopY: 428,
+      floorY: 590,
+      initialCoins: 10,
+      plushieCount: 14,              // 12–15 objek fisika bertumpuk alami
+      nudgeCooldownMs: 5000,         // Jeda cooldown tombol Goyang Mesin (5 detik)
+      capsuleBonusOptions: [3, 5, 8], // Bonus koin acak dari Bola Kapsul Kejutan
+      storageKeyCollection: 'claw_arcade_collection_v1',
+      storageKeyCoins: 'claw_arcade_coins_v1',
+      storageKeyTheme: 'claw_arcade_theme_v1',
+      jumboBonusCoins: 10,           // Bonus +10 Koin saat menangkap Boneka Jumbo
+      comboBonusPerLevel: 2          // Bonus +2 Koin per tingkat combo
+    };
+
+    /**
+     * Pilihan 3 Tema Kabinet Arkade (Data-Driven)
+     */
+    const CABINET_THEMES = [
+      {
+        id: 'pastel',
+        name: 'Pastel Kawaii',
+        icon: '🌸',
+        bodyBg: 'radial-gradient(circle at top, #ffd6ec 0%, #e0c3fc 42%, #8ec5fc 100%)',
+        cabinetBg: 'linear-gradient(180deg, #ff7eb9 0%, #ff5ca1 35%, #a855f7 100%)',
+        cabinetBorder: '#ffffff',
+        marqueeBg: 'linear-gradient(90deg, #5b2a86 0%, #7c3aed 50%, #5b2a86 100%)',
+        panelBg: 'linear-gradient(180deg, #4a2075 0%, #2e124d 100%)',
+        bulbColors: ['#ffe156', '#4ee6ff', '#ff85c0'],
+        canvasBg: ['#dff7ff', '#fff0fa', '#fce7f3'],
+        stripeColor: 'rgba(255, 255, 255, 0.42)',
+        chuteBg: '#3b1763',
+        chuteLabelBg: '#ffe156',
+        chuteLabelText: '#7c3aed',
+        floorColor: '#f9a8d4',
+        dividerColor: '#ff7eb9',
+        trolleyColor: '#7c3aed'
+      },
+      {
+        id: 'cyber',
+        name: 'Cyber Arcade',
+        icon: '⚡',
+        bodyBg: 'radial-gradient(circle at top, #1e1b4b 0%, #0f172a 55%, #020617 100%)',
+        cabinetBg: 'linear-gradient(180deg, #312e81 0%, #1e1b4b 45%, #0f172a 100%)',
+        cabinetBorder: '#22d3ee',
+        marqueeBg: 'linear-gradient(90deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)',
+        panelBg: 'linear-gradient(180deg, #1e1b4b 0%, #090d1f 100%)',
+        bulbColors: ['#22d3ee', '#e879f9', '#38bdf8'],
+        canvasBg: ['#0f172a', '#1e1b4b', '#312e81'],
+        stripeColor: 'rgba(34, 211, 238, 0.08)',
+        chuteBg: '#020617',
+        chuteLabelBg: '#22d3ee',
+        chuteLabelText: '#0f172a',
+        floorColor: '#1e293b',
+        dividerColor: '#22d3ee',
+        trolleyColor: '#06b6d4'
+      },
+      {
+        id: 'retro',
+        name: 'Retro Kayu Klasik',
+        icon: '🪵',
+        bodyBg: 'radial-gradient(circle at top, #fef3c7 0%, #d6b180 50%, #78350f 100%)',
+        cabinetBg: 'linear-gradient(180deg, #92400e 0%, #78350f 45%, #451a03 100%)',
+        cabinetBorder: '#fbbf24',
+        marqueeBg: 'linear-gradient(90deg, #451a03 0%, #7c2d12 50%, #451a03 100%)',
+        panelBg: 'linear-gradient(180deg, #5c2808 0%, #3b1704 100%)',
+        bulbColors: ['#fde047', '#fbbf24', '#fed7aa'],
+        canvasBg: ['#fffbeb', '#fef3c7', '#fde68a'],
+        stripeColor: 'rgba(180, 83, 9, 0.08)',
+        chuteBg: '#451a03',
+        chuteLabelBg: '#fbbf24',
+        chuteLabelText: '#451a03',
+        floorColor: '#d97706',
+        dividerColor: '#b45309',
+        trolleyColor: '#b45309'
+      }
+    ];
+
+    /**
+     * Bitmask Collision Filter:
+     * - PLUSHIE (0x0001): bertabrakan dengan sesama boneka, capit, dan dinding kabinet
+     * - CLAW    (0x0002): hanya berinteraksi dengan boneka, tidak pernah nyangkut di dinding
+     * - WALL    (0x0004): hanya menahan boneka
+     */
+    const COLLISION_CAT = {
+      PLUSHIE: 0x0001,
+      CLAW: 0x0002,
+      WALL: 0x0004
+    };
+
+    /**
+     * Konfigurasi 3 Jenis Capit Spesial (Data-Driven)
+     */
+    const CLAW_MODES = {
+      standard: {
+        id: 'standard',
+        name: 'Capit Standar',
+        cost: 1,
+        armScale: 1.0,
+        grabRadiusBonus: 26,
+        centerTolerance: 16,
+        strongStiffness: 0.35,
+        magnetRange: 0,
+        hubColor: '#ff6eb4',
+        tipColor: '#ff5ca1'
+      },
+      mega: {
+        id: 'mega',
+        name: 'Capit Raksasa',
+        cost: 3,
+        armScale: 1.4,
+        grabRadiusBonus: 54,
+        centerTolerance: 34,
+        strongStiffness: 0.44,
+        magnetRange: 0,
+        hubColor: '#fb923c',
+        tipColor: '#facc15'
+      },
+      magnet: {
+        id: 'magnet',
+        name: 'Capit Magnet',
+        cost: 4,
+        armScale: 1.05,
+        grabRadiusBonus: 30,
+        centerTolerance: 20,
+        strongStiffness: 0.42,
+        magnetRange: 125,
+        hubColor: '#38bdf8',
+        tipColor: '#67e8f9'
+      }
+    };
+
+    const RARITY_STYLES = {
+      Biasa: { bg: '#e0f2fe', text: '#0369a1', border: '#7dd3fc' },
+      Unik: { bg: '#f3e8ff', text: '#7e22ce', border: '#d8b4fe' },
+      Langka: { bg: '#fef3c7', text: '#b45309', border: '#fcd34d' },
+      Super: { bg: '#fce7f3', text: '#be185d', border: '#f9a8d4' },
+      Emas: { bg: '#fef08a', text: '#92400e', border: '#f59e0b' },
+      Jumbo: { bg: '#fee2e2', text: '#b91c1c', border: '#f87171' }
+    };
+
+    /**
+     * Katalog Boneka Data-Driven: mudah ditambah jenis baru di tahap selanjutnya
+     */
+    const PLUSHIE_CATALOG = [
+      {
+        id: 'bear',
+        name: 'Boneka Beruang',
+        rarity: 'Biasa',
+        color: '#c98a5b',
+        secondaryColor: '#f5d7b8',
+        accentColor: '#5c3317',
+        shape: 'circle',
+        radius: 30,
+        weight: 1.0,
+        spawnWeight: 20,
+        desc: 'Beruang madu lembut yang suka dipeluk erat!'
+      },
+      {
+        id: 'bunny',
+        name: 'Kelinci Pastel',
+        rarity: 'Biasa',
+        color: '#ffb7d5',
+        secondaryColor: '#ffe4ef',
+        accentColor: '#ff5ca1',
+        shape: 'circle',
+        radius: 28,
+        weight: 0.92,
+        spawnWeight: 18,
+        desc: 'Kelinci telinga panjang berwarna pink permen kapas.'
+      },
+      {
+        id: 'cat',
+        name: 'Kucing Mochi',
+        rarity: 'Unik',
+        color: '#fff3e0',
+        secondaryColor: '#ffab76',
+        accentColor: '#6b4226',
+        shape: 'circle',
+        radius: 28,
+        weight: 0.95,
+        spawnWeight: 16,
+        desc: 'Kucing bulat menggemaskan yang suka tidur siang.'
+      },
+      {
+        id: 'duck',
+        name: 'Bebek Kuning',
+        rarity: 'Biasa',
+        color: '#ffe156',
+        secondaryColor: '#ff922b',
+        accentColor: '#d97706',
+        shape: 'circle',
+        radius: 27,
+        weight: 0.9,
+        spawnWeight: 16,
+        desc: 'Bebek kuning ceria dengan paruh oranye imut!'
+      },
+      {
+        id: 'dino',
+        name: 'Dino Kecil',
+        rarity: 'Langka',
+        color: '#6ee7b7',
+        secondaryColor: '#34d399',
+        accentColor: '#047857',
+        shape: 'polygon',
+        sides: 6,
+        radius: 31,
+        weight: 1.05,
+        spawnWeight: 12,
+        desc: 'Dinosaurus hijau ramah dengan duri punggung mungil.'
+      },
+      {
+        id: 'star',
+        name: 'Bantal Bintang',
+        rarity: 'Unik',
+        color: '#fef08a',
+        secondaryColor: '#fde047',
+        accentColor: '#eab308',
+        shape: 'polygon',
+        sides: 5,
+        radius: 30,
+        weight: 0.85,
+        spawnWeight: 12,
+        desc: 'Bantal bintang empuk yang bersinar lembut di malam hari.'
+      },
+      {
+        id: 'capsule',
+        name: 'Bola Kapsul Kejutan',
+        rarity: 'Super',
+        color: '#4ee6ff',
+        secondaryColor: '#ffffff',
+        accentColor: '#ff5ca1',
+        shape: 'circle',
+        radius: 26,
+        weight: 0.88,
+        spawnWeight: 12,
+        desc: 'Kapsul gacha spesial berkilau berisi kejutan koin rahasia!'
+      },
+      {
+        id: 'golden_bear',
+        name: 'Boneka Emas Langka',
+        rarity: 'Emas',
+        isGolden: true,
+        color: '#fbbf24',
+        secondaryColor: '#fef3c7',
+        accentColor: '#f59e0b',
+        shape: 'circle',
+        radius: 30,
+        weight: 1.02,
+        spawnWeight: 0, // Diselipkan tepat 1x setiap isi ulang tumpukan
+        desc: 'Edisi kolektor berlapis emas metalik berkilau super langka!'
+      },
+      {
+        id: 'jumbo_boss',
+        name: 'Boneka Jumbo Boss',
+        rarity: 'Jumbo',
+        isJumbo: true,
+        color: '#f472b6',
+        secondaryColor: '#fdf2f8',
+        accentColor: '#be185d',
+        shape: 'circle',
+        radius: 48,        // 1.6x lebih besar dari boneka biasa
+        weight: 2.5,       // Lebih berat, butuh strategi geser bertahap atau Capit Raksasa
+        spawnWeight: 0,    // Selalu muncul 1x di tengah saat Isi Ulang Boneka
+        desc: 'Boneka Boss raksasa super empuk! Hadiah +10 Koin bagi penakluknya!'
+      }
+    ];
+
+    // =========================================================================
+    // === AUDIO ===
+    // =========================================================================
+
+    const ArcadeAudio = (() => {
+      let audioCtx = null;
+      let muted = false;
+      let motorOsc = null;
+      let motorGain = null;
+      let bgmEnabled = false;
+      let bgmTimer = null;
+      let bgmStep = 0;
+
+      // Melodi Chiptune Arkade Ceria (16 langkah berulang, lembut di latar)
+      const BGM_LEAD = [
+        523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
+        523.25, 659.25, 783.99, 1046.5, 880.00, 783.99, 659.25, 587.33
+      ];
+      const BGM_BASS = [
+        261.63, 0, 196.00, 0, 220.00, 0, 196.00, 0,
+        174.61, 0, 261.63, 0, 293.66, 0, 196.00, 0
+      ];
+
+      function ensureCtx() {
+        if (muted) return null;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function setMuted(val) {
+        muted = Boolean(val);
+        if (muted) {
+          stopMotor();
+          stopBgmInterval();
+        } else if (bgmEnabled) {
+          startBgmInterval();
+        }
+      }
+
+      function getMuted() {
+        return muted;
+      }
+
+      function stopBgmInterval() {
+        if (bgmTimer) {
+          clearInterval(bgmTimer);
+          bgmTimer = null;
+        }
+      }
+
+      function startBgmInterval() {
+        stopBgmInterval();
+        if (muted || !bgmEnabled) return;
+        bgmTimer = setInterval(() => {
+          if (muted || !bgmEnabled) return;
+          const lead = BGM_LEAD[bgmStep % BGM_LEAD.length];
+          const bass = BGM_BASS[bgmStep % BGM_BASS.length];
+          if (lead > 0) playTone(lead, 0.16, 'square', 0.026, 0);
+          if (bass > 0) playTone(bass, 0.2, 'triangle', 0.032, 0);
+          bgmStep = (bgmStep + 1) % BGM_LEAD.length;
+        }, 215);
+      }
+
+      function toggleBgm() {
+        bgmEnabled = !bgmEnabled;
+        if (bgmEnabled) {
+          ensureCtx();
+          startBgmInterval();
+        } else {
+          stopBgmInterval();
+        }
+        return bgmEnabled;
+      }
+
+      function isBgmEnabled() {
+        return bgmEnabled;
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.12, delay = 0, slideTo = null) {
+        const ctx = ensureCtx();
+        if (!ctx) return;
+        const start = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        if (slideTo !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), start + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      }
+
+      // Bunyi koin masuk: cling!
+      function playCoin() {
+        playTone(1318.5, 0.1, 'sine', 0.14, 0);
+        playTone(1975.5, 0.24, 'triangle', 0.14, 0.07);
+      }
+
+      // Dengungan motor mesin saat troli/kabel bergerak
+      function startMotor(pitch = 120) {
+        const ctx = ensureCtx();
+        if (!ctx) return;
+        if (motorOsc) {
+          try {
+            motorOsc.frequency.setTargetAtTime(pitch, ctx.currentTime, 0.05);
+          } catch (e) {}
+          return;
+        }
+        try {
+          motorOsc = ctx.createOscillator();
+          motorGain = ctx.createGain();
+          motorOsc.type = 'sawtooth';
+          motorOsc.frequency.setValueAtTime(pitch, ctx.currentTime);
+          motorGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+          motorGain.gain.linearRampToValueAtTime(0.028, ctx.currentTime + 0.06);
+          motorOsc.connect(motorGain);
+          motorGain.connect(ctx.destination);
+          motorOsc.start();
+        } catch (e) {
+          motorOsc = null;
+          motorGain = null;
+        }
+      }
+
+      function stopMotor() {
+        if (!motorOsc || !motorGain) return;
+        try {
+          const ctx = audioCtx;
+          if (ctx) {
+            motorGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
+            motorOsc.stop(ctx.currentTime + 0.08);
+          } else {
+            motorOsc.stop();
+          }
+        } catch (e) {}
+        motorOsc = null;
+        motorGain = null;
+      }
+
+      // Bunyi ceklek capit menutup
+      function playClawClose() {
+        playTone(320, 0.07, 'square', 0.1, 0, 140);
+        playTone(540, 0.05, 'triangle', 0.09, 0.05, 220);
+      }
+
+      // Bunyi capit membuka
+      function playClawOpen() {
+        playTone(260, 0.08, 'triangle', 0.09, 0, 480);
+      }
+
+      // Fanfare kemenangan ceria saat boneka masuk lubang hadiah
+      function playWinFanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0, 0.1, 0.2, 0.3, 0.44, 0.56];
+        const durs = [0.11, 0.11, 0.11, 0.14, 0.11, 0.32];
+        notes.forEach((n, idx) => {
+          playTone(n, durs[idx], 'triangle', 0.16, times[idx]);
+          playTone(n * 1.5, durs[idx] * 0.8, 'sine', 0.07, times[idx]);
+        });
+      }
+
+      // Nada lucu saat boneka terlepas
+      function playSlipFail() {
+        playTone(460, 0.16, 'triangle', 0.12, 0, 290);
+        playTone(290, 0.24, 'sine', 0.12, 0.14, 150);
+      }
+
+      // Bunyi ceria saat isi ulang boneka
+      function playRefill() {
+        for (let i = 0; i < 4; i++) {
+          playTone(420 + i * 110, 0.09, 'sine', 0.09, i * 0.07);
+        }
+      }
+
+      // Efek suara koin beruntun saat Bola Kapsul Kejutan terbelah
+      function playCoinCascade(count = 5) {
+        const total = Math.min(count, 8);
+        for (let i = 0; i < total; i++) {
+          playTone(1318.5 + i * 55, 0.09, 'sine', 0.14, i * 0.085);
+          playTone(1975.5 + i * 65, 0.18, 'triangle', 0.13, i * 0.085 + 0.04);
+        }
+      }
+
+      // Nada lucu "squeak!" saat boneka di rak pajangan koleksi diklik
+      function playSqueak() {
+        playTone(760, 0.09, 'sine', 0.14, 0, 1480);
+        playTone(1240, 0.11, 'triangle', 0.11, 0.08, 860);
+      }
+
+      // Bunyi hentakan & getaran saat tombol Goyang Mesin ditekan
+      function playNudge() {
+        playTone(125, 0.16, 'sawtooth', 0.14, 0, 58);
+        playTone(185, 0.12, 'triangle', 0.1, 0.07, 92);
+      }
+
+      // Bunyi dengung magnet aktif saat menarik Bola Kapsul Kejutan
+      function playMagnetSnap() {
+        playTone(360, 0.14, 'sine', 0.13, 0, 880);
+        playTone(720, 0.16, 'triangle', 0.1, 0.06, 1180);
+      }
+
+      return {
+        setMuted,
+        getMuted,
+        toggleBgm,
+        isBgmEnabled,
+        playCoin,
+        startMotor,
+        stopMotor,
+        playClawClose,
+        playClawOpen,
+        playWinFanfare,
+        playSlipFail,
+        playRefill,
+        playCoinCascade,
+        playSqueak,
+        playNudge,
+        playMagnetSnap
+      };
+    })();
+
+    // =========================================================================
+    // === FISIKA & RENDERER ===
+    // =========================================================================
+
+    const { Engine, World, Bodies, Body, Composite, Constraint, Events } = Matter;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx2d = canvas.getContext('2d');
+
+    let engine = null;
+    let world = null;
+
+    // Body Kinematic Claw (100% stabil, tanpa Matter.Constraint antar-bagian capit)
+    let clawHub = null;
+    let leftArm = null;
+    let rightArm = null;
+    let grabConstraint = null;   // 1 Constraint sementara saat mencengkeram boneka
+    let grabbedPlushie = null;
+    let grabIsWeak = false;
+
+    let plushieBodies = [];
+    let confettiParticles = [];
+    let chuteFlapAngle = 0;
+    let chuteFlapVel = 0;
+
+    // Status murni JavaScript untuk mekanisme Kinematic Claw & ayunan pendulum
+    const clawRig = {
+      trolleyX: 290,
+      prevTrolleyX: 290,
+      trolleyVelX: 0,
+      cableLength: 56,
+      minCableLength: 56,
+      maxCableLength: 430,
+      clawOpenAngle: 0.16,      // Sudut bukaan capit (radian)
+      targetOpenAngle: 0.16,
+      swingAngle: 0,            // Sudut ayunan pendulum murni JS
+      swingVel: 0
+    };
+
+    // Helper mengambil konfigurasi mode capit aktif saat ini
+    function getActiveClawMode() {
+      return CLAW_MODES[gameState.clawMode] || CLAW_MODES.standard;
+    }
+
+    // Helper mengambil palet tema kabinet aktif saat ini
+    function getActiveTheme() {
+      return CABINET_THEMES[gameState.themeIndex % CABINET_THEMES.length] || CABINET_THEMES[0];
+    }
+
+    /**
+     * Mengatur ukuran canvas responsif dengan dukungan retina (devicePixelRatio)
+     */
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    }
+
+    /**
+     * Inisialisasi Dunia Fisika Matter.js, Dinding Kabinet, & Kinematic Claw
+     */
+    function initPhysicsWorld() {
+      engine = Engine.create({
+        gravity: { x: 0, y: 1.05 }
+      });
+      world = engine.world;
+
+      const W = WORLD_CONFIG.width;
+      const H = WORLD_CONFIG.height;
+      const wallFilter = { category: COLLISION_CAT.WALL, mask: COLLISION_CAT.PLUSHIE };
+
+      // Dinding kiri, kanan, atas, lantai area boneka, dan sekat lubang hadiah kiri
+      const staticWalls = [
+        Bodies.rectangle(-16, H / 2, 48, H + 60, { isStatic: true, friction: 0.6, collisionFilter: wallFilter }),
+        Bodies.rectangle(W + 16, H / 2, 48, H + 60, { isStatic: true, friction: 0.6, collisionFilter: wallFilter }),
+        Bodies.rectangle(W / 2, -20, W + 40, 40, { isStatic: true, collisionFilter: wallFilter }),
+        // Lantai area tumpukan boneka (kanan sekat lubang hadiah)
+        Bodies.rectangle((WORLD_CONFIG.chuteDividerX + W) / 2, WORLD_CONFIG.floorY + 18, W - WORLD_CONFIG.chuteDividerX + 16, 40, {
+          isStatic: true,
+          friction: 0.9,
+          collisionFilter: wallFilter
+        }),
+        // Sekat vertikal pemisah lubang hadiah (Prize Chute) di kiri bawah
+        Bodies.rectangle(WORLD_CONFIG.chuteDividerX, (WORLD_CONFIG.chuteDividerTopY + H) / 2, 14, H - WORLD_CONFIG.chuteDividerTopY + 10, {
+          isStatic: true,
+          friction: 0.4,
+          chamfer: { radius: 6 },
+          collisionFilter: wallFilter
+        })
+      ];
+
+      World.add(world, staticWalls);
+
+      // Rakitan Kinematic Claw (isStatic: true, hanya berinteraksi dengan boneka)
+      const clawFilter = {
+        category: COLLISION_CAT.CLAW,
+        mask: COLLISION_CAT.PLUSHIE
+      };
+
+      clawHub = Bodies.rectangle(clawRig.trolleyX, WORLD_CONFIG.railY + clawRig.cableLength, 40, 24, {
+        isStatic: true,
+        friction: 0.5,
+        collisionFilter: clawFilter,
+        label: 'clawHub'
+      });
+
+      leftArm = Bodies.rectangle(clawRig.trolleyX - 20, WORLD_CONFIG.railY + clawRig.cableLength + 34, 14, 52, {
+        isStatic: true,
+        friction: 0.85,
+        collisionFilter: clawFilter,
+        label: 'leftArm'
+      });
+
+      rightArm = Bodies.rectangle(clawRig.trolleyX + 20, WORLD_CONFIG.railY + clawRig.cableLength + 34, 14, 52, {
+        isStatic: true,
+        friction: 0.85,
+        collisionFilter: clawFilter,
+        label: 'rightArm'
+      });
+
+      World.add(world, [clawHub, leftArm, rightArm]);
+
+      // Update Kinematic Claw + Damped Pendulum di setiap tick beforeUpdate
+      Events.on(engine, 'beforeUpdate', updateKinematicClaw);
+    }
+
+    /**
+     * Simulasi Ayunan Halus Tanpa Getar (Damped Pendulum Math) & Update Kinematic Claw
+     */
+    function updateKinematicClaw() {
+      if (!clawHub || !leftArm || !rightArm) return;
+
+      // Hitung kecepatan aktual troli untuk memicu ayunan alami hanya saat troli bergerak
+      clawRig.trolleyVelX = clawRig.trolleyX - clawRig.prevTrolleyX;
+      clawRig.prevTrolleyX = clawRig.trolleyX;
+
+      clawRig.swingVel += (-0.06 * clawRig.swingAngle) - (clawRig.trolleyVelX * 0.0025);
+      clawRig.swingVel *= 0.88;
+      clawRig.swingAngle += clawRig.swingVel;
+
+      // Hentikan ayunan total (0) saat sangat kecil agar 100% tenang saat IDLE
+      if (Math.abs(clawRig.swingAngle) < 0.001 && Math.abs(clawRig.swingVel) < 0.001) {
+        clawRig.swingAngle = 0;
+        clawRig.swingVel = 0;
+      }
+
+      // Batasi sudut ayunan maksimum agar tetap rapi
+      clawRig.swingAngle = Math.max(-0.42, Math.min(0.42, clawRig.swingAngle));
+
+      // Interpolasi lembut sudut buka-tutup capit
+      clawRig.clawOpenAngle += (clawRig.targetOpenAngle - clawRig.clawOpenAngle) * 0.18;
+
+      // Hitung posisi langsung clawHub dari titik gantung troli
+      const hubX = clawRig.trolleyX + Math.sin(clawRig.swingAngle) * clawRig.cableLength;
+      const hubY = WORLD_CONFIG.railY + Math.cos(clawRig.swingAngle) * clawRig.cableLength;
+      const hubAngle = -clawRig.swingAngle * 0.75;
+
+      Body.setPosition(clawHub, { x: hubX, y: hubY });
+      Body.setAngle(clawHub, hubAngle);
+
+      // Posisikan leftArm (-1) dan rightArm (+1) tepat menempel di engsel bahu clawHub
+      const activeMode = getActiveClawMode();
+      const armScale = activeMode.armScale;
+      const positionArm = (armBody, side) => {
+        const cosH = Math.cos(hubAngle);
+        const sinH = Math.sin(hubAngle);
+        const shoulderX = hubX + (side * 14 * armScale) * cosH - 8 * sinH;
+        const shoulderY = hubY + (side * 14 * armScale) * sinH + 8 * cosH;
+
+        const armAngle = hubAngle + (-side) * clawRig.clawOpenAngle;
+        const cosA = Math.cos(armAngle);
+        const sinA = Math.sin(armAngle);
+
+        const armX = shoulderX + (side * 10 * armScale) * cosA - (28 * armScale) * sinA;
+        const armY = shoulderY + (side * 10 * armScale) * sinA + (28 * armScale) * cosA;
+
+        Body.setPosition(armBody, { x: armX, y: armY });
+        Body.setAngle(armBody, armAngle);
+      };
+
+      positionArm(leftArm, -1);
+      positionArm(rightArm, 1);
+
+      // Efek Capit Magnet aktif saat sedang turun: menarik Bola Kapsul Kejutan terdekat
+      if (activeMode.id === 'magnet' && gameState.phase === 'DESCENDING' && !grabConstraint) {
+        const tipX = hubX - Math.sin(hubAngle) * 44;
+        const tipY = hubY + Math.cos(hubAngle) * 44;
+
+        for (const b of plushieBodies) {
+          if (b.plugin.spec && b.plugin.spec.id === 'capsule') {
+            const dx = tipX - b.position.x;
+            const dy = tipY - b.position.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist <= activeMode.magnetRange && dist > 1) {
+              const pullStrength = 0.0024 * (1 - dist / (activeMode.magnetRange * 1.2));
+              Body.applyForce(b, b.position, {
+                x: (dx / dist) * pullStrength,
+                y: (dy / dist) * pullStrength - 0.0009
+              });
+
+              if (dist <= 44) {
+                attachGrabConstraint(b, 0.48, false);
+                ArcadeAudio.playMagnetSnap();
+                showToast('🧲 Magnet menangkap Bola Kapsul Kejutan!', 1800);
+                setPhase('CLOSING');
+                break;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    /**
+     * Helper membuat 1 Temporary Grab Constraint antara clawHub dan boneka target
+     */
+    function attachGrabConstraint(targetBody, stiffness, isWeak) {
+      releaseGrabConstraint();
+      grabIsWeak = isWeak;
+      grabbedPlushie = targetBody;
+      gameState.liftedPlushieId = targetBody.id;
+
+      const activeMode = getActiveClawMode();
+      grabConstraint = Constraint.create({
+        bodyA: clawHub,
+        pointA: { x: 0, y: 44 * activeMode.armScale },
+        bodyB: targetBody,
+        pointB: { x: 0, y: 0 },
+        length: 4,
+        stiffness: stiffness,
+        damping: 0.12
+      });
+
+      World.add(world, grabConstraint);
+    }
+
+    /**
+     * Melepaskan Temporary Grab Constraint agar boneka jatuh mulus ke lubang hadiah
+     */
+    function releaseGrabConstraint() {
+      if (grabConstraint) {
+        Composite.remove(world, grabConstraint);
+        grabConstraint = null;
+      }
+      grabbedPlushie = null;
+      grabIsWeak = false;
+    }
+
+    /**
+     * Mekanik Mencengkeram Boneka (Temporary Grab Constraint)
+     * Mendukung radius ekstra Capit Raksasa & daya tarik kapsul Capit Magnet.
+     */
+    function tryGrabPlushie() {
+      if (grabConstraint || !clawHub) return;
+
+      const activeMode = getActiveClawMode();
+      const gripOffset = 46 * activeMode.armScale;
+      const gripX = clawHub.position.x - Math.sin(clawHub.angle) * gripOffset;
+      const gripY = clawHub.position.y + Math.cos(clawHub.angle) * gripOffset;
+
+      // Prioritas khusus Capit Magnet untuk Bola Kapsul Kejutan
+      if (activeMode.id === 'magnet') {
+        let bestCapsule = null;
+        let bestCapDist = Infinity;
+        for (const b of plushieBodies) {
+          if (b.plugin.spec && b.plugin.spec.id === 'capsule') {
+            const d = Math.hypot(b.position.x - gripX, b.position.y - gripY);
+            if (d <= activeMode.magnetRange && d < bestCapDist) {
+              bestCapDist = d;
+              bestCapsule = b;
+            }
+          }
+        }
+        if (bestCapsule) {
+          attachGrabConstraint(bestCapsule, 0.48, false);
+          ArcadeAudio.playMagnetSnap();
+          showToast('🧲 Magnet menempel kuat pada Kapsul!', 1800);
+          return;
+        }
+      }
+
+      let bestBody = null;
+      let bestDist = Infinity;
+
+      for (const b of plushieBodies) {
+        const dx = b.position.x - gripX;
+        const dy = b.position.y - gripY;
+        const dist = Math.hypot(dx, dy);
+        const extraJumboReach = b.plugin.spec && b.plugin.spec.isJumbo ? 12 : 0;
+        const reach = (b.plugin.spec ? b.plugin.spec.radius : 28) + activeMode.grabRadiusBonus + extraJumboReach;
+
+        if (dist <= reach && dist < bestDist) {
+          bestDist = dist;
+          bestBody = b;
+        }
+      }
+
+      if (!bestBody) return;
+
+      // Akurasi bidikan horizontal menentukan kekuatan cengkeraman (pas tengah vs pinggir)
+      const isJumbo = Boolean(bestBody.plugin.spec && bestBody.plugin.spec.isJumbo);
+      const aimOffsetX = Math.abs(bestBody.position.x - gripX);
+      const isCentered = aimOffsetX <= (isJumbo ? activeMode.centerTolerance + 14 : activeMode.centerTolerance);
+
+      // Boneka Jumbo hanya bisa diangkat penuh oleh Capit Raksasa; capit biasa mengangkat setengah jalan
+      const gripStiffness = isJumbo
+        ? (activeMode.id === 'mega' ? 0.48 : 0.22)
+        : (isCentered ? activeMode.strongStiffness : 0.08);
+
+      attachGrabConstraint(bestBody, gripStiffness, !isCentered && !isJumbo);
+    }
+
+    /**
+     * Dorongan fisika kecil ke seluruh tumpukan boneka saat tombol Goyang Mesin ditekan
+     */
+    function nudgeMachinePhysics() {
+      for (const b of plushieBodies) {
+        if (b === grabbedPlushie) continue;
+        const dirX = (Math.random() - 0.5) * 0.055;
+        const forceY = -(0.025 + Math.random() * 0.032);
+        Body.applyForce(b, b.position, { x: dirX, y: forceY });
+        Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.18);
+      }
+    }
+
+    /**
+     * Memilih jenis boneka acak berdasarkan bobot kelangkaan (spawnWeight)
+     */
+    function pickWeightedPlushie() {
+      const pool = PLUSHIE_CATALOG.filter((item) => (item.spawnWeight || 0) > 0);
+      const totalWeight = pool.reduce((sum, item) => sum + item.spawnWeight, 0);
+      let roll = Math.random() * totalWeight;
+      for (const item of pool) {
+        roll -= item.spawnWeight;
+        if (roll <= 0) return item;
+      }
+      return pool[0] || PLUSHIE_CATALOG[0];
+    }
+
+    /**
+     * Membuat body fisika Matter.js untuk setiap boneka dengan gesekan tinggi & bobot sesuai spesifikasi
+     */
+    function createPlushieBody(spec, x, y) {
+      const commonOptions = {
+        friction: 0.85,
+        frictionStatic: 0.9,
+        frictionAir: 0.015,
+        restitution: 0.18,
+        density: 0.002 * (spec.weight || 1.0),
+        collisionFilter: {
+          category: COLLISION_CAT.PLUSHIE,
+          mask: COLLISION_CAT.PLUSHIE | COLLISION_CAT.CLAW | COLLISION_CAT.WALL
+        },
+        plugin: { spec },
+        label: `plushie_${spec.id}`
+      };
+
+      const body = spec.shape === 'polygon'
+        ? Bodies.polygon(x, y, spec.sides || 5, spec.radius, commonOptions)
+        : Bodies.circle(x, y, spec.radius, commonOptions);
+
+      Body.setAngle(body, (Math.random() - 0.5) * 0.7);
+      return body;
+    }
+
+    /**
+     * Mengisi ulang tumpukan 14 boneka alami (selalu menyelipkan 1 Boneka Emas & 1 Boneka Jumbo di tengah)
+     */
+    function refillPlushies(clearExisting = true) {
+      releaseGrabConstraint();
+      if (clearExisting) {
+        for (const b of plushieBodies) {
+          World.remove(world, b);
+        }
+        plushieBodies = [];
+      }
+
+      const normalCatalog = PLUSHIE_CATALOG.filter(item => !item.isGolden && !item.isJumbo);
+      const goldenSpec = PLUSHIE_CATALOG.find(item => item.isGolden);
+      const jumboSpec = PLUSHIE_CATALOG.find(item => item.isJumbo);
+      const queue = [...normalCatalog];
+      if (goldenSpec) queue.push(goldenSpec);
+
+      const targetNormalCount = WORLD_CONFIG.plushieCount - (jumboSpec ? 1 : 0);
+      while (queue.length < targetNormalCount) {
+        queue.push(pickWeightedPlushie());
+      }
+
+      // Acak urutan tumpukan
+      for (let i = queue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [queue[i], queue[j]] = [queue[j], queue[i]];
+      }
+
+      queue.forEach((spec, idx) => {
+        const col = idx % 5;
+        const row = Math.floor(idx / 5);
+        const spawnX = WORLD_CONFIG.chuteDividerX + 52 + col * 68 + (Math.random() - 0.5) * 20;
+        const spawnY = 480 - row * 68 - Math.random() * 24;
+        const body = createPlushieBody(spec, spawnX, spawnY);
+        plushieBodies.push(body);
+        World.add(world, body);
+      });
+
+      // Munculkan 1 Boneka Jumbo (Giant Boss Plushie) tepat di tumpukan tengah
+      if (jumboSpec) {
+        const jumboX = WORLD_CONFIG.chuteDividerX + 188;
+        const jumboY = 395;
+        const jumboBody = createPlushieBody(jumboSpec, jumboX, jumboY);
+        plushieBodies.push(jumboBody);
+        World.add(world, jumboBody);
+      }
+    }
+
+    /**
+     * Memunculkan partikel konfeti ceria di atas lubang hadiah
+     */
+    function spawnWinConfetti(x, y) {
+      const colors = ['#ff5ca1', '#ffe156', '#4ee6ff', '#a855f7', '#34d399', '#fb923c'];
+      for (let i = 0; i < 36; i++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1;
+        const speed = 3 + Math.random() * 5.5;
+        confettiParticles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: 5 + Math.random() * 5,
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          life: 1.0
+        });
+      }
+    }
+
+    /**
+     * Menggambar ilustrasi vektor lucu setiap boneka di Canvas 2D
+     */
+    function drawPlushieVector(ctx, spec, r) {
+      const drawCuteFace = (eyeY, mouthY, cheekR) => {
+        // Mata bulat berkilau
+        ctx.fillStyle = '#2d1b2e';
+        [-1, 1].forEach((s) => {
+          ctx.beginPath();
+          ctx.arc(s * r * 0.27, eyeY, r * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(s * r * 0.27 - r * 0.03, eyeY - r * 0.03, r * 0.035, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#2d1b2e';
+        });
+
+        // Pipi merona
+        ctx.fillStyle = 'rgba(255, 105, 180, 0.42)';
+        ctx.beginPath();
+        ctx.arc(-r * 0.44, eyeY + r * 0.16, cheekR, 0, Math.PI * 2);
+        ctx.arc(r * 0.44, eyeY + r * 0.16, cheekR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Senyum mungil
+        ctx.strokeStyle = '#3b1d36';
+        ctx.lineWidth = Math.max(1.6, r * 0.06);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, mouthY, r * 0.14, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      };
+
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      if (spec.id === 'bear') {
+        ctx.strokeStyle = '#6b3e1e';
+        ctx.lineWidth = 2.2;
+        [-1, 1].forEach((side) => {
+          ctx.fillStyle = spec.color;
+          ctx.beginPath();
+          ctx.arc(side * r * 0.65, -r * 0.65, r * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = spec.secondaryColor;
+          ctx.beginPath();
+          ctx.arc(side * r * 0.65, -r * 0.65, r * 0.17, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = spec.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = spec.secondaryColor;
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.18, r * 0.36, r * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = spec.accentColor;
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.08, r * 0.14, r * 0.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawCuteFace(-r * 0.14, r * 0.22, r * 0.08);
+
+      } else if (spec.id === 'bunny') {
+        ctx.strokeStyle = '#c2185b';
+        ctx.lineWidth = 2;
+        [-1, 1].forEach((side) => {
+          ctx.save();
+          ctx.translate(side * r * 0.34, -r * 0.82);
+          ctx.rotate(side * 0.18);
+          ctx.fillStyle = spec.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 0.22, r * 0.52, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = spec.secondaryColor;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 0.11, r * 0.34, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+        ctx.fillStyle = spec.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = spec.accentColor;
+        ctx.beginPath();
+        ctx.arc(0, r * 0.06, r * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+        drawCuteFace(-r * 0.12, r * 0.14, r * 0.1);
+
+      } else if (spec.id === 'cat') {
+        ctx.strokeStyle = '#8d5524';
+        ctx.lineWidth = 2;
+        [-1, 1].forEach((side) => {
+          ctx.fillStyle = spec.secondaryColor;
+          ctx.beginPath();
+          ctx.moveTo(side * r * 0.25, -r * 0.72);
+          ctx.lineTo(side * r * 0.8, -r * 0.96);
+          ctx.lineTo(side * r * 0.78, -r * 0.3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.fillStyle = spec.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Garis belang dahi
+        ctx.strokeStyle = spec.secondaryColor;
+        ctx.lineWidth = 2.6;
+        [-0.16, 0, 0.16].forEach((ox) => {
+          ctx.beginPath();
+          ctx.moveTo(ox * r, -r * 0.82);
+          ctx.lineTo(ox * r, -r * 0.56);
+          ctx.stroke();
+        });
+
+        // Kumis mungil
+        ctx.strokeStyle = '#6b4226';
+        ctx.lineWidth = 1.4;
+        [-1, 1].forEach((side) => {
+          ctx.beginPath();
+          ctx.moveTo(side * r * 0.45, r * 0.06);
+          ctx.lineTo(side * r * 0.82, r * 0.01);
+          ctx.moveTo(side * r * 0.45, r * 0.18);
+          ctx.lineTo(side * r * 0.82, r * 0.24);
+          ctx.stroke();
+        });
+        drawCuteFace(-r * 0.1, r * 0.12, r * 0.09);
+
+      } else if (spec.id === 'duck') {
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        // Jambul kecil
+        ctx.fillStyle = spec.color;
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.94, r * 0.16, r * 0.22, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Paruh oranye
+        ctx.fillStyle = spec.secondaryColor;
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.16, r * 0.28, r * 0.17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawCuteFace(-r * 0.16, r * 0.18, r * 0.09);
+
+      } else if (spec.id === 'dino') {
+        ctx.strokeStyle = '#065f46';
+        ctx.lineWidth = 2;
+        // Duri punggung dino
+        ctx.fillStyle = '#fbbf24';
+        [-0.48, 0, 0.48].forEach((ang) => {
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.14, -r * 0.82);
+          ctx.lineTo(0, -r * 1.12);
+          ctx.lineTo(r * 0.14, -r * 0.82);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        ctx.fillStyle = spec.color;
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.88, -r * 0.84, r * 1.76, r * 1.68, r * 0.56);
+        ctx.fill();
+        ctx.stroke();
+
+        // Perut terang
+        ctx.fillStyle = '#d1fae5';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.36, r * 0.48, r * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawCuteFace(-r * 0.14, r * 0.1, r * 0.09);
+
+      } else if (spec.id === 'star') {
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2.2;
+        ctx.fillStyle = spec.color;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? r * 1.04 : r * 0.54;
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          const sx = Math.cos(a) * rad;
+          const sy = Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        drawCuteFace(-r * 0.08, r * 0.1, r * 0.09);
+
+      } else if (spec.id === 'capsule') {
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 2.2;
+        // Belahan bawah putih
+        ctx.fillStyle = spec.secondaryColor;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.92, 0, Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Belahan atas biru neon
+        ctx.fillStyle = spec.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.92, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Sabuk pink & tombol tengah
+        ctx.fillStyle = spec.accentColor;
+        ctx.fillRect(-r * 0.92, -r * 0.12, r * 1.84, r * 0.24);
+        ctx.fillStyle = '#ffe156';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Kilau kaca kapsul
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.38, -r * 0.44, r * 0.22, r * 0.12, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (spec.id === 'golden_bear') {
+        // Boneka Emas Langka (Beruang Emas Metalik Berkilau)
+        const goldGrad = ctx.createLinearGradient(-r, -r, r, r);
+        goldGrad.addColorStop(0, '#fff7ad');
+        goldGrad.addColorStop(0.35, '#fbbf24');
+        goldGrad.addColorStop(0.7, '#d97706');
+        goldGrad.addColorStop(1, '#fef08a');
+
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 2.4;
+
+        // Telinga emas
+        [-1, 1].forEach((side) => {
+          ctx.fillStyle = goldGrad;
+          ctx.beginPath();
+          ctx.arc(side * r * 0.65, -r * 0.65, r * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath();
+          ctx.arc(side * r * 0.65, -r * 0.65, r * 0.17, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Mahkota mungil di atas kepala
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.34, -r * 0.84);
+        ctx.lineTo(-r * 0.24, -r * 1.15);
+        ctx.lineTo(0, -r * 0.96);
+        ctx.lineTo(r * 0.24, -r * 1.15);
+        ctx.lineTo(r * 0.34, -r * 0.84);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Kepala utama emas metalik
+        ctx.fillStyle = goldGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Moncong krem keemasan
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.18, r * 0.36, r * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hidung & wajah ceria
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.08, r * 0.14, r * 0.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawCuteFace(-r * 0.14, r * 0.22, r * 0.08);
+
+        // Kilau metalik diagonal
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.38, -r * 0.38, r * 0.22, r * 0.1, -0.65, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (spec.id === 'jumbo_boss') {
+        // Boneka Jumbo Boss (Beruang Raksasa Merah Muda dengan Pita & Mahkota Bintang)
+        ctx.strokeStyle = '#9d174d';
+        ctx.lineWidth = 2.8;
+
+        // Telinga bulat besar
+        [-1, 1].forEach((side) => {
+          ctx.fillStyle = spec.color;
+          ctx.beginPath();
+          ctx.arc(side * r * 0.64, -r * 0.64, r * 0.32, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = spec.secondaryColor;
+          ctx.beginPath();
+          ctx.arc(side * r * 0.64, -r * 0.64, r * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Mahkota Boss emas di atas kepala
+        ctx.fillStyle = '#ffe156';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.34, -r * 0.8);
+        ctx.lineTo(-r * 0.26, -r * 1.08);
+        ctx.lineTo(0, -r * 0.92);
+        ctx.lineTo(r * 0.26, -r * 1.08);
+        ctx.lineTo(r * 0.34, -r * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Badan/Kepala Utama Besar
+        const jumboGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+        jumboGrad.addColorStop(0, '#fbcfe8');
+        jumboGrad.addColorStop(0.55, spec.color);
+        jumboGrad.addColorStop(1, '#db2777');
+        ctx.fillStyle = jumboGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Moncong lembut
+        ctx.fillStyle = spec.secondaryColor;
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.15, r * 0.36, r * 0.26, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hidung hati mungil
+        ctx.fillStyle = spec.accentColor;
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.05, r * 0.13, r * 0.09, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawCuteFace(-r * 0.16, r * 0.19, r * 0.09);
+
+        // Pita dasi kupu-kupu di dagu
+        ctx.fillStyle = '#ffe156';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 1.8;
+        [-1, 1].forEach((side) => {
+          ctx.beginPath();
+          ctx.moveTo(0, r * 0.56);
+          ctx.lineTo(side * r * 0.32, r * 0.44);
+          ctx.lineTo(side * r * 0.32, r * 0.68);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.arc(0, r * 0.56, r * 0.09, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    /**
+     * Menggambar bintang kilau kecil di sekitar Boneka Emas Langka
+     */
+    function drawGoldenSparkles(ctx, x, y, radius, timeMs) {
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const angle = (timeMs * 0.0022) + (i * Math.PI * 2) / 3;
+        const dist = radius + 6 + Math.sin(timeMs * 0.006 + i * 2) * 3;
+        const sx = x + Math.cos(angle) * dist;
+        const sy = y + Math.sin(angle) * dist;
+        const s = 3.5 + Math.sin(timeMs * 0.009 + i) * 1.8;
+
+        ctx.fillStyle = i % 2 === 0 ? '#fef08a' : '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - s);
+        ctx.lineTo(sx + s * 0.35, sy - s * 0.35);
+        ctx.lineTo(sx + s, sy);
+        ctx.lineTo(sx + s * 0.35, sy + s * 0.35);
+        ctx.lineTo(sx, sy + s);
+        ctx.lineTo(sx - s * 0.35, sy + s * 0.35);
+        ctx.lineTo(sx - s, sy);
+        ctx.lineTo(sx - s * 0.35, sy - s * 0.35);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Merender seluruh tampilan kabinet, rel, laser bidikan, boneka, capit, dan kaca berkilau
+     */
+    function renderScene() {
+      const W = WORLD_CONFIG.width;
+      const H = WORLD_CONFIG.height;
+      const scaleX = canvas.width / W;
+      const scaleY = canvas.height / H;
+      const theme = getActiveTheme();
+
+      ctx2d.save();
+      ctx2d.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+
+      // 1. Latar Belakang Dalam Kabinet (mengikuti tema aktif)
+      const bgGrad = ctx2d.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, theme.canvasBg[0]);
+      bgGrad.addColorStop(0.55, theme.canvasBg[1]);
+      bgGrad.addColorStop(1, theme.canvasBg[2]);
+      ctx2d.fillStyle = bgGrad;
+      ctx2d.fillRect(0, 0, W, H);
+
+      // Garis-garis vertikal lembut di dinding belakang
+      ctx2d.fillStyle = theme.stripeColor;
+      for (let sx = 18; sx < W; sx += 54) {
+        ctx2d.fillRect(sx, 0, 22, H);
+      }
+
+      // 2. Area Lubang Hadiah (Prize Chute) di Pojok Kiri Bawah
+      const divX = WORLD_CONFIG.chuteDividerX;
+      const divTopY = WORLD_CONFIG.chuteDividerTopY;
+
+      ctx2d.fillStyle = theme.chuteBg;
+      ctx2d.fillRect(0, divTopY, divX, H - divTopY);
+
+      // Garis peringatan di mulut lubang hadiah
+      ctx2d.fillStyle = theme.chuteLabelBg;
+      ctx2d.fillRect(6, divTopY + 6, divX - 16, 18);
+      ctx2d.fillStyle = theme.chuteLabelText;
+      ctx2d.font = 'bold 11px Fredoka, sans-serif';
+      ctx2d.textAlign = 'center';
+      ctx2d.fillText('▼ HADIAH ▼', (divX - 4) / 2, divTopY + 19);
+
+      // Penutup ayun transparan lubang hadiah
+      ctx2d.save();
+      ctx2d.translate(8, divTopY + 34);
+      ctx2d.rotate(chuteFlapAngle);
+      ctx2d.fillStyle = 'rgba(78, 230, 255, 0.35)';
+      ctx2d.strokeStyle = '#ffffff';
+      ctx2d.lineWidth = 2;
+      ctx2d.beginPath();
+      ctx2d.roundRect(0, -4, divX - 24, 12, 6);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.restore();
+
+      // Lantai area boneka
+      ctx2d.fillStyle = theme.floorColor;
+      ctx2d.fillRect(divX, WORLD_CONFIG.floorY, W - divX, H - WORLD_CONFIG.floorY);
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.fillRect(divX, WORLD_CONFIG.floorY, W - divX, 4);
+
+      // Sekat kaca pemisah lubang hadiah
+      ctx2d.fillStyle = theme.dividerColor;
+      ctx2d.strokeStyle = '#ffffff';
+      ctx2d.lineWidth = 2.5;
+      ctx2d.beginPath();
+      ctx2d.roundRect(divX - 7, divTopY, 14, H - divTopY, 7);
+      ctx2d.fill();
+      ctx2d.stroke();
+
+      // 3. Garis Laser Bidikan Tipis saat Mode READY
+      if (gameState.phase === 'READY' && clawHub) {
+        const activeMode = getActiveClawMode();
+        ctx2d.save();
+        ctx2d.setLineDash([7, 7]);
+        ctx2d.strokeStyle = activeMode.id === 'magnet'
+          ? 'rgba(14, 165, 233, 0.55)'
+          : (activeMode.id === 'mega' ? 'rgba(249, 115, 22, 0.55)' : 'rgba(255, 92, 161, 0.5)');
+        ctx2d.lineWidth = 2;
+        ctx2d.beginPath();
+        ctx2d.moveTo(clawHub.position.x, clawHub.position.y + 38);
+        ctx2d.lineTo(clawHub.position.x, WORLD_CONFIG.floorY - 4);
+        ctx2d.stroke();
+        ctx2d.restore();
+      }
+
+      // 4. Gambar Semua Boneka Fisika
+      const nowMs = performance.now();
+      for (const body of plushieBodies) {
+        const spec = body.plugin.spec;
+        if (!spec) continue;
+        ctx2d.save();
+        ctx2d.translate(body.position.x, body.position.y);
+        ctx2d.rotate(body.angle);
+        drawPlushieVector(ctx2d, spec, spec.radius);
+        ctx2d.restore();
+
+        // Efek partikel kilau bintang kecil di sekitar Boneka Emas Langka
+        if (spec.isGolden) {
+          drawGoldenSparkles(ctx2d, body.position.x, body.position.y, spec.radius, nowMs);
+        }
+      }
+
+      // 5. Rel Atas & Troli Mesin Capit
+      const railY = WORLD_CONFIG.railY;
+      ctx2d.fillStyle = '#94a3b8';
+      ctx2d.fillRect(14, railY - 7, W - 28, 14);
+      ctx2d.fillStyle = '#e2e8f0';
+      ctx2d.fillRect(14, railY - 5, W - 28, 5);
+
+      // Penyangga rel kiri & kanan
+      ctx2d.fillStyle = '#64748b';
+      ctx2d.fillRect(8, railY - 14, 14, 28);
+      ctx2d.fillRect(W - 22, railY - 14, 14, 28);
+
+      // Kabel baja penggantung & Kinematic Claw
+      if (clawHub) {
+        const activeMode = getActiveClawMode();
+        const armScale = activeMode.armScale;
+
+        ctx2d.strokeStyle = '#475569';
+        ctx2d.lineWidth = 3.5;
+        ctx2d.beginPath();
+        ctx2d.moveTo(clawRig.trolleyX, railY + 8);
+        ctx2d.lineTo(clawHub.position.x, clawHub.position.y - 8);
+        ctx2d.stroke();
+
+        // Efek cincin gelombang magnet biru saat Capit Magnet turun/menutup
+        if (activeMode.id === 'magnet' && (gameState.phase === 'DESCENDING' || gameState.phase === 'CLOSING')) {
+          const tipX = clawHub.position.x - Math.sin(clawHub.angle) * 44;
+          const tipY = clawHub.position.y + Math.cos(clawHub.angle) * 44;
+          ctx2d.save();
+          for (let ring = 0; ring < 3; ring++) {
+            const prog = ((nowMs * 0.0022) + ring / 3) % 1;
+            const ringR = 16 + prog * (activeMode.magnetRange * 0.85);
+            ctx2d.strokeStyle = `rgba(56, 189, 248, ${(1 - prog) * 0.72})`;
+            ctx2d.lineWidth = 3 * (1 - prog * 0.5);
+            ctx2d.beginPath();
+            ctx2d.arc(tipX, tipY, ringR, 0, Math.PI * 2);
+            ctx2d.stroke();
+          }
+          ctx2d.restore();
+        }
+
+        // Gambar lengan capit kiri & kanan langsung dari engsel bahu clawHub (diskala sesuai mode)
+        const drawKinematicArm = (side) => {
+          const cosH = Math.cos(clawHub.angle);
+          const sinH = Math.sin(clawHub.angle);
+          const shoulderX = clawHub.position.x + (side * 14 * armScale) * cosH - 8 * sinH;
+          const shoulderY = clawHub.position.y + (side * 14 * armScale) * sinH + 8 * cosH;
+          const armAngle = clawHub.angle + (-side) * clawRig.clawOpenAngle;
+
+          ctx2d.save();
+          ctx2d.translate(shoulderX, shoulderY);
+          ctx2d.rotate(armAngle);
+
+          // Batang cakar melengkung metalik mengilap (1.4x lebih besar pada Capit Raksasa)
+          ctx2d.strokeStyle = activeMode.id === 'mega' ? '#fde68a' : (activeMode.id === 'magnet' ? '#bae6fd' : '#cbd5e1');
+          ctx2d.lineWidth = 9 * armScale;
+          ctx2d.lineCap = 'round';
+          ctx2d.lineJoin = 'round';
+          ctx2d.beginPath();
+          ctx2d.moveTo(0, 0);
+          ctx2d.lineTo(side * 22 * armScale, 26 * armScale);
+          ctx2d.lineTo(side * 5 * armScale, 56 * armScale);
+          ctx2d.stroke();
+
+          ctx2d.strokeStyle = activeMode.id === 'mega' ? '#b45309' : (activeMode.id === 'magnet' ? '#0284c7' : '#64748b');
+          ctx2d.lineWidth = 2;
+          ctx2d.stroke();
+
+          // Bantalan ujung cakar
+          ctx2d.fillStyle = activeMode.tipColor;
+          ctx2d.beginPath();
+          ctx2d.arc(side * 5 * armScale, 56 * armScale, 6.5 * armScale, 0, Math.PI * 2);
+          ctx2d.fill();
+          ctx2d.strokeStyle = '#ffffff';
+          ctx2d.lineWidth = 1.5;
+          ctx2d.stroke();
+
+          ctx2d.restore();
+        };
+
+        drawKinematicArm(-1);
+        drawKinematicArm(1);
+
+        // Kepala Capit (Claw Hub)
+        ctx2d.save();
+        ctx2d.translate(clawHub.position.x, clawHub.position.y);
+        ctx2d.rotate(clawHub.angle);
+        ctx2d.fillStyle = activeMode.hubColor;
+        ctx2d.strokeStyle = '#ffffff';
+        ctx2d.lineWidth = 2.5;
+        ctx2d.beginPath();
+        ctx2d.roundRect(-20 * Math.min(armScale, 1.2), -12, 40 * Math.min(armScale, 1.2), 24, 10);
+        ctx2d.fill();
+        ctx2d.stroke();
+
+        // Lampu indikator tengah kepala capit
+        ctx2d.fillStyle = gameState.phase === 'READY' ? '#4ee6ff' : '#ffe156';
+        ctx2d.beginPath();
+        ctx2d.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.restore();
+      }
+
+      // Badan Troli di Rel Atas
+      ctx2d.fillStyle = theme.trolleyColor;
+      ctx2d.strokeStyle = '#ffffff';
+      ctx2d.lineWidth = 2.5;
+      ctx2d.beginPath();
+      ctx2d.roundRect(clawRig.trolleyX - 28, railY - 17, 56, 32, 10);
+      ctx2d.fill();
+      ctx2d.stroke();
+
+      // Roda troli
+      ctx2d.fillStyle = '#ffe156';
+      ctx2d.beginPath();
+      ctx2d.arc(clawRig.trolleyX - 15, railY - 2, 5, 0, Math.PI * 2);
+      ctx2d.arc(clawRig.trolleyX + 15, railY - 2, 5, 0, Math.PI * 2);
+      ctx2d.fill();
+
+      // 6. Partikel Konfeti Kemenangan
+      for (const p of confettiParticles) {
+        ctx2d.save();
+        ctx2d.translate(p.x, p.y);
+        ctx2d.rotate(p.rot);
+        ctx2d.globalAlpha = Math.max(0, p.life);
+        ctx2d.fillStyle = p.color;
+        ctx2d.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx2d.restore();
+      }
+
+      // 7. Efek Kilau Kaca Transparan Kabinet
+      const glassGrad = ctx2d.createLinearGradient(0, 0, W * 0.65, H * 0.55);
+      glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+      glassGrad.addColorStop(0.22, 'rgba(255, 255, 255, 0.06)');
+      glassGrad.addColorStop(0.42, 'rgba(255, 255, 255, 0.16)');
+      glassGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+      ctx2d.fillStyle = glassGrad;
+      ctx2d.fillRect(0, 0, W, H);
+
+      ctx2d.restore();
+    }
+
+    // =========================================================================
+    // === LOGIKA GAME ===
+    // =========================================================================
+
+    const gameState = {
+      phase: 'READY',
+      phaseTimer: 0,
+      coins: WORLD_CONFIG.initialCoins,
+      collection: {},
+      clawMode: 'standard',    // 'standard' | 'mega' | 'magnet'
+      themeIndex: 0,           // 0: Pastel Kawaii, 1: Cyber Arcade, 2: Retro Kayu Klasik
+      combo: 0,                // Penghitung tangkapan berturut-turut tanpa gagal
+      nudgeCooldownUntil: 0,   // Timestamp akhir cooldown tombol Goyang Mesin
+      moveLeft: false,
+      moveRight: false,
+      liftedPlushieId: null,
+      wonDuringCycle: false,
+      hadSlipDuringCycle: false
+    };
+
+    const ui = {
+      cabinetShell: document.getElementById('cabinetShell'),
+      marqueeBar: document.getElementById('marqueeBar'),
+      controlPanel: document.getElementById('controlPanel'),
+      coinDisplay: document.getElementById('coinDisplay'),
+      statusBadge: document.getElementById('statusBadge'),
+      comboBadge: document.getElementById('comboBadge'),
+      toastBanner: document.getElementById('toastBanner'),
+      btnTheme: document.getElementById('btnTheme'),
+      btnBgm: document.getElementById('btnBgm'),
+      btnLeft: document.getElementById('btnLeft'),
+      btnRight: document.getElementById('btnRight'),
+      btnGrab: document.getElementById('btnGrab'),
+      grabCostLabel: document.getElementById('grabCostLabel'),
+      btnNudge: document.getElementById('btnNudge'),
+      nudgeLabel: document.getElementById('nudgeLabel'),
+      btnModeStandard: document.getElementById('btnModeStandard'),
+      btnModeMega: document.getElementById('btnModeMega'),
+      btnModeMagnet: document.getElementById('btnModeMagnet'),
+      btnFreeCoin: document.getElementById('btnFreeCoin'),
+      btnRefill: document.getElementById('btnRefill'),
+      btnCollection: document.getElementById('btnCollection'),
+      collectionCountBadge: document.getElementById('collectionCountBadge'),
+      btnMute: document.getElementById('btnMute'),
+      winModal: document.getElementById('winModal'),
+      winSubtitle: document.getElementById('winSubtitle'),
+      winPreviewCanvas: document.getElementById('winPreviewCanvas'),
+      winCapsuleBonus: document.getElementById('winCapsuleBonus'),
+      winRarityBadge: document.getElementById('winRarityBadge'),
+      winDesc: document.getElementById('winDesc'),
+      btnCloseWin: document.getElementById('btnCloseWin'),
+      btnOpenCollectionFromWin: document.getElementById('btnOpenCollectionFromWin'),
+      collectionModal: document.getElementById('collectionModal'),
+      collectionSummaryText: document.getElementById('collectionSummaryText'),
+      collectionGrid: document.getElementById('collectionGrid'),
+      btnCloseCollection: document.getElementById('btnCloseCollection'),
+      btnCloseCollectionBottom: document.getElementById('btnCloseCollectionBottom'),
+      btnResetCollection: document.getElementById('btnResetCollection')
+    };
+
+    let toastTimeout = null;
+    let resetConfirmArmed = false;
+    let capsuleAnimRaf = null;
+
+    function loadProgress() {
+      try {
+        const savedCol = localStorage.getItem(WORLD_CONFIG.storageKeyCollection);
+        if (savedCol) gameState.collection = JSON.parse(savedCol) || {};
+        const savedCoins = localStorage.getItem(WORLD_CONFIG.storageKeyCoins);
+        if (savedCoins !== null && !Number.isNaN(Number(savedCoins))) {
+          gameState.coins = Math.max(0, parseInt(savedCoins, 10));
+        }
+        const savedTheme = localStorage.getItem(WORLD_CONFIG.storageKeyTheme);
+        if (savedTheme !== null && !Number.isNaN(Number(savedTheme))) {
+          gameState.themeIndex = parseInt(savedTheme, 10) % CABINET_THEMES.length;
+        }
+      } catch (e) {}
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(WORLD_CONFIG.storageKeyCollection, JSON.stringify(gameState.collection));
+        localStorage.setItem(WORLD_CONFIG.storageKeyCoins, String(gameState.coins));
+        localStorage.setItem(WORLD_CONFIG.storageKeyTheme, String(gameState.themeIndex));
+      } catch (e) {}
+    }
+
+    /**
+     * Menerapkan Tema Kabinet Arkade ke seluruh elemen DOM & lampu marquee
+     */
+    function applyTheme() {
+      const theme = getActiveTheme();
+      document.body.style.background = theme.bodyBg;
+      ui.cabinetShell.style.background = theme.cabinetBg;
+      ui.cabinetShell.style.borderColor = theme.cabinetBorder;
+      ui.marqueeBar.style.background = theme.marqueeBg;
+      ui.controlPanel.style.background = theme.panelBg;
+
+      const bulbs = document.querySelectorAll('.marquee-bulb');
+      bulbs.forEach((b, idx) => {
+        const col = theme.bulbColors[idx % theme.bulbColors.length];
+        b.style.backgroundColor = col;
+        b.style.color = col;
+      });
+
+      ui.btnTheme.textContent = `${theme.icon} Tema`;
+    }
+
+    function getTotalCollectedCount() {
+      return Object.values(gameState.collection).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    }
+
+    function showToast(message, durationMs = 2000) {
+      ui.toastBanner.textContent = message;
+      ui.toastBanner.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        ui.toastBanner.classList.add('hidden');
+      }, durationMs);
+    }
+
+    function updateHudUI() {
+      const activeMode = getActiveClawMode();
+      ui.coinDisplay.textContent = gameState.coins;
+      ui.collectionCountBadge.textContent = getTotalCollectedCount();
+      ui.btnGrab.disabled = gameState.phase !== 'READY';
+      ui.grabCostLabel.textContent = `Spasi • ${activeMode.cost} Koin 🪙`;
+
+      [ui.btnModeStandard, ui.btnModeMega, ui.btnModeMagnet].forEach((btn) => {
+        if (!btn) return;
+        const isSelected = btn.dataset.mode === gameState.clawMode;
+        btn.classList.toggle('is-active', isSelected);
+        btn.disabled = gameState.phase !== 'READY';
+        btn.style.opacity = gameState.phase !== 'READY' && !isSelected ? '0.55' : '1';
+      });
+
+      if (gameState.coins < activeMode.cost && gameState.phase === 'READY') {
+        ui.btnFreeCoin.classList.add('pulse-coin');
+      } else {
+        ui.btnFreeCoin.classList.remove('pulse-coin');
+      }
+
+      const phaseLabels = {
+        READY: activeMode.id === 'standard' ? 'SIAP MAIN!' : `${activeMode.name.toUpperCase()}!`,
+        OPENING: 'BUKA CAPIT...',
+        DESCENDING: activeMode.id === 'magnet' ? 'MAGNET AKTIF!' : 'TURUN...',
+        CLOSING: 'MENCENGKERAM!',
+        ASCENDING: 'MENGANGKAT!',
+        RETURNING: 'KE LUBANG HADIAH...',
+        RELEASING: 'LEPASKAN!',
+        COOLDOWN: 'SEBENTAR...'
+      };
+      ui.statusBadge.textContent = phaseLabels[gameState.phase] || 'MAIN';
+
+      // Tampilkan badge Combo berapi jika menangkap berturut-turut (>= 2)
+      if (gameState.combo >= 2) {
+        const comboCoins = gameState.combo * WORLD_CONFIG.comboBonusPerLevel;
+        ui.comboBadge.textContent = `🔥 COMBO x${gameState.combo} (+${comboCoins} 🪙)`;
+        ui.comboBadge.classList.remove('hidden');
+      } else {
+        ui.comboBadge.classList.add('hidden');
+      }
+    }
+
+    function setPhase(nextPhase) {
+      gameState.phase = nextPhase;
+      gameState.phaseTimer = 0;
+
+      if (nextPhase === 'OPENING') {
+        clawRig.targetOpenAngle = 0.62;
+        ArcadeAudio.playClawOpen();
+      } else if (nextPhase === 'DESCENDING') {
+        ArcadeAudio.startMotor(115);
+      } else if (nextPhase === 'CLOSING') {
+        ArcadeAudio.stopMotor();
+        clawRig.targetOpenAngle = 0.08;
+        ArcadeAudio.playClawClose();
+        tryGrabPlushie();
+      } else if (nextPhase === 'ASCENDING') {
+        ArcadeAudio.startMotor(155);
+      } else if (nextPhase === 'RETURNING') {
+        ArcadeAudio.startMotor(135);
+      } else if (nextPhase === 'RELEASING') {
+        ArcadeAudio.stopMotor();
+        clawRig.targetOpenAngle = 0.68;
+        ArcadeAudio.playClawOpen();
+        releaseGrabConstraint();
+      } else if (nextPhase === 'COOLDOWN') {
+        ArcadeAudio.stopMotor();
+        clawRig.targetOpenAngle = 0.16;
+      } else if (nextPhase === 'READY') {
+        ArcadeAudio.stopMotor();
+        releaseGrabConstraint();
+        // Jika satu siklus selesai tanpa menangkap boneka, reset Combo
+        if (!gameState.wonDuringCycle && gameState.combo > 0) {
+          gameState.combo = 0;
+        }
+        gameState.liftedPlushieId = null;
+        gameState.wonDuringCycle = false;
+        gameState.hadSlipDuringCycle = false;
+
+        // Setelah 1x percobaan Capit Raksasa/Magnet selesai, otomatis kembali ke Capit Standar
+        if (gameState.clawMode !== 'standard') {
+          gameState.clawMode = 'standard';
+        }
+      }
+
+      updateHudUI();
+    }
+
+    /**
+     * Memilih jenis capit spesial untuk giliran berikutnya
+     */
+    function selectClawMode(modeId) {
+      if (gameState.phase !== 'READY' || !CLAW_MODES[modeId]) return;
+      gameState.clawMode = modeId;
+      const mode = CLAW_MODES[modeId];
+      ArcadeAudio.playClawOpen();
+      showToast(`${mode.name} dipilih (${mode.cost} Koin)`, 1800);
+      updateHudUI();
+    }
+
+    /**
+     * Memulai siklus otomatis mesin capit (mengurangi koin sesuai mode capit aktif)
+     */
+    function triggerClawDrop() {
+      if (gameState.phase !== 'READY') return;
+
+      const activeMode = getActiveClawMode();
+      if (gameState.coins < activeMode.cost) {
+        showToast(`Butuh ${activeMode.cost} Koin untuk ${activeMode.name}! Klik "+ Koin Gratis" 🪙`, 2500);
+        return;
+      }
+
+      gameState.coins -= activeMode.cost;
+      saveProgress();
+      ArcadeAudio.playCoin();
+      setPhase('OPENING');
+    }
+
+    /**
+     * Fitur Goyang Mesin (Nudge) dengan cooldown 5 detik
+     */
+    function triggerNudgeMachine() {
+      const now = Date.now();
+      if (now < gameState.nudgeCooldownUntil) return;
+
+      gameState.nudgeCooldownUntil = now + WORLD_CONFIG.nudgeCooldownMs;
+      ArcadeAudio.playNudge();
+      nudgeMachinePhysics();
+
+      ui.cabinetShell.classList.remove('cabinet-shake');
+      void ui.cabinetShell.offsetWidth;
+      ui.cabinetShell.classList.add('cabinet-shake');
+
+      showToast('📳 Mesin digoyang! Tumpukan boneka bergeser!', 1700);
+    }
+
+    /**
+     * Animasi Bola Kapsul Kejutan terbelah di dalam popup hadiah
+     */
+    function animateCapsuleSplit(bonusCoins) {
+      if (capsuleAnimRaf) cancelAnimationFrame(capsuleAnimRaf);
+      const pCtx = ui.winPreviewCanvas.getContext('2d');
+      const startTime = performance.now();
+
+      function drawFrame(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / 780);
+        const ease = 1 - Math.pow(1 - progress, 3);
+
+        pCtx.clearRect(0, 0, 120, 120);
+        pCtx.save();
+        pCtx.translate(60, 66);
+
+        // Kilau cahaya emas memancar dari dalam kapsul
+        const glowGrad = pCtx.createRadialGradient(0, -4, 4, 0, -4, 48 * ease + 8);
+        glowGrad.addColorStop(0, `rgba(255, 241, 118, ${0.95 * ease})`);
+        glowGrad.addColorStop(1, 'rgba(255, 241, 118, 0)');
+        pCtx.fillStyle = glowGrad;
+        pCtx.beginPath();
+        pCtx.arc(0, -4, 52, 0, Math.PI * 2);
+        pCtx.fill();
+
+        const r = 34;
+
+        // Belahan bawah kapsul (putih) miring turun ke kanan
+        pCtx.save();
+        pCtx.translate(ease * 8, ease * 14);
+        pCtx.rotate(ease * 0.28);
+        pCtx.fillStyle = '#ffffff';
+        pCtx.strokeStyle = '#0369a1';
+        pCtx.lineWidth = 2.5;
+        pCtx.beginPath();
+        pCtx.arc(0, 0, r, 0, Math.PI);
+        pCtx.closePath();
+        pCtx.fill();
+        pCtx.stroke();
+        pCtx.restore();
+
+        // Belahan atas kapsul (biru neon) terangkat & miring ke kiri
+        pCtx.save();
+        pCtx.translate(-ease * 12, -ease * 22);
+        pCtx.rotate(-ease * 0.55);
+        pCtx.fillStyle = '#4ee6ff';
+        pCtx.strokeStyle = '#0369a1';
+        pCtx.lineWidth = 2.5;
+        pCtx.beginPath();
+        pCtx.arc(0, 0, r, Math.PI, Math.PI * 2);
+        pCtx.closePath();
+        pCtx.fill();
+        pCtx.stroke();
+        pCtx.fillStyle = '#ff5ca1';
+        pCtx.fillRect(-r, -5, r * 2, 7);
+        pCtx.restore();
+
+        // Koin emas menyembul dari tengah kapsul
+        if (progress > 0.25) {
+          const pop = Math.min(1, (progress - 0.25) / 0.55);
+          const coinY = 8 - pop * 16;
+          pCtx.fillStyle = '#ffe156';
+          pCtx.strokeStyle = '#d97706';
+          pCtx.lineWidth = 2.5;
+          pCtx.beginPath();
+          pCtx.arc(0, coinY, 17 * pop, 0, Math.PI * 2);
+          pCtx.fill();
+          pCtx.stroke();
+
+          pCtx.fillStyle = '#78350f';
+          pCtx.font = `bold ${Math.round(13 * pop)}px Fredoka, sans-serif`;
+          pCtx.textAlign = 'center';
+          pCtx.textBaseline = 'middle';
+          pCtx.fillText(`+${bonusCoins}`, 0, coinY + 1);
+        }
+
+        pCtx.restore();
+
+        if (progress < 1) {
+          capsuleAnimRaf = requestAnimationFrame(drawFrame);
+        }
+      }
+
+      capsuleAnimRaf = requestAnimationFrame(drawFrame);
+    }
+
+    /**
+     * Dipanggil ketika boneka masuk ke sensor lubang hadiah (Prize Chute)
+     */
+    function onPlushieWon(spec) {
+      gameState.wonDuringCycle = true;
+      gameState.combo += 1;
+      gameState.collection[spec.id] = (gameState.collection[spec.id] || 0) + 1;
+
+      const isCapsule = spec.id === 'capsule';
+      const isJumbo = Boolean(spec.isJumbo);
+      let capsuleBonus = 0;
+      let totalExtraCoins = 0;
+      const bonusTexts = [];
+
+      if (isCapsule) {
+        const opts = WORLD_CONFIG.capsuleBonusOptions;
+        capsuleBonus = opts[Math.floor(Math.random() * opts.length)];
+        totalExtraCoins += capsuleBonus;
+        bonusTexts.push(`🪙 KAPSUL +${capsuleBonus} KOIN`);
+      }
+
+      if (isJumbo) {
+        totalExtraCoins += WORLD_CONFIG.jumboBonusCoins;
+        bonusTexts.push(`👑 BOSS JUMBO +${WORLD_CONFIG.jumboBonusCoins} KOIN`);
+      }
+
+      if (gameState.combo >= 2) {
+        const comboBonus = gameState.combo * WORLD_CONFIG.comboBonusPerLevel;
+        totalExtraCoins += comboBonus;
+        bonusTexts.push(`🔥 COMBO x${gameState.combo} (+${comboBonus} 🪙)`);
+      }
+
+      if (totalExtraCoins > 0) {
+        gameState.coins += totalExtraCoins;
+      }
+
+      saveProgress();
+      updateHudUI();
+
+      ArcadeAudio.playWinFanfare();
+      if (totalExtraCoins > 0) {
+        setTimeout(() => ArcadeAudio.playCoinCascade(Math.min(totalExtraCoins, 8)), 380);
+      }
+      spawnWinConfetti((14 + WORLD_CONFIG.chuteDividerX) / 2, WORLD_CONFIG.chuteDividerTopY + 12);
+
+      ui.winSubtitle.textContent = isCapsule
+        ? 'Kapsul Kejutan Terbuka!'
+        : (isJumbo ? 'LUAR BIASA! Boneka Jumbo Boss!' : `Dapat ${spec.name}!`);
+      ui.winDesc.textContent = isCapsule
+        ? `Hore! Di dalam kapsul ada hadiah +${capsuleBonus} Koin tambahan!`
+        : spec.desc;
+
+      if (bonusTexts.length > 0) {
+        ui.winCapsuleBonus.textContent = bonusTexts.join(' • ');
+        ui.winCapsuleBonus.classList.remove('hidden');
+      } else {
+        ui.winCapsuleBonus.classList.add('hidden');
+      }
+
+      const style = RARITY_STYLES[spec.rarity] || RARITY_STYLES.Biasa;
+      ui.winRarityBadge.textContent = spec.isGolden
+        ? '⭐ EDISI EMAS LANGKA ⭐'
+        : (isJumbo ? '👑 GIANT BOSS JUMBO 👑' : `Kelangkaan: ${spec.rarity}`);
+      ui.winRarityBadge.style.backgroundColor = style.bg;
+      ui.winRarityBadge.style.color = style.text;
+      ui.winRarityBadge.style.border = `2px solid ${style.border}`;
+
+      if (capsuleAnimRaf) cancelAnimationFrame(capsuleAnimRaf);
+      if (isCapsule) {
+        animateCapsuleSplit(capsuleBonus);
+      } else {
+        const pCtx = ui.winPreviewCanvas.getContext('2d');
+        pCtx.clearRect(0, 0, 120, 120);
+        pCtx.save();
+        pCtx.translate(60, 62);
+        drawPlushieVector(pCtx, spec, isJumbo ? 44 : 40);
+        pCtx.restore();
+      }
+
+      ui.winModal.classList.remove('hidden');
+      ui.winModal.classList.add('flex');
+
+      if (plushieBodies.length <= 3) {
+        setTimeout(() => {
+          showToast('Kotak mulai kosong! Klik "Isi Ulang" 🔄', 3000);
+        }, 1200);
+      }
+    }
+
+    /**
+     * Merender isi Modal Rak Pajangan Koleksi Saya (interaktif berbunyi "squeak!" saat diklik)
+     */
+    function renderCollectionModal() {
+      const uniqueOwned = PLUSHIE_CATALOG.filter((item) => (gameState.collection[item.id] || 0) > 0).length;
+      const totalOwned = getTotalCollectedCount();
+      ui.collectionSummaryText.textContent = `${uniqueOwned} dari ${PLUSHIE_CATALOG.length} jenis terkumpul • Total ${totalOwned} boneka (klik boneka!)`;
+
+      ui.collectionGrid.innerHTML = '';
+
+      PLUSHIE_CATALOG.forEach((spec) => {
+        const count = gameState.collection[spec.id] || 0;
+        const owned = count > 0;
+        const style = RARITY_STYLES[spec.rarity] || RARITY_STYLES.Biasa;
+
+        const card = document.createElement('div');
+        card.className = `shelf-card relative rounded-2xl p-3 border-2 flex flex-col items-center text-center ${
+          owned
+            ? (spec.isGolden
+                ? 'bg-gradient-to-b from-[#fffbeb] to-[#fef3c7] border-amber-300 shadow-sm'
+                : 'bg-white border-pink-200 shadow-sm')
+            : 'bg-purple-50/70 border-dashed border-purple-200 opacity-75'
+        }`;
+        card.title = 'Klik untuk bunyi squeak!';
+
+        if (spec.isGolden) {
+          const rareTag = document.createElement('span');
+          rareTag.className = 'absolute -top-2 right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#f59e0b] to-[#eab308] text-white text-[9px] font-extrabold tracking-wider shadow';
+          rareTag.textContent = '★ LANGKA';
+          card.appendChild(rareTag);
+        }
+
+        const thumb = document.createElement('canvas');
+        thumb.width = 96;
+        thumb.height = 96;
+        thumb.className = `w-20 h-20 mb-1.5 ${owned ? '' : 'grayscale opacity-45'}`;
+        const tCtx = thumb.getContext('2d');
+        tCtx.save();
+        tCtx.translate(48, 50);
+        drawPlushieVector(tCtx, spec, 32);
+        tCtx.restore();
+
+        const title = document.createElement('div');
+        title.className = 'font-arcade text-xs sm:text-sm font-bold text-[#4a2075] leading-tight';
+        title.textContent = spec.name;
+
+        const badgeRow = document.createElement('div');
+        badgeRow.className = 'flex items-center gap-1 mt-1.5';
+
+        const rarityPill = document.createElement('span');
+        rarityPill.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full';
+        rarityPill.style.backgroundColor = style.bg;
+        rarityPill.style.color = style.text;
+        rarityPill.textContent = spec.isGolden ? 'Emas' : spec.rarity;
+
+        const countPill = document.createElement('span');
+        countPill.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+          owned ? 'bg-[#ffe156] text-[#5a2d00]' : 'bg-gray-200 text-gray-500'
+        }`;
+        countPill.textContent = owned ? `x${count}` : 'Belum';
+
+        badgeRow.appendChild(rarityPill);
+        badgeRow.appendChild(countPill);
+
+        card.appendChild(thumb);
+        card.appendChild(title);
+        card.appendChild(badgeRow);
+
+        card.addEventListener('click', () => {
+          ArcadeAudio.playSqueak();
+          thumb.classList.remove('squeak-bounce');
+          void thumb.offsetWidth;
+          thumb.classList.add('squeak-bounce');
+        });
+
+        ui.collectionGrid.appendChild(card);
+      });
+    }
+
+    /**
+     * Pembaruan logika permainan setiap frame (60 FPS)
+     */
+    function updateGameLogic() {
+      // 0. Update tampilan cooldown tombol Goyang Mesin (5 detik)
+      const now = Date.now();
+      const remainMs = gameState.nudgeCooldownUntil - now;
+      if (remainMs > 0) {
+        ui.btnNudge.disabled = true;
+        ui.nudgeLabel.textContent = `${Math.ceil(remainMs / 1000)} dtk`;
+      } else if (ui.btnNudge.disabled) {
+        ui.btnNudge.disabled = false;
+        ui.nudgeLabel.textContent = 'Goyang!';
+      }
+
+      // 1. Update pegas penutup ayun lubang hadiah & partikel konfeti
+      chuteFlapVel += -0.12 * chuteFlapAngle;
+      chuteFlapVel *= 0.84;
+      chuteFlapAngle += chuteFlapVel;
+
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.rot += p.vRot;
+        p.life -= 0.015;
+        if (p.life <= 0) confettiParticles.splice(i, 1);
+      }
+
+      // 2. Deteksi boneka yang masuk ke dalam lubang hadiah (Prize Chute kiri bawah)
+      for (let i = plushieBodies.length - 1; i >= 0; i--) {
+        const b = plushieBodies[i];
+        if (b.position.x < WORLD_CONFIG.chuteDividerX - 10 && b.position.y > WORLD_CONFIG.chuteDividerTopY + 34) {
+          // Picu ayunan penutup lubang hadiah
+          chuteFlapVel = 0.24;
+
+          if (b.position.y > WORLD_CONFIG.chuteDividerTopY + 86) {
+            const spec = b.plugin.spec;
+            if (b === grabbedPlushie) releaseGrabConstraint();
+            World.remove(world, b);
+            plushieBodies.splice(i, 1);
+            if (spec) onPlushieWon(spec);
+          }
+        }
+      }
+
+      // 3. Mesin Status Siklus Capit Otomatis
+      gameState.phaseTimer++;
+
+      if (gameState.phase === 'READY') {
+        // Troli HANYA bergerak saat tombol Kiri/Kanan ditahan, berhenti total saat dilepas
+        let moving = false;
+        if (gameState.moveLeft && !gameState.moveRight) {
+          clawRig.trolleyX = Math.max(WORLD_CONFIG.trolleyMinX, clawRig.trolleyX - WORLD_CONFIG.trolleySpeed);
+          moving = true;
+        } else if (gameState.moveRight && !gameState.moveLeft) {
+          clawRig.trolleyX = Math.min(WORLD_CONFIG.trolleyMaxX, clawRig.trolleyX + WORLD_CONFIG.trolleySpeed);
+          moving = true;
+        }
+
+        if (moving) {
+          ArcadeAudio.startMotor(130);
+        } else {
+          ArcadeAudio.stopMotor();
+        }
+
+      } else if (gameState.phase === 'OPENING') {
+        if (gameState.phaseTimer >= 22) {
+          setPhase('DESCENDING');
+        }
+
+      } else if (gameState.phase === 'DESCENDING') {
+        clawRig.cableLength += 4.2;
+
+        // Cek apakah ujung capit sudah menyentuh tumpukan boneka atau dasar kabinet
+        const activeMode = getActiveClawMode();
+        const tipY = WORLD_CONFIG.railY + clawRig.cableLength + 46 * activeMode.armScale;
+        const tipX = clawRig.trolleyX;
+        let hitPlushie = false;
+
+        for (const b of plushieBodies) {
+          const rad = b.plugin.spec ? b.plugin.spec.radius : 28;
+          if (Math.hypot(b.position.x - tipX, b.position.y - tipY) <= rad + 10) {
+            hitPlushie = true;
+            break;
+          }
+        }
+
+        if (hitPlushie || clawRig.cableLength >= clawRig.maxCableLength || tipY >= WORLD_CONFIG.floorY - 14) {
+          setPhase('CLOSING');
+        }
+
+      } else if (gameState.phase === 'CLOSING') {
+        if (gameState.phaseTimer >= 28) {
+          setPhase('ASCENDING');
+        }
+
+      } else if (gameState.phase === 'ASCENDING') {
+        clawRig.cableLength = Math.max(clawRig.minCableLength, clawRig.cableLength - 3.6);
+
+        // Boneka Jumbo terlalu berat untuk capit biasa: hanya terangkat setengah jalan lalu terlepas!
+        const activeMode = getActiveClawMode();
+        if (
+          grabConstraint &&
+          grabbedPlushie &&
+          grabbedPlushie.plugin.spec &&
+          grabbedPlushie.plugin.spec.isJumbo &&
+          activeMode.id !== 'mega' &&
+          gameState.phaseTimer >= 34
+        ) {
+          // Beri sedikit dorongan geser ke kiri saat terlepas agar bisa digeser bertahap ke lubang hadiah
+          Body.setVelocity(grabbedPlushie, { x: -1.6, y: 0.5 });
+          releaseGrabConstraint();
+          gameState.hadSlipDuringCycle = true;
+          ArcadeAudio.playSlipFail();
+          showToast('Boneka Jumbo berat! Geser bertahap ke kiri atau pakai Capit Raksasa 🦖', 2600);
+        }
+
+        // Jika cengkeraman lemah (meleset di pinggir), boneka bisa terlepas lucu saat naik!
+        if (grabConstraint && grabIsWeak && gameState.phaseTimer === 42 && Math.random() < 0.65) {
+          releaseGrabConstraint();
+          gameState.hadSlipDuringCycle = true;
+          ArcadeAudio.playSlipFail();
+          showToast('Yah, cengkeramannya kurang pas & terlepas! 😅', 2000);
+        }
+
+        if (clawRig.cableLength <= clawRig.minCableLength + 1) {
+          clawRig.cableLength = clawRig.minCableLength;
+          setPhase('RETURNING');
+        }
+
+      } else if (gameState.phase === 'RETURNING') {
+        const dropTargetX = WORLD_CONFIG.trolleyMinX;
+        if (clawRig.trolleyX > dropTargetX + 2) {
+          clawRig.trolleyX = Math.max(dropTargetX, clawRig.trolleyX - 3.2);
+        } else {
+          clawRig.trolleyX = dropTargetX;
+          setPhase('RELEASING');
+        }
+
+      } else if (gameState.phase === 'RELEASING') {
+        if (gameState.phaseTimer >= 36) {
+          if (!gameState.wonDuringCycle && !gameState.hadSlipDuringCycle && !gameState.liftedPlushieId) {
+            ArcadeAudio.playSlipFail();
+          }
+          setPhase('COOLDOWN');
+        }
+
+      } else if (gameState.phase === 'COOLDOWN') {
+        if (gameState.phaseTimer >= 30) {
+          setPhase('READY');
+        }
+      }
+    }
+
+    /**
+     * Helper mengikat tombol tahan-klik / tahan-sentuh agar responsif di HP & desktop
+     */
+    function bindHoldButton(btn, onChange) {
+      const start = (e) => {
+        e.preventDefault();
+        onChange(true);
+      };
+      const stop = () => {
+        onChange(false);
+      };
+      btn.addEventListener('pointerdown', start);
+      btn.addEventListener('pointerup', stop);
+      btn.addEventListener('pointerleave', stop);
+      btn.addEventListener('pointercancel', stop);
+      window.addEventListener('pointerup', stop);
+      window.addEventListener('blur', stop);
+    }
+
+    // Ikat Event Kontrol UI
+    bindHoldButton(ui.btnLeft, (active) => { gameState.moveLeft = active; });
+    bindHoldButton(ui.btnRight, (active) => { gameState.moveRight = active; });
+
+    ui.btnGrab.addEventListener('click', triggerClawDrop);
+    ui.btnNudge.addEventListener('click', triggerNudgeMachine);
+    ui.btnModeStandard.addEventListener('click', () => selectClawMode('standard'));
+    ui.btnModeMega.addEventListener('click', () => selectClawMode('mega'));
+    ui.btnModeMagnet.addEventListener('click', () => selectClawMode('magnet'));
+
+    ui.btnFreeCoin.addEventListener('click', () => {
+      gameState.coins += 5;
+      saveProgress();
+      updateHudUI();
+      ArcadeAudio.playCoin();
+      showToast('+5 Koin Gratis ditambahkan! 🪙', 1800);
+    });
+
+    ui.btnRefill.addEventListener('click', () => {
+      if (gameState.phase !== 'READY') {
+        showToast('Tunggu capit selesai dulu ya!', 1600);
+        return;
+      }
+      refillPlushies(true);
+      ArcadeAudio.playRefill();
+      showToast('Tumpukan boneka baru telah diisi! 🧸', 1800);
+    });
+
+    ui.btnMute.addEventListener('click', () => {
+      const next = !ArcadeAudio.getMuted();
+      ArcadeAudio.setMuted(next);
+      ui.btnMute.textContent = next ? '🔇' : '🔊';
+      showToast(next ? 'Suara dimatikan 🔇' : 'Suara dinyalakan 🔊', 1400);
+    });
+
+    // Tombol Ganti 3 Tema Kabinet Arkade
+    ui.btnTheme.addEventListener('click', () => {
+      gameState.themeIndex = (gameState.themeIndex + 1) % CABINET_THEMES.length;
+      saveProgress();
+      applyTheme();
+      const theme = getActiveTheme();
+      ArcadeAudio.playClawOpen();
+      showToast(`${theme.icon} Tema: ${theme.name}`, 1800);
+    });
+
+    // Tombol Toggle Musik Latar Chiptune BGM
+    ui.btnBgm.addEventListener('click', () => {
+      const active = ArcadeAudio.toggleBgm();
+      ui.btnBgm.textContent = active ? '🎵 BGM ON' : '🎵 BGM';
+      ui.btnBgm.classList.toggle('bg-[#ffe156]', active);
+      ui.btnBgm.classList.toggle('text-[#5a2d00]', active);
+      ui.btnBgm.classList.toggle('bg-white/20', !active);
+      ui.btnBgm.classList.toggle('text-white', !active);
+      showToast(active ? '🎵 Musik Latar Arkade ON!' : '🎵 Musik Latar OFF', 1500);
+    });
+
+    // Modal Menang
+    const closeWinModal = () => {
+      if (capsuleAnimRaf) cancelAnimationFrame(capsuleAnimRaf);
+      ui.winModal.classList.add('hidden');
+      ui.winModal.classList.remove('flex');
+    };
+    ui.btnCloseWin.addEventListener('click', closeWinModal);
+    ui.btnOpenCollectionFromWin.addEventListener('click', () => {
+      closeWinModal();
+      renderCollectionModal();
+      ui.collectionModal.classList.remove('hidden');
+      ui.collectionModal.classList.add('flex');
+    });
+
+    // Modal Koleksi Saya
+    const closeCollectionModal = () => {
+      resetConfirmArmed = false;
+      ui.btnResetCollection.textContent = 'Reset Koleksi';
+      ui.collectionModal.classList.add('hidden');
+      ui.collectionModal.classList.remove('flex');
+    };
+    ui.btnCollection.addEventListener('click', () => {
+      renderCollectionModal();
+      ui.collectionModal.classList.remove('hidden');
+      ui.collectionModal.classList.add('flex');
+    });
+    ui.btnCloseCollection.addEventListener('click', closeCollectionModal);
+    ui.btnCloseCollectionBottom.addEventListener('click', closeCollectionModal);
+
+    // Reset Koleksi tanpa confirm() browser
+    ui.btnResetCollection.addEventListener('click', () => {
+      if (!resetConfirmArmed) {
+        resetConfirmArmed = true;
+        ui.btnResetCollection.textContent = 'Klik lagi untuk yakin!';
+        return;
+      }
+      resetConfirmArmed = false;
+      ui.btnResetCollection.textContent = 'Reset Koleksi';
+      gameState.collection = {};
+      saveProgress();
+      updateHudUI();
+      renderCollectionModal();
+      showToast('Koleksi berhasil direset.', 1800);
+    });
+
+    // Kontrol Keyboard (Panah Kiri/Kanan, A/D, Spasi)
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        gameState.moveLeft = true;
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        gameState.moveRight = true;
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        if (!ui.winModal.classList.contains('hidden')) {
+          closeWinModal();
+        } else if (ui.collectionModal.classList.contains('hidden')) {
+          triggerClawDrop();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        gameState.moveLeft = false;
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        gameState.moveRight = false;
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Loop Utama Game (60 FPS)
+    let lastTimestamp = 0;
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const delta = Math.min(32, timestamp - lastTimestamp);
+      lastTimestamp = timestamp;
+
+      updateGameLogic();
+      Engine.update(engine, delta || 16.67);
+      renderScene();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Inisialisasi saat halaman selesai dimuat
+    window.onload = function () {
+      loadProgress();
+      applyTheme();
+      resizeCanvas();
+      initPhysicsWorld();
+      refillPlushies(true);
+      updateHudUI();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

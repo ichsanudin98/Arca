@@ -1,0 +1,2600 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mini Fire Rescue Patrol - Simulator Pemadam Kebakaran Kota Mini</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka untuk kesan mainan kota mini yang cerah & ramah -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', 'Inter', sans-serif;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            background: linear-gradient(180deg, #e0f2fe 0%, #fef9c3 100%);
+        }
+        .toy-btn {
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+        }
+        .toy-btn:active, .toy-btn.active-press {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+        }
+        .toy-panel {
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+        @keyframes pulseAlert {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .animate-alert {
+            animation: pulseAlert 1s infinite ease-in-out;
+        }
+    </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col text-slate-800">
+
+    <!-- ==================== PANEL ATAS (HUD) ==================== -->
+    <header class="w-full px-3 py-2 sm:px-5 sm:py-2.5 bg-white/90 backdrop-blur-md border-b-2 border-amber-200/80 z-20 shrink-0">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Judul & Pangkat Pemadam -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center text-white text-xl shadow-md border-2 border-red-300">
+                    🚒
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-lg font-bold leading-tight text-slate-800 tracking-tight">
+                        Mini Fire Rescue Patrol
+                    </h1>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span id="hud-rank-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-[10px] sm:text-xs font-bold text-rose-800">
+                            🔰 Kadet Pemadam
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistik Skor, Misi, Tangki Air & Tombol Fitur -->
+            <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                <!-- Meteran Tangki Air -->
+                <div class="toy-panel bg-sky-50 border-2 border-sky-200 rounded-xl px-2.5 py-1 flex items-center gap-2">
+                    <span class="text-base sm:text-lg">💧</span>
+                    <div class="w-20 sm:w-28">
+                        <div class="flex justify-between text-[10px] sm:text-xs font-bold text-sky-800 mb-0.5">
+                            <span>Tangki</span>
+                            <span id="hud-water-text">100%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-sky-200 rounded-full overflow-hidden border border-sky-300">
+                            <div id="hud-water-bar" class="h-full bg-gradient-to-r from-sky-400 to-blue-500 transition-all duration-100 rounded-full" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Poin Penyelamatan -->
+                <div class="toy-panel bg-amber-50 border-2 border-amber-200 rounded-xl px-2.5 py-1 text-center min-w-[68px]">
+                    <div class="text-[10px] text-amber-700 font-semibold uppercase tracking-wide">Poin</div>
+                    <div id="hud-score" class="text-sm sm:text-base font-bold text-amber-900 leading-tight">0</div>
+                </div>
+
+                <!-- Misi Selesai -->
+                <div class="toy-panel bg-emerald-50 border-2 border-emerald-200 rounded-xl px-2.5 py-1 text-center min-w-[60px]">
+                    <div class="text-[10px] text-emerald-700 font-semibold uppercase tracking-wide">Misi</div>
+                    <div id="hud-missions" class="text-sm sm:text-base font-bold text-emerald-900 leading-tight">0</div>
+                </div>
+
+                <!-- Rekor Tertinggi -->
+                <div class="toy-panel bg-purple-50 border-2 border-purple-200 rounded-xl px-2.5 py-1 text-center min-w-[68px] hidden md:block">
+                    <div class="text-[10px] text-purple-700 font-semibold uppercase tracking-wide">Rekor</div>
+                    <div id="hud-highscore" class="text-sm sm:text-base font-bold text-purple-900 leading-tight">0</div>
+                </div>
+
+                <!-- Garasi Upgrade & Mode Sandbox -->
+                <button id="btn-garage" type="button" title="Garasi Upgrade Truk"
+                    class="toy-btn bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1">
+                    <span>🔧</span>
+                    <span class="hidden lg:inline">Garasi</span>
+                </button>
+                <button id="btn-sandbox" type="button" title="Mode Sandbox: Klik gedung/pohon untuk memicu api atau penyelamatan"
+                    class="toy-btn bg-fuchsia-100 hover:bg-fuchsia-200 border-2 border-fuchsia-300 text-fuchsia-900 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1">
+                    <span>🧪</span>
+                    <span class="hidden xl:inline">Sandbox</span>
+                </button>
+
+                <!-- Ganti Waktu & Foto Aksi -->
+                <button id="btn-time" type="button" title="Ganti Waktu: Siang / Senja / Malam"
+                    class="toy-btn bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1">
+                    <span id="time-icon">☀️</span>
+                    <span id="time-label" class="hidden xl:inline">Siang</span>
+                </button>
+                <button id="btn-photo" type="button" title="Foto Aksi Koran Kota Mini (P)"
+                    class="toy-btn bg-teal-100 hover:bg-teal-200 border-2 border-teal-300 text-teal-900 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1">
+                    <span>📸</span>
+                    <span class="hidden xl:inline">Foto (P)</span>
+                </button>
+
+                <!-- Mute & Panduan -->
+                <button id="btn-mute" type="button" title="Suara Nyala/Mati"
+                    class="toy-btn bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-700 rounded-xl px-2.5 py-1.5 text-sm font-bold flex items-center gap-1">
+                    <span id="mute-icon">🔊</span>
+                </button>
+                <button id="btn-help" type="button" title="Cara Bermain"
+                    class="toy-btn bg-indigo-100 hover:bg-indigo-200 border-2 border-indigo-300 text-indigo-800 rounded-xl px-2.5 py-1.5 text-sm font-bold">
+                    ❓
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== AREA KANVAS UTAMA ==================== -->
+    <main class="relative flex-1 w-full overflow-hidden bg-sky-200">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Efek Kilat Kamera saat Foto Aksi -->
+        <div id="camera-flash" class="pointer-events-none absolute inset-0 bg-white opacity-0 transition-opacity duration-200 z-40"></div>
+
+        <!-- Notifikasi Panggilan Darurat / Pesan Status -->
+        <div id="toast-container" class="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 w-[92%] max-w-md"></div>
+
+        <!-- Banner Indikator Mode Sandbox -->
+        <div id="sandbox-banner" class="hidden pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-10 bg-fuchsia-600/95 text-white border-2 border-fuchsia-200 px-4 py-1.5 rounded-full shadow-lg text-xs sm:text-sm font-bold">
+            🧪 Mode Sandbox Aktif: Klik gedung/pohon untuk memicu Api / Evakuasi! (Spasi untuk semprot)
+        </div>
+
+        <!-- Modal Panduan Singkat -->
+        <div id="help-modal" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-sm z-30 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl border-4 border-amber-300 shadow-2xl max-w-md w-full p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <span>🚒</span> Panduan Patroli Pemadam
+                    </h2>
+                    <button id="btn-close-help" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+                </div>
+                <ul class="space-y-2 text-sm text-slate-600 mb-5">
+                    <li class="flex gap-2"><span>🛣️</span> <span><strong>Kemudi:</strong> Gunakan <b>Panah Kiri/Kanan</b> atau <b>A / D</b>.</span></li>
+                    <li class="flex gap-2"><span>💦</span> <span><strong>Meriam Air:</strong> Arahkan kursor/sentuh ke api lalu tahan <b>Klik Kiri / Spasi</b>.</span></li>
+                    <li class="flex gap-2"><span>🫧</span> <span><strong>Busa Kimia (F):</strong> Wajib digunakan untuk memadamkan <b>Api Listrik/Minyak (⚡)</b>.</span></li>
+                    <li class="flex gap-2"><span>🪜</span> <span><strong>Tangga (L):</strong> Parkir di bawah kucing/warga lalu naikkan tangga untuk evakuasi.</span></li>
+                    <li class="flex gap-2"><span>🚰</span> <span><strong>Hidran Merah (E):</strong> Parkir dekat Hidran atau Pos Pemadam lalu tekan <b>E</b> untuk isi air.</span></li>
+                    <li class="flex gap-2"><span>🚁</span> <span><strong>Helikopter (H) & Sirene (S):</strong> Panggil bom air udara saat kebakaran besar & nyalakan sirene agar mobil warga menepi!</span></li>
+                </ul>
+                <button id="btn-start-play" type="button" class="toy-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-red-500 to-rose-500 text-white font-bold text-base border-2 border-red-300">
+                    Siap Bertugas! 🚒
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal Garasi Upgrade Armada -->
+        <div id="garage-modal" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-sm z-30 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl border-4 border-amber-300 shadow-2xl max-w-lg w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+                            <span>🔧</span> Garasi Upgrade Truk
+                        </h2>
+                        <p class="text-xs text-slate-500">Tingkatkan armada pemadam menggunakan Poin Penyelamatan</p>
+                    </div>
+                    <button id="btn-close-garage" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+                </div>
+
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl px-4 py-2.5 mb-4 flex items-center justify-between">
+                    <span class="text-sm font-bold text-amber-900">💰 Poin Penyelamatan Tersedia:</span>
+                    <span id="garage-points" class="text-lg font-bold text-amber-700">0</span>
+                </div>
+
+                <div id="garage-list" class="space-y-3 mb-4"></div>
+
+                <button id="btn-done-garage" type="button" class="toy-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-amber-950 font-bold text-sm sm:text-base border-2 border-amber-500">
+                    Kembali ke Patroli 🚒
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== PANEL KONTROL BAWAH ==================== -->
+    <footer class="w-full px-3 py-2.5 sm:px-5 bg-white/95 backdrop-blur-md border-t-2 border-amber-200/80 z-20 shrink-0">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Kemudi Kiri/Kanan -->
+            <div class="flex items-center gap-2">
+                <button id="ctrl-left" type="button"
+                    class="toy-btn bg-amber-400 hover:bg-amber-300 text-amber-950 border-2 border-amber-500 rounded-2xl px-4 py-2 sm:px-5 font-bold text-sm sm:text-base flex items-center gap-1.5">
+                    <span>⬅️</span> <span class="hidden sm:inline">Kiri (A)</span>
+                </button>
+                <button id="ctrl-right" type="button"
+                    class="toy-btn bg-amber-400 hover:bg-amber-300 text-amber-950 border-2 border-amber-500 rounded-2xl px-4 py-2 sm:px-5 font-bold text-sm sm:text-base flex items-center gap-1.5">
+                    <span class="hidden sm:inline">Kanan (D)</span> <span>➡️</span>
+                </button>
+            </div>
+
+            <!-- Aksi Pemadam -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+                <button id="ctrl-spray" type="button"
+                    class="toy-btn bg-sky-500 hover:bg-sky-400 text-white border-2 border-sky-600 rounded-2xl px-3 py-2 font-bold text-xs sm:text-sm flex items-center gap-1">
+                    <span>💦</span> <span>Semprot (Spasi)</span>
+                </button>
+                <button id="ctrl-foam" type="button"
+                    class="toy-btn bg-violet-500 hover:bg-violet-400 text-white border-2 border-violet-600 rounded-2xl px-3 py-2 font-bold text-xs sm:text-sm flex items-center gap-1">
+                    <span>🫧</span> <span>Busa (F)</span>
+                </button>
+                <button id="ctrl-ladder" type="button"
+                    class="toy-btn bg-orange-400 hover:bg-orange-300 text-orange-950 border-2 border-orange-500 rounded-2xl px-3 py-2 font-bold text-xs sm:text-sm flex items-center gap-1">
+                    <span>🪜</span> <span>Tangga (L)</span>
+                </button>
+                <button id="ctrl-refill" type="button"
+                    class="toy-btn bg-emerald-500 hover:bg-emerald-400 text-white border-2 border-emerald-600 rounded-2xl px-3 py-2 font-bold text-xs sm:text-sm flex items-center gap-1">
+                    <span>🚰</span> <span>Isi Air (E)</span>
+                </button>
+                <button id="ctrl-siren" type="button"
+                    class="toy-btn bg-rose-500 hover:bg-rose-400 text-white border-2 border-rose-600 rounded-2xl px-3 py-2 font-bold text-xs sm:text-sm flex items-center gap-1">
+                    <span>🚨</span> <span>Sirene (S)</span>
+                </button>
+                <button id="ctrl-heli" type="button"
+                    class="toy-btn bg-cyan-500 hover:bg-cyan-400 text-white border-2 border-cyan-600 rounded-2xl px-3 py-2 font-bold text-xs sm:text-sm flex items-center gap-1">
+                    <span>🚁</span> <span id="ctrl-heli-label">Helikopter (H)</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // =========================================================================
+        // === DATA & KONFIGURASI ===
+        // =========================================================================
+        const WORLD_CONFIG = {
+            width: 3820,
+            groundHeight: 112,
+            sidewalkHeight: 30,
+            gravity: 680,
+            maxActiveMissions: 2,
+            missionIntervalMin: 5.5,
+            missionIntervalMax: 9.5,
+            dayCycleDuration: 95,
+            heliCooldown: 25,
+            highScoreKey: 'mini_fire_rescue_highscore_v1',
+            upgradesKey: 'mini_fire_rescue_upgrades_v2',
+            totalMissionsKey: 'mini_fire_rescue_total_missions_v3'
+        };
+
+        const CITY_BUILDINGS = [
+            {
+                id: 'fire_station',
+                name: 'Pos Pemadam Kota Mini',
+                type: 'station',
+                x: 60, width: 270, height: 175,
+                wallColor: '#ef4444', trimColor: '#fef2f2', roofColor: '#b91c1c',
+                isRefillStation: true,
+                fireSpots: [], rescueSpots: []
+            },
+            {
+                id: 'bakery_shop',
+                name: 'Toko Roti Hangat',
+                type: 'shop',
+                x: 380, width: 200, height: 145,
+                wallColor: '#fde68a', trimColor: '#fffbeb', roofColor: '#f59e0b',
+                awningColors: ['#f97316', '#ffffff'], signText: 'ROTI',
+                fireSpots: [{ dx: 55, dy: 95 }, { dx: 145, dy: 95 }],
+                rescueSpots: []
+            },
+            {
+                id: 'house_blue',
+                name: 'Rumah Biru Cerah',
+                type: 'house',
+                x: 620, width: 185, height: 140,
+                wallColor: '#bae6fd', trimColor: '#ffffff', roofColor: '#0284c7',
+                fireSpots: [{ dx: 55, dy: 82 }, { dx: 130, dy: 82 }],
+                rescueSpots: []
+            },
+            {
+                id: 'park_west',
+                name: 'Taman Sakura Mini',
+                type: 'park',
+                x: 845, width: 280, height: 165,
+                trees: [
+                    { dx: 65, trunkH: 70, crownR: 46, color: '#4ade80' },
+                    { dx: 195, trunkH: 82, crownR: 54, color: '#22c55e' }
+                ],
+                fireSpots: [{ dx: 65, dy: 105 }, { dx: 195, dy: 118 }],
+                rescueSpots: [{ dx: 195, dy: 130, kind: 'cat', label: 'Kucing di Pohon Taman Barat' }]
+            },
+            {
+                id: 'apt_coral',
+                name: 'Apartemen Koral',
+                type: 'apartment',
+                x: 1170, width: 240, height: 270, floors: 3,
+                wallColor: '#fecdd3', trimColor: '#fff1f2', roofColor: '#e11d48',
+                fireSpots: [
+                    { dx: 60, dy: 115 }, { dx: 120, dy: 115 }, { dx: 180, dy: 115 },
+                    { dx: 60, dy: 195 }, { dx: 180, dy: 195 }
+                ],
+                rescueSpots: [{ dx: 120, dy: 195, kind: 'citizen', label: 'Warga di Balkon Apartemen Koral' }]
+            },
+            {
+                id: 'cafe_mint',
+                name: 'Kafe Es Krim Mint',
+                type: 'shop',
+                x: 1455, width: 210, height: 150,
+                wallColor: '#a7f3d0', trimColor: '#ecfdf5', roofColor: '#059669',
+                awningColors: ['#10b981', '#ffffff'], signText: 'KAFE',
+                fireSpots: [{ dx: 60, dy: 96 }, { dx: 150, dy: 96 }],
+                rescueSpots: []
+            },
+            {
+                id: 'apt_sunshine',
+                name: 'Menara Mentari',
+                type: 'apartment',
+                x: 1715, width: 255, height: 285, floors: 3,
+                wallColor: '#fed7aa', trimColor: '#fff7ed', roofColor: '#ea580c',
+                fireSpots: [
+                    { dx: 62, dy: 120 }, { dx: 128, dy: 120 }, { dx: 192, dy: 120 },
+                    { dx: 62, dy: 205 }, { dx: 192, dy: 205 }
+                ],
+                rescueSpots: [{ dx: 128, dy: 205, kind: 'citizen', label: 'Warga di Balkon Menara Mentari' }]
+            },
+            {
+                id: 'park_east',
+                name: 'Taman Kota Timur',
+                type: 'park',
+                x: 2020, width: 295, height: 170,
+                trees: [
+                    { dx: 75, trunkH: 85, crownR: 52, color: '#34d399' },
+                    { dx: 215, trunkH: 74, crownR: 48, color: '#4ade80' }
+                ],
+                fireSpots: [{ dx: 75, dy: 120 }, { dx: 215, dy: 108 }],
+                rescueSpots: [{ dx: 75, dy: 132, kind: 'cat', label: 'Kucing di Pohon Taman Timur' }]
+            },
+            {
+                id: 'house_lavender',
+                name: 'Rumah Lavender',
+                type: 'house',
+                x: 2360, width: 190, height: 145,
+                wallColor: '#ddd6fe', trimColor: '#f5f3ff', roofColor: '#7c3aed',
+                fireSpots: [{ dx: 55, dy: 86 }, { dx: 135, dy: 86 }],
+                rescueSpots: []
+            },
+            {
+                id: 'apt_sky',
+                name: 'Apartemen Langit Biru',
+                type: 'apartment',
+                x: 2595, width: 250, height: 275, floors: 3,
+                wallColor: '#bfdbfe', trimColor: '#eff6ff', roofColor: '#2563eb',
+                fireSpots: [
+                    { dx: 60, dy: 118 }, { dx: 125, dy: 118 }, { dx: 190, dy: 118 },
+                    { dx: 60, dy: 200 }, { dx: 190, dy: 200 }
+                ],
+                rescueSpots: [{ dx: 125, dy: 200, kind: 'citizen', label: 'Warga di Balkon Apartemen Langit' }]
+            },
+            {
+                id: 'workshop_fuel',
+                name: 'Bengkel & Stasiun BBM',
+                type: 'workshop',
+                x: 2890, width: 265, height: 155,
+                wallColor: '#e2e8f0', trimColor: '#f8fafc', roofColor: '#4f46e5',
+                chemicalProne: true,
+                fireSpots: [{ dx: 65, dy: 72 }, { dx: 140, dy: 82 }, { dx: 215, dy: 72 }],
+                rescueSpots: []
+            },
+            {
+                id: 'harbor_warehouse',
+                name: 'Gudang Pelabuhan Mini',
+                type: 'harbor',
+                x: 3220, width: 365, height: 195,
+                wallColor: '#cbd5e1', trimColor: '#f8fafc', roofColor: '#0369a1',
+                isMajorHazard: true,
+                fireSpots: [
+                    { dx: 65, dy: 85 }, { dx: 145, dy: 110 },
+                    { dx: 225, dy: 85 }, { dx: 300, dy: 115 }
+                ],
+                rescueSpots: [
+                    { dx: 105, dy: 175, kind: 'citizen', label: 'Pekerja Pelabuhan (Kiri)' },
+                    { dx: 265, dy: 175, kind: 'citizen', label: 'Pekerja Pelabuhan (Kanan)' }
+                ]
+            }
+        ];
+
+        const HYDRANTS = [
+            { x: 350 }, { x: 825 }, { x: 1430 }, { x: 1995 },
+            { x: 2570 }, { x: 2870 }, { x: 3190 }, { x: 3630 }
+        ];
+
+        const STREET_LAMPS = [
+            310, 610, 910, 1155, 1445, 1700, 2005, 2345, 2585, 2880, 3205, 3605
+        ];
+
+        const FIREFIGHTER_RANKS = [
+            { minMissions: 0, title: 'Kadet Pemadam', icon: '🔰', badgeClass: 'bg-rose-100 border-rose-300 text-rose-800' },
+            { minMissions: 3, title: 'Kapten Regu', icon: '⭐', badgeClass: 'bg-amber-100 border-amber-400 text-amber-900' },
+            { minMissions: 7, title: 'Kepala Pemadam Kota', icon: '👑', badgeClass: 'bg-purple-100 border-purple-400 text-purple-900' }
+        ];
+
+        const STAR_FIELD = Array.from({ length: 46 }, (_, i) => ({
+            rx: ((i * 73) % 100) / 100,
+            ry: ((i * 37) % 55) / 100,
+            r: 1 + (i % 3) * 0.7,
+            twinkle: i * 0.8
+        }));
+
+        const MISSION_TYPES = {
+            FIRE: {
+                id: 'FIRE', label: 'Kebakaran Gedung / Pohon',
+                basePoints: 100, bonusPerExtraSpot: 40, spreadTime: 11.5
+            },
+            FIRE_CHEMICAL: {
+                id: 'FIRE_CHEMICAL', label: 'Kebakaran Listrik / Minyak',
+                basePoints: 150, bonusPerExtraSpot: 55, spreadTime: 10.0
+            },
+            RESCUE_CAT: {
+                id: 'RESCUE_CAT', label: 'Evakuasi Kucing di Pohon',
+                basePoints: 120, rescueDuration: 1.6
+            },
+            RESCUE_CITIZEN: {
+                id: 'RESCUE_CITIZEN', label: 'Evakuasi Warga di Balkon',
+                basePoints: 140, rescueDuration: 1.9
+            }
+        };
+
+        const UPGRADE_CONFIG = [
+            {
+                id: 'tank', name: 'Tangki Air Raksasa', icon: '💧',
+                desc: 'Kapasitas tangki air lebih besar agar tidak sering isi ulang.',
+                costs: [0, 150, 320],
+                values: [100, 160, 240],
+                unitLabel: (v) => `${v} Liter`
+            },
+            {
+                id: 'cannon', name: 'Meriam Tekanan Tinggi', icon: '💦',
+                desc: 'Jarak semprotan lebih jauh & daya padam api jauh lebih cepat.',
+                costs: [0, 180, 360],
+                values: [
+                    { speed: 590, power: 14 },
+                    { speed: 700, power: 21 },
+                    { speed: 820, power: 30 }
+                ],
+                unitLabel: (v) => `Jarak ${Math.round(v.speed / 5.9)}%`
+            },
+            {
+                id: 'engine', name: 'Mesin Turbo & Rem ABS', icon: '⚡',
+                desc: 'Kecepatan melaju lebih kencang & pengereman lebih mantap.',
+                costs: [0, 140, 290],
+                values: [
+                    { maxSpeed: 310, accel: 640, friction: 520 },
+                    { maxSpeed: 400, accel: 820, friction: 680 },
+                    { maxSpeed: 500, accel: 1040, friction: 860 }
+                ],
+                unitLabel: (v) => `${Math.round(v.maxSpeed * 0.22)} km/j`
+            },
+            {
+                id: 'ladder', name: 'Tangga Hidrolik Ekstra', icon: '🪜',
+                desc: 'Tangga naik lebih cepat & jangkauan evakuasi lantai tinggi lebih luas.',
+                costs: [0, 160, 310],
+                values: [
+                    { speed: 0.95, reach: 178, radius: 74 },
+                    { speed: 1.45, reach: 205, radius: 92 },
+                    { speed: 2.05, reach: 230, radius: 112 }
+                ],
+                unitLabel: (v) => `Jangkauan ${v.reach}px`
+            }
+        ];
+
+        const TRAFFIC_PALETTE = [
+            { body: '#38bdf8', roof: '#e0f2fe' },
+            { body: '#fbbf24', roof: '#fef3c7' },
+            { body: '#a78bfa', roof: '#ede9fe' },
+            { body: '#34d399', roof: '#d1fae5' },
+            { body: '#fb7185', roof: '#ffe4e6' }
+        ];
+
+        // =========================================================================
+        // === AUDIO ===
+        // =========================================================================
+        const AudioEngine = {
+            ctx: null,
+            muted: false,
+            initialized: false,
+            noiseBuffer: null,
+            sirenOsc: null,
+            sirenGain: null,
+            sprayGain: null,
+            sprayFilter: null,
+            refillGain: null,
+            heliGain: null,
+            heliPhase: 0,
+            sirenPhase: 0,
+            lastSteamTime: 0,
+            lastSparkTime: 0,
+
+            init() {
+                if (this.initialized) {
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume().catch(() => {});
+                    }
+                    return;
+                }
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    this.ctx = new AudioCtx();
+
+                    // Buffer white noise 2 detik untuk efek semprotan air, busa, uap, & baling-baling
+                    const sampleRate = this.ctx.sampleRate;
+                    const buffer = this.ctx.createBuffer(1, sampleRate * 2, sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < data.length; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    this.noiseBuffer = buffer;
+
+                    // 1. Sirene dua nada kontinu
+                    this.sirenOsc = this.ctx.createOscillator();
+                    this.sirenOsc.type = 'triangle';
+                    this.sirenOsc.frequency.value = 660;
+                    this.sirenGain = this.ctx.createGain();
+                    this.sirenGain.gain.value = 0;
+                    this.sirenOsc.connect(this.sirenGain);
+                    this.sirenGain.connect(this.ctx.destination);
+                    this.sirenOsc.start();
+
+                    // 2. Desis semprotan air / busa (bandpass noise)
+                    const spraySrc = this.ctx.createBufferSource();
+                    spraySrc.buffer = this.noiseBuffer;
+                    spraySrc.loop = true;
+                    this.sprayFilter = this.ctx.createBiquadFilter();
+                    this.sprayFilter.type = 'bandpass';
+                    this.sprayFilter.frequency.value = 1400;
+                    this.sprayFilter.Q.value = 0.85;
+                    this.sprayGain = this.ctx.createGain();
+                    this.sprayGain.gain.value = 0;
+                    spraySrc.connect(this.sprayFilter);
+                    this.sprayFilter.connect(this.sprayGain);
+                    this.sprayGain.connect(this.ctx.destination);
+                    spraySrc.start();
+
+                    // 3. Aliran air pengisian hidran
+                    const refillSrc = this.ctx.createBufferSource();
+                    refillSrc.buffer = this.noiseBuffer;
+                    refillSrc.loop = true;
+                    const refillFilter = this.ctx.createBiquadFilter();
+                    refillFilter.type = 'lowpass';
+                    refillFilter.frequency.value = 650;
+                    this.refillGain = this.ctx.createGain();
+                    this.refillGain.gain.value = 0;
+                    refillSrc.connect(refillFilter);
+                    refillFilter.connect(this.refillGain);
+                    this.refillGain.connect(this.ctx.destination);
+                    refillSrc.start();
+
+                    // 4. Baling-baling Helikopter (choppy lowpass noise)
+                    const heliSrc = this.ctx.createBufferSource();
+                    heliSrc.buffer = this.noiseBuffer;
+                    heliSrc.loop = true;
+                    const heliFilter = this.ctx.createBiquadFilter();
+                    heliFilter.type = 'lowpass';
+                    heliFilter.frequency.value = 230;
+                    this.heliGain = this.ctx.createGain();
+                    this.heliGain.gain.value = 0;
+                    heliSrc.connect(heliFilter);
+                    heliFilter.connect(this.heliGain);
+                    this.heliGain.connect(this.ctx.destination);
+                    heliSrc.start();
+
+                    this.initialized = true;
+                } catch (_) {
+                    this.initialized = false;
+                }
+            },
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            },
+
+            updateContinuous(dt, { sirenOn, spraying, refilling, waterLevel, foamMode, heliActive }) {
+                if (!this.initialized || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                if (this.muted) {
+                    this.sirenGain.gain.setTargetAtTime(0, now, 0.04);
+                    this.sprayGain.gain.setTargetAtTime(0, now, 0.04);
+                    this.refillGain.gain.setTargetAtTime(0, now, 0.04);
+                    this.heliGain.gain.setTargetAtTime(0, now, 0.04);
+                    return;
+                }
+
+                // Sirene dua nada bergantian
+                if (sirenOn) {
+                    this.sirenPhase += dt * 3.1;
+                    const freq = Math.sin(this.sirenPhase * Math.PI) > 0 ? 790 : 590;
+                    this.sirenOsc.frequency.setTargetAtTime(freq, now, 0.03);
+                    this.sirenGain.gain.setTargetAtTime(0.065, now, 0.05);
+                } else {
+                    this.sirenGain.gain.setTargetAtTime(0, now, 0.05);
+                }
+
+                // Desis air vs desis busa kimia yang lebih lembut/berbuih
+                if (spraying && waterLevel > 0.5) {
+                    this.sprayFilter.frequency.setTargetAtTime(foamMode ? 620 : 1450, now, 0.05);
+                    this.sprayGain.gain.setTargetAtTime(foamMode ? 0.12 : 0.095, now, 0.04);
+                } else {
+                    this.sprayGain.gain.setTargetAtTime(0, now, 0.05);
+                }
+
+                // Aliran air hidran
+                this.refillGain.gain.setTargetAtTime(refilling ? 0.09 : 0, now, 0.06);
+
+                // Suara putaran baling-baling helikopter
+                if (heliActive) {
+                    this.heliPhase += dt * 15;
+                    const chop = 0.05 + Math.abs(Math.sin(this.heliPhase)) * 0.085;
+                    this.heliGain.gain.setTargetAtTime(chop, now, 0.02);
+                } else {
+                    this.heliGain.gain.setTargetAtTime(0, now, 0.06);
+                }
+            },
+
+            playSteamHiss() {
+                if (!this.initialized || this.muted || !this.ctx || !this.noiseBuffer) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastSteamTime < 0.14) return;
+                this.lastSteamTime = now;
+                try {
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = this.noiseBuffer;
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'highpass';
+                    filter.frequency.value = 2600;
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.075, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    src.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    src.start(now);
+                    src.stop(now + 0.19);
+                } catch (_) {}
+            },
+
+            playSparkZap() {
+                if (!this.initialized || this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (now - this.lastSparkTime < 0.18) return;
+                this.lastSparkTime = now;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(920 + Math.random() * 480, now);
+                    osc.frequency.exponentialRampToValueAtTime(180, now + 0.12);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.14);
+                } catch (_) {}
+            },
+
+            playMissionSuccess() {
+                if (!this.initialized || this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    try {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.value = freq;
+                        const t = now + idx * 0.085;
+                        gain.gain.setValueAtTime(0.001, t);
+                        gain.gain.linearRampToValueAtTime(0.11, t + 0.015);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.35);
+                    } catch (_) {}
+                });
+            },
+
+            playDispatchAlert() {
+                if (!this.initialized || this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [880, 1174.66].forEach((freq, idx) => {
+                    try {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.value = freq;
+                        const t = now + idx * 0.12;
+                        gain.gain.setValueAtTime(0.08, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.23);
+                    } catch (_) {}
+                });
+            }
+        };
+
+        // =========================================================================
+        // === RENDERER ===
+        // =========================================================================
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function lerpRGB(c1, c2, t) {
+            return `rgb(${Math.round(lerp(c1[0], c2[0], t))},${Math.round(lerp(c1[1], c2[1], t))},${Math.round(lerp(c1[2], c2[2], t))})`;
+        }
+
+        function getTimeLighting(dayPhase) {
+            // dayPhase: 0..1 (0-0.45 Siang, 0.45-0.65 Senja, 0.65-0.90 Malam, 0.90-1.0 Fajar)
+            let nightFactor = 0;
+            let sunsetFactor = 0;
+            let label = 'Siang';
+            let icon = '☀️';
+
+            if (dayPhase < 0.42) {
+                nightFactor = 0; sunsetFactor = 0;
+                label = 'Siang'; icon = '☀️';
+            } else if (dayPhase < 0.56) {
+                const t = (dayPhase - 0.42) / 0.14;
+                sunsetFactor = t; nightFactor = t * 0.25;
+                label = 'Senja'; icon = '🌇';
+            } else if (dayPhase < 0.68) {
+                const t = (dayPhase - 0.56) / 0.12;
+                sunsetFactor = 1 - t; nightFactor = 0.25 + t * 0.75;
+                label = 'Malam'; icon = '🌙';
+            } else if (dayPhase < 0.88) {
+                nightFactor = 1; sunsetFactor = 0;
+                label = 'Malam'; icon = '🌙';
+            } else {
+                const t = (dayPhase - 0.88) / 0.12;
+                nightFactor = 1 - t; sunsetFactor = Math.sin(t * Math.PI) * 0.65;
+                label = t > 0.5 ? 'Siang' : 'Fajar'; icon = t > 0.5 ? '☀️' : '🌅';
+            }
+            return { nightFactor, sunsetFactor, label, icon };
+        }
+
+        const Renderer = {
+            roundRect(ctx, x, y, w, h, r) {
+                const rad = Math.min(r, w / 2, h / 2);
+                ctx.beginPath();
+                ctx.moveTo(x + rad, y);
+                ctx.arcTo(x + w, y, x + w, y + h, rad);
+                ctx.arcTo(x + w, y + h, x, y + h, rad);
+                ctx.arcTo(x, y + h, x, y, rad);
+                ctx.arcTo(x, y, x + w, y, rad);
+                ctx.closePath();
+            },
+
+            drawSkyAndBackdrop(ctx, width, height, cameraX, time, lighting) {
+                const { nightFactor, sunsetFactor } = lighting;
+
+                // Warna gradasi langit Siang -> Senja -> Malam
+                const dayTop = [56, 189, 248], dayBot = [224, 242, 254];
+                const sunTop = [249, 115, 22], sunBot = [253, 224, 71];
+                const nhtTop = [15, 23, 42], nhtBot = [30, 41, 82];
+
+                let topRGB = [
+                    lerp(dayTop[0], sunTop[0], sunsetFactor),
+                    lerp(dayTop[1], sunTop[1], sunsetFactor),
+                    lerp(dayTop[2], sunTop[2], sunsetFactor)
+                ];
+                let botRGB = [
+                    lerp(dayBot[0], sunBot[0], sunsetFactor),
+                    lerp(dayBot[1], sunBot[1], sunsetFactor),
+                    lerp(dayBot[2], sunBot[2], sunsetFactor)
+                ];
+
+                const grad = ctx.createLinearGradient(0, 0, 0, height);
+                grad.addColorStop(0, lerpRGB(topRGB, nhtTop, nightFactor));
+                grad.addColorStop(1, lerpRGB(botRGB, nhtBot, nightFactor));
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Bintang berkelip saat malam
+                if (nightFactor > 0.2) {
+                    ctx.save();
+                    for (const s of STAR_FIELD) {
+                        const alpha = nightFactor * (0.45 + 0.55 * Math.abs(Math.sin(time * 2 + s.twinkle)));
+                        ctx.fillStyle = `rgba(255, 253, 230, ${alpha.toFixed(2)})`;
+                        ctx.beginPath();
+                        ctx.arc(s.rx * width, s.ry * height, s.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                // Matahari / Bulan
+                const sunX = width - 95;
+                const sunY = 74 + sunsetFactor * 48;
+                ctx.save();
+                if (nightFactor < 0.6) {
+                    ctx.globalAlpha = 1 - nightFactor * 1.4;
+                    ctx.fillStyle = sunsetFactor > 0.4 ? '#fb923c' : '#fde047';
+                    ctx.beginPath();
+                    ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = 'rgba(254, 240, 138, 0.28)';
+                    ctx.beginPath();
+                    ctx.arc(sunX, sunY, 44, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.globalAlpha = (nightFactor - 0.4) * 1.6;
+                    ctx.fillStyle = '#fef9c3';
+                    ctx.beginPath();
+                    ctx.arc(sunX, 74, 24, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = lerpRGB(topRGB, nhtTop, nightFactor);
+                    ctx.beginPath();
+                    ctx.arc(sunX + 9, 68, 21, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Awan bergerak parallax
+                ctx.save();
+                ctx.fillStyle = nightFactor > 0.5 ? 'rgba(148, 163, 184, 0.28)' : 'rgba(255, 255, 255, 0.85)';
+                for (let i = 0; i < 8; i++) {
+                    const cx = ((i * 340 + time * (10 + (i % 3) * 4) - cameraX * 0.18) % (width + 360) + (width + 360)) % (width + 360) - 160;
+                    const cy = 54 + (i % 3) * 34;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+                    ctx.arc(cx + 22, cy - 8, 28, 0, Math.PI * 2);
+                    ctx.arc(cx + 48, cy, 22, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Siluet perbukitan & kota jauh (parallax)
+                const groundY = height - WORLD_CONFIG.groundHeight;
+                ctx.save();
+                ctx.fillStyle = nightFactor > 0.5 ? '#1e293b' : (sunsetFactor > 0.4 ? '#fb923c66' : '#93c5fd');
+                for (let i = 0; i < 16; i++) {
+                    const bx = i * 165 - (cameraX * 0.32) % 165 - 100;
+                    const bh = 85 + ((i * 53) % 95);
+                    this.roundRect(ctx, bx, groundY - bh - 12, 118, bh + 20, 10);
+                    ctx.fill();
+                }
+                ctx.restore();
+            },
+
+            drawRoadAndSidewalk(ctx, groundY, width, height) {
+                // Trotoar atas
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(0, groundY - 6, WORLD_CONFIG.width, WORLD_CONFIG.sidewalkHeight + 6);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(0, groundY + WORLD_CONFIG.sidewalkHeight - 4, WORLD_CONFIG.width, 5);
+
+                // Jalan aspal
+                const roadY = groundY + WORLD_CONFIG.sidewalkHeight;
+                const roadH = height - roadY;
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(0, roadY, WORLD_CONFIG.width, roadH);
+
+                // Marka jalan putus-putus kuning
+                ctx.fillStyle = '#fde047';
+                for (let x = 20; x < WORLD_CONFIG.width; x += 90) {
+                    this.roundRect(ctx, x, roadY + roadH * 0.44, 48, 7, 3);
+                    ctx.fill();
+                }
+            },
+
+            drawStreetLamps(ctx, groundY, nightFactor) {
+                for (const lx of STREET_LAMPS) {
+                    // Tiang lampu
+                    ctx.fillStyle = '#475569';
+                    ctx.fillRect(lx - 3, groundY - 98, 6, 98);
+                    ctx.fillRect(lx - 3, groundY - 98, 22, 5);
+                    // Rumah lampu
+                    ctx.fillStyle = nightFactor > 0.3 ? '#fef08a' : '#cbd5e1';
+                    ctx.beginPath();
+                    ctx.arc(lx + 16, groundY - 91, 6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Pendaran cahaya hangat saat senja/malam
+                    if (nightFactor > 0.25) {
+                        ctx.save();
+                        const glow = ctx.createRadialGradient(lx + 16, groundY - 88, 4, lx + 16, groundY - 30, 95);
+                        glow.addColorStop(0, `rgba(254, 240, 138, ${(nightFactor * 0.48).toFixed(2)})`);
+                        glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                        ctx.fillStyle = glow;
+                        ctx.beginPath();
+                        ctx.moveTo(lx + 8, groundY - 88);
+                        ctx.lineTo(lx - 58, groundY + 42);
+                        ctx.lineTo(lx + 88, groundY + 42);
+                        ctx.lineTo(lx + 24, groundY - 88);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+            },
+
+            drawWindow(ctx, x, y, w, h, nightFactor = 0) {
+                ctx.fillStyle = nightFactor > 0.35 ? '#fde047' : '#e0f2fe';
+                this.roundRect(ctx, x, y, w, h, 5);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x + w / 2, y);
+                ctx.lineTo(x + w / 2, y + h);
+                ctx.moveTo(x, y + h / 2);
+                ctx.lineTo(x + w, y + h / 2);
+                ctx.stroke();
+            },
+
+            drawBuildings(ctx, groundY, nightFactor) {
+                for (const b of CITY_BUILDINGS) {
+                    const topY = groundY - b.height;
+
+                    if (b.type === 'park') {
+                        // Rumput taman
+                        ctx.fillStyle = '#86efac';
+                        this.roundRect(ctx, b.x, groundY - 16, b.width, 20, 10);
+                        ctx.fill();
+                        // Bangku taman
+                        ctx.fillStyle = '#b45309';
+                        ctx.fillRect(b.x + 112, groundY - 24, 52, 8);
+                        ctx.fillRect(b.x + 118, groundY - 16, 6, 14);
+                        ctx.fillRect(b.x + 152, groundY - 16, 6, 14);
+                        // Pohon rindang
+                        for (const t of b.trees) {
+                            const tx = b.x + t.dx;
+                            ctx.fillStyle = '#92400e';
+                            this.roundRect(ctx, tx - 9, groundY - t.trunkH, 18, t.trunkH, 5);
+                            ctx.fill();
+                            ctx.fillStyle = t.color;
+                            ctx.beginPath();
+                            ctx.arc(tx, groundY - t.trunkH - 14, t.crownR, 0, Math.PI * 2);
+                            ctx.arc(tx - t.crownR * 0.55, groundY - t.trunkH + 2, t.crownR * 0.72, 0, Math.PI * 2);
+                            ctx.arc(tx + t.crownR * 0.55, groundY - t.trunkH + 2, t.crownR * 0.72, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        continue;
+                    }
+
+                    // Badan bangunan
+                    ctx.fillStyle = b.wallColor;
+                    this.roundRect(ctx, b.x, topY, b.width, b.height, 12);
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+
+                    // Atap
+                    ctx.fillStyle = b.roofColor;
+                    if (b.type === 'house') {
+                        ctx.beginPath();
+                        ctx.moveTo(b.x - 14, topY + 6);
+                        ctx.lineTo(b.x + b.width / 2, topY - 46);
+                        ctx.lineTo(b.x + b.width + 14, topY + 6);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else {
+                        this.roundRect(ctx, b.x - 8, topY - 14, b.width + 16, 22, 8);
+                        ctx.fill();
+                    }
+
+                    // Detail per tipe bangunan
+                    if (b.type === 'station') {
+                        // Pintu garasi pemadam besar
+                        ctx.fillStyle = '#334155';
+                        this.roundRect(ctx, b.x + 28, groundY - 92, 130, 92, 8);
+                        ctx.fill();
+                        ctx.fillStyle = '#f8fafc';
+                        ctx.fillRect(b.x + 36, groundY - 84, 114, 16);
+                        // Papan nama Pos
+                        ctx.fillStyle = '#fef08a';
+                        this.roundRect(ctx, b.x + 24, topY + 18, 222, 34, 8);
+                        ctx.fill();
+                        ctx.fillStyle = '#991b1b';
+                        ctx.font = 'bold 16px Fredoka, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('🚒 POS PEMADAM', b.x + 135, topY + 41);
+                        this.drawWindow(ctx, b.x + 182, groundY - 90, 58, 48, nightFactor);
+                    } else if (b.type === 'shop') {
+                        // Kanopi bergaris
+                        const stripeW = b.width / 6;
+                        for (let s = 0; s < 6; s++) {
+                            ctx.fillStyle = b.awningColors[s % 2];
+                            ctx.fillRect(b.x + s * stripeW, topY + 60, stripeW, 20);
+                        }
+                        // Papan toko
+                        ctx.fillStyle = '#ffffff';
+                        this.roundRect(ctx, b.x + b.width / 2 - 42, topY + 14, 84, 28, 7);
+                        ctx.fill();
+                        ctx.fillStyle = '#1e293b';
+                        ctx.font = 'bold 14px Fredoka, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(b.signText || 'TOKO', b.x + b.width / 2, topY + 33);
+                        // Etalase & pintu
+                        this.drawWindow(ctx, b.x + 24, groundY - 56, 62, 42, nightFactor);
+                        ctx.fillStyle = '#78350f';
+                        this.roundRect(ctx, b.x + b.width - 72, groundY - 58, 44, 58, 6);
+                        ctx.fill();
+                    } else if (b.type === 'house') {
+                        this.drawWindow(ctx, b.x + 26, topY + 38, 44, 40, nightFactor);
+                        this.drawWindow(ctx, b.x + b.width - 70, topY + 38, 44, 40, nightFactor);
+                        ctx.fillStyle = '#92400e';
+                        this.roundRect(ctx, b.x + b.width / 2 - 20, groundY - 54, 40, 54, 6);
+                        ctx.fill();
+                    } else if (b.type === 'apartment') {
+                        // 3 Lantai jendela & balkon
+                        const cols = 3;
+                        const spacing = b.width / (cols + 1);
+                        for (let fl = 0; fl < 3; fl++) {
+                            const wy = groundY - 76 - fl * 78;
+                            for (let c = 0; c < cols; c++) {
+                                const wx = b.x + spacing * (c + 1) - 18;
+                                if (fl === 0 && c === 1) {
+                                    ctx.fillStyle = '#475569';
+                                    this.roundRect(ctx, wx - 4, groundY - 58, 44, 58, 6);
+                                    ctx.fill();
+                                } else {
+                                    this.drawWindow(ctx, wx, wy, 36, 40, nightFactor);
+                                    // Balkon kecil di lantai 2 & 3 tengah
+                                    if (fl >= 1 && c === 1) {
+                                        ctx.fillStyle = b.roofColor;
+                                        ctx.fillRect(wx - 10, wy + 38, 56, 7);
+                                    }
+                                }
+                            }
+                        }
+                    } else if (b.type === 'workshop') {
+                        // Bengkel & Pompa BBM
+                        ctx.fillStyle = '#312e81';
+                        this.roundRect(ctx, b.x + 18, topY + 14, 228, 30, 8);
+                        ctx.fill();
+                        ctx.fillStyle = '#fde047';
+                        ctx.font = 'bold 14px Fredoka, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('⚡ BENGKEL & BBM', b.x + 132, topY + 34);
+                        ctx.fillStyle = '#334155';
+                        this.roundRect(ctx, b.x + 26, groundY - 82, 110, 82, 6);
+                        ctx.fill();
+                        // Pompa bensin merah
+                        ctx.fillStyle = '#dc2626';
+                        this.roundRect(ctx, b.x + 182, groundY - 62, 42, 62, 6);
+                        ctx.fill();
+                        ctx.fillStyle = '#fef08a';
+                        ctx.fillRect(b.x + 190, groundY - 52, 26, 18);
+                    } else if (b.type === 'harbor') {
+                        // Gudang Pelabuhan + Kontainer + Crane mini
+                        ctx.fillStyle = '#0c4a6e';
+                        this.roundRect(ctx, b.x + 24, topY + 14, 316, 32, 8);
+                        ctx.fill();
+                        ctx.fillStyle = '#bae6fd';
+                        ctx.font = 'bold 15px Fredoka, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('⚓ GUDANG PELABUHAN MINI', b.x + 182, topY + 35);
+                        // 2 Pintu kontainer besar
+                        ctx.fillStyle = '#334155';
+                        this.roundRect(ctx, b.x + 30, groundY - 96, 128, 96, 6);
+                        ctx.fill();
+                        this.roundRect(ctx, b.x + 204, groundY - 96, 128, 96, 6);
+                        ctx.fill();
+                        // Balkon catwalk atas untuk pekerja pelabuhan
+                        ctx.fillStyle = '#f59e0b';
+                        ctx.fillRect(b.x + 22, topY + 54, b.width - 44, 8);
+                        this.drawWindow(ctx, b.x + 168, topY + 68, 28, 30, nightFactor);
+                    }
+                }
+            },
+
+            drawHydrants(ctx, groundY, nearRefillX) {
+                for (const h of HYDRANTS) {
+                    const isNear = Math.abs(h.x - nearRefillX) < 10;
+                    ctx.save();
+                    if (isNear) {
+                        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+                        ctx.beginPath();
+                        ctx.arc(h.x, groundY - 14, 22, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.fillStyle = '#dc2626';
+                    this.roundRect(ctx, h.x - 8, groundY - 26, 16, 26, 5);
+                    ctx.fill();
+                    ctx.fillStyle = '#991b1b';
+                    ctx.fillRect(h.x - 11, groundY - 22, 22, 5);
+                    ctx.fillStyle = '#fef2f2';
+                    ctx.beginPath();
+                    ctx.arc(h.x, groundY - 28, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            },
+
+            drawTraffic(ctx, traffic, groundY, time, nightFactor) {
+                const roadY = groundY + WORLD_CONFIG.sidewalkHeight;
+                for (const car of traffic) {
+                    ctx.save();
+                    const laneOffset = car.yielding ? 16 : 36;
+                    ctx.translate(car.x, roadY + laneOffset);
+                    ctx.scale(car.dir, 1);
+
+                    // Lampu depan mobil warga saat malam
+                    if (nightFactor > 0.35) {
+                        const grad = ctx.createLinearGradient(28, 2, 105, 2);
+                        grad.addColorStop(0, `rgba(254, 249, 195, ${(nightFactor * 0.45).toFixed(2)})`);
+                        grad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.moveTo(28, -2);
+                        ctx.lineTo(105, -14);
+                        ctx.lineTo(105, 16);
+                        ctx.lineTo(28, 8);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+
+                    // Badan mobil
+                    ctx.fillStyle = car.color.body;
+                    this.roundRect(ctx, -30, -10, 60, 20, 7);
+                    ctx.fill();
+                    ctx.fillStyle = car.color.roof;
+                    this.roundRect(ctx, -16, -21, 32, 13, 6);
+                    ctx.fill();
+
+                    // Lampu hazard berkedip saat menepi untuk sirene
+                    if (car.yielding && Math.floor(time * 8) % 2 === 0) {
+                        ctx.fillStyle = '#f59e0b';
+                        ctx.beginPath();
+                        ctx.arc(-28, -2, 4, 0, Math.PI * 2);
+                        ctx.arc(28, -2, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Roda mobil
+                    for (const wx of [-18, 18]) {
+                        ctx.fillStyle = '#1e293b';
+                        ctx.beginPath();
+                        ctx.arc(wx, 11, 8, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#cbd5e1';
+                        ctx.beginPath();
+                        ctx.arc(wx, 11, 3.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+            },
+
+            drawRefillHose(ctx, truck, groundY, time) {
+                ctx.save();
+                const startX = truck.refillSourceX;
+                const startY = groundY - 18;
+                const endX = truck.x;
+                const endY = groundY + 12;
+
+                ctx.strokeStyle = '#0284c7';
+                ctx.lineWidth = 7;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                const midX = (startX + endX) / 2;
+                const sagY = Math.max(startY, endY) + 18 + Math.sin(time * 12) * 3;
+                ctx.quadraticCurveTo(midX, sagY, endX, endY);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#bae6fd';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([8, 8]);
+                ctx.lineDashOffset = -time * 65;
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+            },
+
+            drawFireTruck(ctx, truck, groundY, time, nightFactor) {
+                const roadBaseY = groundY + WORLD_CONFIG.sidewalkHeight + 48;
+                ctx.save();
+                ctx.translate(truck.x, roadBaseY + truck.suspensionY);
+
+                // Pantulan lampu sirene di jalan aspal saat malam
+                if (truck.sirenOn && nightFactor > 0.2) {
+                    const isRed = Math.floor(time * 10) % 2 === 0;
+                    const sirenGlow = ctx.createRadialGradient(0, 14, 6, 0, 14, 115);
+                    sirenGlow.addColorStop(0, isRed ? `rgba(239,68,68,${(nightFactor * 0.48).toFixed(2)})` : `rgba(59,130,246,${(nightFactor * 0.48).toFixed(2)})`);
+                    sirenGlow.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = sirenGlow;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 16, 115, 28, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Bayangan bawah truk
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+                ctx.beginPath();
+                ctx.ellipse(0, 18, 66, 9, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.rotate(truck.pitch);
+
+                // Tangga Hidrolik (mengembang ke atas)
+                if (truck.ladderExt > 0.02) {
+                    ctx.save();
+                    const baseX = -18 * truck.facing;
+                    const baseY = -44;
+                    const angle = truck.facing === 1 ? -Math.PI * 0.36 : -Math.PI * 0.64;
+                    const length = 42 + truck.ladderExt * (truck.ladderReach - 42);
+                    ctx.translate(baseX, baseY);
+                    ctx.rotate(angle);
+
+                    ctx.strokeStyle = '#f8fafc';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -6);
+                    ctx.lineTo(length, -6);
+                    ctx.moveTo(0, 6);
+                    ctx.lineTo(length, 6);
+                    ctx.stroke();
+
+                    ctx.lineWidth = 2.5;
+                    for (let r = 10; r < length; r += 14) {
+                        ctx.beginPath();
+                        ctx.moveTo(r, -6);
+                        ctx.lineTo(r, 6);
+                        ctx.stroke();
+                    }
+                    // Keranjang evakuasi di ujung tangga
+                    ctx.fillStyle = '#fb923c';
+                    this.roundRect(ctx, length - 4, -12, 18, 24, 4);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Sorotan lampu depan truk saat malam
+                if (nightFactor > 0.25) {
+                    ctx.save();
+                    ctx.scale(truck.facing, 1);
+                    const beam = ctx.createLinearGradient(62, -16, 290, -8);
+                    beam.addColorStop(0, `rgba(254, 249, 195, ${(nightFactor * 0.65).toFixed(2)})`);
+                    beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
+                    ctx.fillStyle = beam;
+                    ctx.beginPath();
+                    ctx.moveTo(62, -22);
+                    ctx.lineTo(295, -56);
+                    ctx.lineTo(295, 22);
+                    ctx.lineTo(62, -6);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Badan Truk (di-flip sesuai arah hadap)
+                ctx.save();
+                ctx.scale(truck.facing, 1);
+
+                // Bak belakang merah
+                ctx.fillStyle = '#dc2626';
+                this.roundRect(ctx, -64, -44, 88, 48, 8);
+                ctx.fill();
+                // Garis reflektor putih-kuning
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(-62, -16, 84, 7);
+                // Pintu loker peralatan perak
+                ctx.fillStyle = '#cbd5e1';
+                this.roundRect(ctx, -52, -38, 52, 18, 4);
+                ctx.fill();
+
+                // Kabin depan truk
+                ctx.fillStyle = '#ef4444';
+                this.roundRect(ctx, 20, -48, 44, 52, 10);
+                ctx.fill();
+                // Kaca depan kabin
+                ctx.fillStyle = '#bae6fd';
+                this.roundRect(ctx, 34, -42, 24, 20, 5);
+                ctx.fill();
+                // Lampu depan
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(58, -18, 6, 9);
+                // Bumper depan & belakang
+                ctx.fillStyle = '#94a3b8';
+                this.roundRect(ctx, -68, -4, 136, 10, 4);
+                ctx.fill();
+
+                // Lampu Sirene di atap kabin
+                const flashRed = Math.floor(time * 10) % 2 === 0;
+                ctx.fillStyle = truck.sirenOn ? (flashRed ? '#ef4444' : '#3b82f6') : '#94a3b8';
+                this.roundRect(ctx, 30, -56, 16, 9, 4);
+                ctx.fill();
+                if (truck.sirenOn) {
+                    ctx.fillStyle = flashRed ? 'rgba(239,68,68,0.4)' : 'rgba(59,130,246,0.4)';
+                    ctx.beginPath();
+                    ctx.arc(38, -52, 19, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+
+                // Meriam Air (Water Cannon) di atap truk mengarah ke sudut aimAngle
+                const cannonX = 4 * truck.facing;
+                const cannonY = -48;
+                ctx.save();
+                ctx.translate(cannonX, cannonY);
+                ctx.fillStyle = '#475569';
+                ctx.beginPath();
+                ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.rotate(truck.aimAngle);
+                ctx.fillStyle = truck.foamMode ? '#8b5cf6' : '#0284c7';
+                this.roundRect(ctx, 0, -4.5, 24, 9, 4);
+                ctx.fill();
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(20, -5.5, 5, 11);
+                ctx.restore();
+
+                // Roda truk berputar
+                for (const wx of [-40, 38]) {
+                    ctx.save();
+                    ctx.translate(wx, 8);
+                    ctx.rotate(truck.wheelAngle);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(-5, -2, 10, 4);
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            },
+
+            drawMissions(ctx, missions, groundY, time, nightFactor) {
+                for (const m of missions) {
+                    if (m.type === 'FIRE' || m.type === 'FIRE_CHEMICAL') {
+                        const isChem = m.type === 'FIRE_CHEMICAL';
+                        for (const s of m.spots) {
+                            const sy = groundY - s.dy;
+                            const scale = 0.45 + (s.heat / 100) * 0.75;
+
+                            // Pantulan cahaya api di malam hari
+                            if (nightFactor > 0.2) {
+                                const glow = ctx.createRadialGradient(s.x, sy, 5, s.x, sy, 85 * scale);
+                                glow.addColorStop(0, isChem ? `rgba(139,92,246,${(nightFactor * 0.55).toFixed(2)})` : `rgba(251,146,60,${(nightFactor * 0.55).toFixed(2)})`);
+                                glow.addColorStop(1, 'rgba(0,0,0,0)');
+                                ctx.fillStyle = glow;
+                                ctx.beginPath();
+                                ctx.arc(s.x, sy, 85 * scale, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+
+                            // Lidah api animasi
+                            const wobble = Math.sin(time * 16 + s.x) * 4;
+                            ctx.save();
+                            ctx.translate(s.x, sy);
+                            ctx.scale(scale, scale);
+
+                            // Api luar
+                            ctx.fillStyle = isChem ? '#7c3aed' : '#ef4444';
+                            ctx.beginPath();
+                            ctx.moveTo(-22, 14);
+                            ctx.quadraticCurveTo(-24, -14, wobble, -36);
+                            ctx.quadraticCurveTo(24, -14, 22, 14);
+                            ctx.closePath();
+                            ctx.fill();
+
+                            // Api tengah
+                            ctx.fillStyle = isChem ? '#38bdf8' : '#f97316';
+                            ctx.beginPath();
+                            ctx.moveTo(-14, 12);
+                            ctx.quadraticCurveTo(-15, -8, -wobble * 0.6, -24);
+                            ctx.quadraticCurveTo(15, -8, 14, 12);
+                            ctx.closePath();
+                            ctx.fill();
+
+                            // Inti api
+                            ctx.fillStyle = isChem ? '#e0f2fe' : '#fef08a';
+                            ctx.beginPath();
+                            ctx.arc(0, 4, 8, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+
+                            // Indikator bar panas & ikon api listrik
+                            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+                            this.roundRect(ctx, s.x - 24, sy - 46, 48, 8, 4);
+                            ctx.fill();
+                            ctx.fillStyle = isChem ? '#a855f7' : '#f97316';
+                            this.roundRect(ctx, s.x - 23, sy - 45, 46 * (s.heat / 100), 6, 3);
+                            ctx.fill();
+
+                            if (isChem) {
+                                ctx.font = 'bold 14px Fredoka, sans-serif';
+                                ctx.textAlign = 'center';
+                                ctx.fillText('⚡', s.x, sy - 50);
+                            }
+                        }
+                    } else {
+                        // Misi Penyelamatan Kucing / Warga
+                        const ry = groundY - m.dy;
+                        const bob = Math.sin(time * 6) * 4;
+                        ctx.save();
+                        ctx.translate(m.x, ry + bob);
+
+                        // Lingkaran sorotan
+                        ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.font = '28px Fredoka, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(m.kind === 'cat' ? '🐱' : '🙋', 0, 0);
+
+                        // Gelembung minta tolong
+                        ctx.fillStyle = '#ffffff';
+                        this.roundRect(ctx, -34, -38, 68, 20, 8);
+                        ctx.fill();
+                        ctx.fillStyle = '#dc2626';
+                        ctx.font = 'bold 11px Fredoka, sans-serif';
+                        ctx.fillText(m.kind === 'cat' ? 'Meong!' : 'Tolong!', 0, -28);
+
+                        // Progress bar evakuasi saat tangga menyentuh
+                        if (m.progress > 0) {
+                            ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+                            this.roundRect(ctx, -26, 22, 52, 9, 4);
+                            ctx.fill();
+                            ctx.fillStyle = '#22c55e';
+                            this.roundRect(ctx, -25, 23, 50 * Math.min(1, m.progress / m.duration), 7, 3);
+                            ctx.fill();
+                        }
+                        ctx.restore();
+                    }
+                }
+            },
+
+            drawHelicopter(ctx, heli, time) {
+                if (!heli.active) return;
+                ctx.save();
+                ctx.translate(heli.x, heli.y + Math.sin(time * 7) * 5);
+
+                // Ekor helikopter
+                ctx.fillStyle = '#dc2626';
+                this.roundRect(ctx, -64, -8, 42, 10, 4);
+                ctx.fill();
+                // Rotor ekor
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(-66, -16, 4, 24);
+                // Badan utama
+                ctx.fillStyle = '#ef4444';
+                this.roundRect(ctx, -28, -18, 56, 30, 14);
+                ctx.fill();
+                // Kokpit kaca
+                ctx.fillStyle = '#bae6fd';
+                this.roundRect(ctx, 4, -14, 20, 14, 6);
+                ctx.fill();
+                // Garis kuning & tangki air bawah
+                ctx.fillStyle = '#fde047';
+                ctx.fillRect(-24, -2, 46, 5);
+                ctx.fillStyle = '#0284c7';
+                this.roundRect(ctx, -16, 12, 32, 9, 4);
+                ctx.fill();
+                // Baling-baling atas berputar cepat
+                const bladeW = 24 + Math.abs(Math.sin(time * 38)) * 46;
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(-2, -26, 4, 10);
+                ctx.fillRect(-bladeW, -28, bladeW * 2, 4);
+
+                ctx.restore();
+            },
+
+            drawParticles(ctx, particles) {
+                for (const p of particles) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            },
+
+            drawContextPrompts(ctx, truck, groundY, time) {
+                if (truck.nearRefill && !truck.refilling && truck.water < truck.maxWater - 1) {
+                    const y = groundY - 72 + Math.sin(time * 5) * 4;
+                    ctx.save();
+                    ctx.fillStyle = '#059669';
+                    this.roundRect(ctx, truck.x - 76, y, 152, 28, 10);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 12px Fredoka, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🚰 Tekan [E] Isi Air', truck.x, y + 18);
+                    ctx.restore();
+                }
+            },
+
+            drawOffscreenIndicators(ctx, missions, cameraX, width, time) {
+                for (const m of missions) {
+                    const screenX = m.x - cameraX;
+                    if (screenX >= 40 && screenX <= width - 40) continue;
+
+                    const isLeft = screenX < 40;
+                    const ix = isLeft ? 54 : width - 54;
+                    const iy = 104;
+                    const distMeters = Math.max(1, Math.round(Math.abs(screenX - width / 2) / 18));
+                    const isFire = m.type === 'FIRE' || m.type === 'FIRE_CHEMICAL';
+
+                    ctx.save();
+                    const pulse = 1 + Math.sin(time * 8) * 0.06;
+                    ctx.translate(ix, iy);
+                    ctx.scale(pulse, pulse);
+
+                    ctx.fillStyle = isFire ? '#ef4444' : '#f59e0b';
+                    this.roundRect(ctx, -44, -22, 88, 44, 12);
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 13px Fredoka, sans-serif';
+                    ctx.textAlign = 'center';
+                    const icon = m.type === 'FIRE_CHEMICAL' ? '⚡' : (isFire ? '🔥' : (m.kind === 'cat' ? '🐱' : '🙋'));
+                    ctx.fillText(isLeft ? `⬅️ ${icon}` : `${icon} ➡️`, 0, -2);
+                    ctx.font = 'bold 11px Inter, sans-serif';
+                    ctx.fillText(`${distMeters}m`, 0, 14);
+                    ctx.restore();
+                }
+            },
+
+            drawMiniMap(ctx, width, truck, missions, heli, time) {
+                const mapW = Math.min(440, width - 28);
+                const mapH = 30;
+                const mx = (width - mapW) / 2;
+                const my = 10;
+
+                ctx.save();
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+                this.roundRect(ctx, mx, my, mapW, mapH, 10);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                const toMapX = (wx) => mx + 12 + (wx / WORLD_CONFIG.width) * (mapW - 24);
+
+                // Garis jalan mini
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                ctx.fillRect(mx + 12, my + 16, mapW - 24, 3);
+
+                // Pos Pemadam
+                ctx.fillStyle = '#f87171';
+                ctx.fillRect(toMapX(180) - 5, my + 8, 10, 10);
+
+                // Titik Hidran
+                ctx.fillStyle = '#38bdf8';
+                for (const h of HYDRANTS) {
+                    ctx.beginPath();
+                    ctx.arc(toMapX(h.x), my + 17, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Misi aktif berkedip
+                const blink = Math.floor(time * 6) % 2 === 0;
+                for (const m of missions) {
+                    const isFire = m.type === 'FIRE' || m.type === 'FIRE_CHEMICAL';
+                    ctx.fillStyle = m.type === 'FIRE_CHEMICAL' ? '#c084fc' : (isFire ? '#fb923c' : '#fde047');
+                    ctx.beginPath();
+                    ctx.arc(toMapX(m.x), my + 12, blink ? 5 : 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Helikopter
+                if (heli.active) {
+                    ctx.fillStyle = '#22d3ee';
+                    ctx.beginPath();
+                    ctx.arc(toMapX(heli.x), my + 7, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Posisi Truk Pemadam
+                const tx = toMapX(truck.x);
+                ctx.fillStyle = '#ffffff';
+                this.roundRect(ctx, tx - 5, my + 13, 10, 8, 2);
+                ctx.fill();
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(tx - 3, my + 15, 6, 4);
+
+                ctx.restore();
+            }
+        };
+
+        // =========================================================================
+        // === LOGIKA GAME ===
+        // =========================================================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Referensi Elemen HUD
+        const hudWaterBar = document.getElementById('hud-water-bar');
+        const hudWaterText = document.getElementById('hud-water-text');
+        const hudScore = document.getElementById('hud-score');
+        const hudMissions = document.getElementById('hud-missions');
+        const hudHighscore = document.getElementById('hud-highscore');
+        const hudRankBadge = document.getElementById('hud-rank-badge');
+        const toastContainer = document.getElementById('toast-container');
+        const garageModal = document.getElementById('garage-modal');
+        const helpModal = document.getElementById('help-modal');
+        const timeIconEl = document.getElementById('time-icon');
+        const timeLabelEl = document.getElementById('time-label');
+        const heliLabelEl = document.getElementById('ctrl-heli-label');
+
+        const state = {
+            width: 960,
+            height: 540,
+            cameraX: 0,
+            time: 0,
+            dayPhase: 0.15,
+            score: 0,
+            highScore: 0,
+            missionsCompleted: 0,
+            totalMissionsEver: 0,
+            missionIdCounter: 1,
+            nextMissionTimer: 2.2,
+            sandboxMode: false,
+            upgrades: { tank: 1, cannon: 1, engine: 1, ladder: 1 },
+            input: {
+                left: false, right: false, sprayKey: false, pointerDown: false,
+                pointerX: 480, pointerY: 220
+            },
+            truck: {
+                x: 240, vx: 0,
+                maxSpeed: 310, accel: 640, friction: 520,
+                facing: 1, wheelAngle: 0,
+                pitch: 0, pitchVel: 0, suspensionY: 0,
+                sirenOn: false,
+                aimAngle: -0.45,
+                water: 100, maxWater: 100,
+                spraySpeed: 590, extinguishPower: 14,
+                sprayCooldown: 0,
+                foamMode: false,
+                ladderUp: false, ladderExt: 0,
+                ladderSpeed: 0.95, ladderReach: 178, rescueRadius: 74,
+                nearRefill: false, refillSourceX: 195, refilling: false
+            },
+            helicopter: {
+                active: false, x: -120, y: 86, cooldown: 0, dropTimer: 0
+            },
+            missions: [],
+            particles: [],
+            traffic: []
+        };
+
+        // ==================== NOTIFIKASI TOAST ====================
+        function showToast(message, type = 'info') {
+            const colors = {
+                info: 'bg-sky-600/95 border-sky-200 text-white',
+                alert: 'bg-rose-600/95 border-rose-200 text-white animate-alert',
+                rescue: 'bg-amber-500/95 border-amber-200 text-amber-950 animate-alert',
+                success: 'bg-emerald-600/95 border-emerald-200 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `px-4 py-2 rounded-2xl border-2 shadow-lg text-xs sm:text-sm font-bold text-center transition-all duration-300 ${colors[type] || colors.info}`;
+            el.textContent = message;
+            toastContainer.appendChild(el);
+            while (toastContainer.children.length > 3) {
+                toastContainer.removeChild(toastContainer.firstChild);
+            }
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3400);
+        }
+
+        // ==================== LOCAL STORAGE: REKOR, UPGRADE, PANGKAT ====================
+        function loadStorage() {
+            try {
+                state.highScore = parseInt(localStorage.getItem(WORLD_CONFIG.highScoreKey) || '0', 10) || 0;
+                state.totalMissionsEver = parseInt(localStorage.getItem(WORLD_CONFIG.totalMissionsKey) || '0', 10) || 0;
+                const rawUp = localStorage.getItem(WORLD_CONFIG.upgradesKey);
+                if (rawUp) {
+                    const parsed = JSON.parse(rawUp);
+                    for (const k of ['tank', 'cannon', 'engine', 'ladder']) {
+                        const lv = parseInt(parsed[k], 10);
+                        if (lv >= 1 && lv <= 3) state.upgrades[k] = lv;
+                    }
+                }
+            } catch (_) {}
+            hudHighscore.textContent = state.highScore;
+            applyUpgrades();
+            updateRankBadge();
+        }
+
+        function saveHighScore() {
+            if (state.score > state.highScore) {
+                state.highScore = state.score;
+                hudHighscore.textContent = state.highScore;
+                try { localStorage.setItem(WORLD_CONFIG.highScoreKey, String(state.highScore)); } catch (_) {}
+            }
+        }
+
+        function saveUpgrades() {
+            try { localStorage.setItem(WORLD_CONFIG.upgradesKey, JSON.stringify(state.upgrades)); } catch (_) {}
+        }
+
+        function updateRankBadge(announce = false) {
+            let currentRank = FIREFIGHTER_RANKS[0];
+            for (const r of FIREFIGHTER_RANKS) {
+                if (state.totalMissionsEver >= r.minMissions) currentRank = r;
+            }
+            const prevText = hudRankBadge.textContent.trim();
+            const nextText = `${currentRank.icon} ${currentRank.title}`;
+            hudRankBadge.textContent = nextText;
+            hudRankBadge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] sm:text-xs font-bold ${currentRank.badgeClass}`;
+            if (announce && prevText && prevText !== nextText) {
+                showToast(`🎖️ Naik Pangkat! Sekarang kamu adalah ${nextText}!`, 'success');
+            }
+        }
+
+        function recordMissionComplete(points, msg) {
+            state.score += points;
+            state.missionsCompleted += 1;
+            state.totalMissionsEver += 1;
+            try { localStorage.setItem(WORLD_CONFIG.totalMissionsKey, String(state.totalMissionsEver)); } catch (_) {}
+            saveHighScore();
+            updateRankBadge(true);
+            AudioEngine.playMissionSuccess();
+            showToast(`${msg} (+${points} Poin)`, 'success');
+        }
+
+        // ==================== GARASI UPGRADE ====================
+        function applyUpgrades() {
+            const truck = state.truck;
+            const prevMax = truck.maxWater;
+            const tankVal = UPGRADE_CONFIG[0].values[state.upgrades.tank - 1];
+            const cannonVal = UPGRADE_CONFIG[1].values[state.upgrades.cannon - 1];
+            const engineVal = UPGRADE_CONFIG[2].values[state.upgrades.engine - 1];
+            const ladderVal = UPGRADE_CONFIG[3].values[state.upgrades.ladder - 1];
+
+            truck.maxWater = tankVal;
+            truck.water = tankVal > prevMax ? tankVal : Math.min(truck.water, tankVal);
+            truck.spraySpeed = cannonVal.speed;
+            truck.extinguishPower = cannonVal.power;
+            truck.maxSpeed = engineVal.maxSpeed;
+            truck.accel = engineVal.accel;
+            truck.friction = engineVal.friction;
+            truck.ladderSpeed = ladderVal.speed;
+            truck.ladderReach = ladderVal.reach;
+            truck.rescueRadius = ladderVal.radius;
+        }
+
+        function buyUpgrade(upgradeId) {
+            const cfg = UPGRADE_CONFIG.find(u => u.id === upgradeId);
+            if (!cfg) return;
+            const lv = state.upgrades[upgradeId];
+            if (lv >= 3) return;
+            const cost = cfg.costs[lv];
+            if (state.score < cost) {
+                showToast(`⚠️ Poin belum cukup! Butuh ${cost} Poin Penyelamatan.`, 'alert');
+                return;
+            }
+            state.score -= cost;
+            state.upgrades[upgradeId] = lv + 1;
+            applyUpgrades();
+            saveUpgrades();
+            AudioEngine.playMissionSuccess();
+            renderGarageModal();
+            updateHUD();
+            showToast(`🔧 ${cfg.name} ditingkatkan ke Lv ${lv + 1}!`, 'success');
+        }
+
+        function renderGarageModal() {
+            document.getElementById('garage-points').textContent = state.score;
+            const listEl = document.getElementById('garage-list');
+            listEl.innerHTML = '';
+            for (const cfg of UPGRADE_CONFIG) {
+                const lv = state.upgrades[cfg.id];
+                const isMax = lv >= 3;
+                const cost = isMax ? 0 : cfg.costs[lv];
+                const canAfford = state.score >= cost;
+                const card = document.createElement('div');
+                card.className = 'flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border-2 border-slate-200';
+                card.innerHTML = `
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-xl shrink-0">${cfg.icon}</div>
+                        <div>
+                            <div class="font-bold text-sm text-slate-800">${cfg.name} <span class="text-xs px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Lv ${lv}/3</span></div>
+                            <div class="text-xs text-slate-500">${cfg.desc}</div>
+                            <div class="text-[11px] font-semibold text-sky-700 mt-0.5">Saat ini: ${cfg.unitLabel(cfg.values[lv - 1])}</div>
+                        </div>
+                    </div>
+                    <button type="button" data-upgrade="${cfg.id}" ${isMax ? 'disabled' : ''}
+                        class="toy-btn shrink-0 px-3 py-2 rounded-xl font-bold text-xs border-2 ${
+                            isMax ? 'bg-emerald-100 border-emerald-300 text-emerald-800 cursor-default'
+                            : (canAfford ? 'bg-amber-400 hover:bg-amber-300 border-amber-500 text-amber-950' : 'bg-slate-200 border-slate-300 text-slate-500')
+                        }">
+                        ${isMax ? '✅ MAKS' : `⬆️ ${cost} Poin`}
+                    </button>`;
+                listEl.appendChild(card);
+            }
+            listEl.querySelectorAll('button[data-upgrade]').forEach((btn) => {
+                btn.addEventListener('click', () => buyUpgrade(btn.getAttribute('data-upgrade')));
+            });
+        }
+
+        // ==================== LALU LINTAS & AKSI KONTROL ====================
+        function initTraffic() {
+            state.traffic = [];
+            [580, 1280, 1940, 2620, 3260].forEach((sx, i) => {
+                state.traffic.push({
+                    x: sx, dir: i % 2 === 0 ? 1 : -1,
+                    baseSpeed: 68 + (i % 3) * 18, speed: 68 + (i % 3) * 18,
+                    yielding: false, color: TRAFFIC_PALETTE[i % TRAFFIC_PALETTE.length]
+                });
+            });
+        }
+
+        function toggleSiren() {
+            AudioEngine.init();
+            state.truck.sirenOn = !state.truck.sirenOn;
+            const btn = document.getElementById('ctrl-siren');
+            btn.classList.toggle('ring-4', state.truck.sirenOn);
+            btn.classList.toggle('ring-rose-300', state.truck.sirenOn);
+            showToast(state.truck.sirenOn ? '🚨 Sirene Menyala! Mobil warga akan menepi.' : '🔕 Sirene Dimatikan.', 'info');
+        }
+
+        function toggleLadder() {
+            AudioEngine.init();
+            state.truck.ladderUp = !state.truck.ladderUp;
+            const btn = document.getElementById('ctrl-ladder');
+            btn.classList.toggle('ring-4', state.truck.ladderUp);
+            btn.classList.toggle('ring-orange-300', state.truck.ladderUp);
+        }
+
+        function toggleFoamMode() {
+            AudioEngine.init();
+            state.truck.foamMode = !state.truck.foamMode;
+            const btn = document.getElementById('ctrl-foam');
+            btn.classList.toggle('ring-4', state.truck.foamMode);
+            btn.classList.toggle('ring-violet-300', state.truck.foamMode);
+            showToast(state.truck.foamMode ? '🫧 Mode Busa Kimia Aktif! Padamkan Api Listrik/Minyak (⚡).' : '💦 Kembali ke Mode Air Biasa.', 'info');
+        }
+
+        function triggerRefill() {
+            AudioEngine.init();
+            const truck = state.truck;
+            if (!truck.nearRefill) {
+                showToast('🚰 Parkirkan truk di dekat Hidran Merah atau Pos Pemadam dulu!', 'info');
+                return;
+            }
+            if (truck.water >= truck.maxWater - 1) {
+                showToast('💧 Tangki air sudah penuh 100%!', 'info');
+                return;
+            }
+            truck.vx = 0;
+            truck.refilling = true;
+            showToast('🚰 Selang terhubung! Mengisi ulang tangki air...', 'info');
+        }
+
+        function toggleSandboxMode() {
+            AudioEngine.init();
+            state.sandboxMode = !state.sandboxMode;
+            document.getElementById('btn-sandbox').classList.toggle('ring-4', state.sandboxMode);
+            document.getElementById('btn-sandbox').classList.toggle('ring-fuchsia-400', state.sandboxMode);
+            document.getElementById('sandbox-banner').classList.toggle('hidden', !state.sandboxMode);
+            showToast(state.sandboxMode ? '🧪 Mode Sandbox Aktif: Klik gedung/pohon untuk memicu Api/Evakuasi!' : '🧪 Mode Sandbox Dimatikan.', 'info');
+        }
+
+        function cycleTimeOfDay() {
+            AudioEngine.init();
+            if (state.dayPhase < 0.42) state.dayPhase = 0.52;
+            else if (state.dayPhase < 0.65) state.dayPhase = 0.76;
+            else state.dayPhase = 0.15;
+            const l = getTimeLighting(state.dayPhase);
+            showToast(`${l.icon} Waktu Kota diubah ke ${l.label}!`, 'info');
+        }
+
+        function callHelicopter() {
+            AudioEngine.init();
+            if (state.helicopter.active) {
+                showToast('🚁 Helikopter Air sedang beroperasi di langit kota!', 'info');
+                return;
+            }
+            if (state.helicopter.cooldown > 0) {
+                showToast(`⏳ Helikopter sedang isi ulang air (${Math.ceil(state.helicopter.cooldown)} dtk lagi).`, 'info');
+                return;
+            }
+            state.helicopter.active = true;
+            state.helicopter.x = Math.max(0, state.cameraX - 120);
+            state.helicopter.y = 82;
+            state.helicopter.cooldown = WORLD_CONFIG.heliCooldown;
+            AudioEngine.playDispatchAlert();
+            showToast('🚁 Bantuan Helikopter Water Bomber meluncur menjatuhkan bom air!', 'success');
+        }
+
+        function takeActionPhoto() {
+            AudioEngine.init();
+            const flash = document.getElementById('camera-flash');
+            flash.style.opacity = '0.85';
+            setTimeout(() => { flash.style.opacity = '0'; }, 160);
+
+            try {
+                const out = document.createElement('canvas');
+                const pad = 28;
+                const headerH = 74;
+                const footerH = 44;
+                out.width = canvas.width + pad * 2;
+                out.height = canvas.height + headerH + footerH + pad;
+                const octx = out.getContext('2d');
+
+                // Latar kertas koran hangat
+                octx.fillStyle = '#fefce8';
+                octx.fillRect(0, 0, out.width, out.height);
+                octx.strokeStyle = '#1e293b';
+                octx.lineWidth = 6;
+                octx.strokeRect(10, 10, out.width - 20, out.height - 20);
+
+                // Kepala Koran "BERITA KOTA MINI"
+                octx.fillStyle = '#0f172a';
+                octx.font = 'bold 34px Fredoka, Georgia, serif';
+                octx.textAlign = 'center';
+                octx.fillText('📰 BERITA KOTA MINI — AKSI PEMADAM', out.width / 2, 54);
+
+                // Gambar tangkapan layar kanvas
+                octx.drawImage(canvas, pad, headerH);
+                octx.strokeStyle = '#334155';
+                octx.lineWidth = 3;
+                octx.strokeRect(pad, headerH, canvas.width, canvas.height);
+
+                // Stempel merah pojok kanan atas foto
+                octx.save();
+                octx.translate(out.width - 135, headerH + 46);
+                octx.rotate(-0.14);
+                octx.fillStyle = 'rgba(220, 38, 38, 0.9)';
+                octx.fillRect(-88, -20, 176, 38);
+                octx.fillStyle = '#ffffff';
+                octx.font = 'bold 16px Fredoka, sans-serif';
+                octx.fillText('★ HERO PATROL ★', 0, 5);
+                octx.restore();
+
+                // Keterangan bawah koran
+                octx.fillStyle = '#334155';
+                octx.font = 'bold 18px Inter, sans-serif';
+                octx.fillText(`Poin: ${state.score}  |  Misi Selesai: ${state.missionsCompleted}  |  ${hudRankBadge.textContent.trim()}`, out.width / 2, out.height - 22);
+
+                const link = document.createElement('a');
+                link.download = `berita-kota-mini-${Date.now()}.png`;
+                link.href = out.toDataURL('image/png');
+                link.click();
+                showToast('📸 Foto Aksi "BERITA KOTA MINI" berhasil diunduh (PNG)!', 'success');
+            } catch (_) {
+                showToast('⚠️ Gagal mengambil foto aksi di browser ini.', 'alert');
+            }
+        }
+
+        // ==================== SPAWN MISI & KEBAKARAN BESAR ====================
+        function spawnMajorFireEvent(harbor) {
+            state.missions.push({
+                id: state.missionIdCounter++,
+                type: 'FIRE',
+                buildingId: harbor.id,
+                buildingName: harbor.name,
+                x: harbor.x + 175,
+                spreadTimer: 12,
+                spots: harbor.fireSpots.slice(0, 3).map((sp, idx) => ({
+                    spotIndex: idx, x: harbor.x + sp.dx, dy: sp.dy, heat: 100
+                }))
+            });
+            harbor.rescueSpots.forEach((rs) => {
+                state.missions.push({
+                    id: state.missionIdCounter++,
+                    type: 'RESCUE_CITIZEN',
+                    buildingId: harbor.id,
+                    buildingName: harbor.name,
+                    kind: 'citizen',
+                    x: harbor.x + rs.dx,
+                    dy: rs.dy,
+                    progress: 0,
+                    duration: MISSION_TYPES.RESCUE_CITIZEN.rescueDuration,
+                    points: 180
+                });
+            });
+            AudioEngine.playDispatchAlert();
+            showToast('🚨⚓ DARURAT KEBAKARAN BESAR di Gudang Pelabuhan! Panggil Helikopter (H) & Tangga (L)!', 'alert');
+        }
+
+        function spawnMission() {
+            if (state.missions.length >= WORLD_CONFIG.maxActiveMissions) return;
+            const busyIds = new Set(state.missions.map(m => m.buildingId));
+
+            // 16% peluang Darurat Kebakaran Besar di Gudang Pelabuhan jika sedang tidak ada misi
+            const harbor = CITY_BUILDINGS.find(b => b.isMajorHazard);
+            if (harbor && !busyIds.has(harbor.id) && state.missions.length === 0 && Math.random() < 0.16) {
+                spawnMajorFireEvent(harbor);
+                return;
+            }
+
+            const fireCandidates = CITY_BUILDINGS.filter(b => b.fireSpots.length > 0 && !b.isMajorHazard && !busyIds.has(b.id));
+            const rescueCandidates = CITY_BUILDINGS.filter(b => b.rescueSpots.length > 0 && !b.isMajorHazard && !busyIds.has(b.id));
+            const chooseRescue = rescueCandidates.length > 0 && (fireCandidates.length === 0 || Math.random() < 0.32);
+
+            if (chooseRescue) {
+                const building = rescueCandidates[Math.floor(Math.random() * rescueCandidates.length)];
+                const rs = building.rescueSpots[Math.floor(Math.random() * building.rescueSpots.length)];
+                const mType = rs.kind === 'cat' ? MISSION_TYPES.RESCUE_CAT : MISSION_TYPES.RESCUE_CITIZEN;
+                state.missions.push({
+                    id: state.missionIdCounter++,
+                    type: mType.id,
+                    buildingId: building.id,
+                    buildingName: building.name,
+                    kind: rs.kind,
+                    x: building.x + rs.dx,
+                    dy: rs.dy,
+                    progress: 0,
+                    duration: mType.rescueDuration,
+                    points: mType.basePoints
+                });
+                AudioEngine.playDispatchAlert();
+                showToast(`🚨 ${rs.kind === 'cat' ? '🐱' : '🙋'} ${rs.label}! Naikkan Tangga (L)!`, 'rescue');
+            } else if (fireCandidates.length > 0) {
+                const building = fireCandidates[Math.floor(Math.random() * fireCandidates.length)];
+                const spotIdx = Math.floor(Math.random() * building.fireSpots.length);
+                const spot = building.fireSpots[spotIdx];
+                const isChem = Boolean(building.chemicalProne) || Math.random() < 0.22;
+                const mType = isChem ? MISSION_TYPES.FIRE_CHEMICAL : MISSION_TYPES.FIRE;
+                state.missions.push({
+                    id: state.missionIdCounter++,
+                    type: mType.id,
+                    buildingId: building.id,
+                    buildingName: building.name,
+                    x: building.x + spot.dx,
+                    spreadTimer: mType.spreadTime,
+                    spots: [{ spotIndex: spotIdx, x: building.x + spot.dx, dy: spot.dy, heat: 100 }]
+                });
+                AudioEngine.playDispatchAlert();
+                showToast(
+                    isChem ? `🚨 ⚡ Api Listrik/Minyak di ${building.name}! Gunakan Busa Kimia (F)!`
+                           : `🚨 🔥 Kebakaran di ${building.name}! Segera padamkan!`,
+                    'alert'
+                );
+            }
+        }
+
+        function handleSandboxClick(pointerX, pointerY) {
+            const worldX = pointerX + state.cameraX;
+            const groundY = state.height - WORLD_CONFIG.groundHeight;
+            const clicked = CITY_BUILDINGS.find(b =>
+                worldX >= b.x && worldX <= b.x + b.width &&
+                pointerY >= groundY - b.height - 40 && pointerY <= groundY + 10
+            );
+            if (!clicked || clicked.isRefillStation) return false;
+
+            if (clicked.isMajorHazard && !state.missions.some(m => m.buildingId === clicked.id)) {
+                spawnMajorFireEvent(clicked);
+                return true;
+            }
+            const canRescue = clicked.rescueSpots.length > 0 && !state.missions.some(m => m.buildingId === clicked.id && (m.type === 'RESCUE_CAT' || m.type === 'RESCUE_CITIZEN'));
+            if (canRescue && Math.random() < 0.45) {
+                const rs = clicked.rescueSpots[Math.floor(Math.random() * clicked.rescueSpots.length)];
+                const mType = rs.kind === 'cat' ? MISSION_TYPES.RESCUE_CAT : MISSION_TYPES.RESCUE_CITIZEN;
+                state.missions.push({
+                    id: state.missionIdCounter++,
+                    type: mType.id, buildingId: clicked.id, buildingName: clicked.name,
+                    kind: rs.kind, x: clicked.x + rs.dx, dy: rs.dy,
+                    progress: 0, duration: mType.rescueDuration, points: mType.basePoints
+                });
+                AudioEngine.playDispatchAlert();
+                showToast(`🧪 Sandbox: ${rs.label} butuh evakuasi tangga!`, 'rescue');
+                return true;
+            }
+            if (clicked.fireSpots.length > 0) {
+                const isChem = Boolean(clicked.chemicalProne) || Math.random() < 0.25;
+                const spotIdx = Math.floor(Math.random() * clicked.fireSpots.length);
+                const spot = clicked.fireSpots[spotIdx];
+                state.missions.push({
+                    id: state.missionIdCounter++,
+                    type: isChem ? 'FIRE_CHEMICAL' : 'FIRE',
+                    buildingId: clicked.id, buildingName: clicked.name,
+                    x: clicked.x + spot.dx,
+                    spreadTimer: 11,
+                    spots: [{ spotIndex: spotIdx, x: clicked.x + spot.dx, dy: spot.dy, heat: 100 }]
+                });
+                AudioEngine.playDispatchAlert();
+                showToast(`🧪 Sandbox: ${isChem ? '⚡ Api Listrik' : '🔥 Kebakaran'} dipicu di ${clicked.name}!`, 'alert');
+                return true;
+            }
+            return false;
+        }
+
+        // ==================== PARTIKEL & UPDATE LOOP ====================
+        function spawnParticle(opts) {
+            if (state.particles.length > 340) state.particles.shift();
+            state.particles.push(opts);
+        }
+
+        function updateHUD() {
+            const pct = Math.round((state.truck.water / state.truck.maxWater) * 100);
+            hudWaterText.textContent = `${pct}%`;
+            hudWaterBar.style.width = `${pct}%`;
+            hudWaterBar.className = `h-full transition-all duration-100 rounded-full ${
+                pct < 25 ? 'bg-gradient-to-r from-red-500 to-rose-500' : 'bg-gradient-to-r from-sky-400 to-blue-500'
+            }`;
+            hudScore.textContent = state.score;
+            hudMissions.textContent = state.missionsCompleted;
+
+            const l = getTimeLighting(state.dayPhase);
+            timeIconEl.textContent = l.icon;
+            timeLabelEl.textContent = l.label;
+
+            if (state.helicopter.cooldown > 0) {
+                heliLabelEl.textContent = `Heli (${Math.ceil(state.helicopter.cooldown)}s)`;
+            } else {
+                heliLabelEl.textContent = 'Helikopter (H)';
+            }
+        }
+
+        function update(dt) {
+            state.time += dt;
+            state.dayPhase = (state.dayPhase + dt / WORLD_CONFIG.dayCycleDuration) % 1;
+
+            const truck = state.truck;
+            const groundY = state.height - WORLD_CONFIG.groundHeight;
+            const roadBaseY = groundY + WORLD_CONFIG.sidewalkHeight + 48;
+
+            // 1. Kemudi Truk & Suspensi Membal
+            const moveDir = (state.input.right ? 1 : 0) - (state.input.left ? 1 : 0);
+            const prevVx = truck.vx;
+
+            if (moveDir !== 0) {
+                truck.refilling = false;
+                truck.vx += moveDir * truck.accel * dt;
+                truck.vx = Math.max(-truck.maxSpeed, Math.min(truck.maxSpeed, truck.vx));
+                truck.facing = moveDir;
+            } else {
+                if (Math.abs(truck.vx) < truck.friction * dt) {
+                    truck.vx = 0;
+                } else {
+                    truck.vx -= Math.sign(truck.vx) * truck.friction * dt;
+                }
+            }
+
+            const dvx = (truck.vx - prevVx) / Math.max(dt, 0.001);
+            truck.pitchVel += (-dvx * 0.000055 - truck.pitch * 34 - truck.pitchVel * 7.5) * dt;
+            truck.pitch = Math.max(-0.08, Math.min(0.08, truck.pitch + truck.pitchVel * dt));
+            truck.suspensionY = Math.abs(truck.vx) > 12 ? Math.sin(state.time * 24) * 1.1 : 0;
+
+            truck.x = Math.max(90, Math.min(WORLD_CONFIG.width - 90, truck.x + truck.vx * dt));
+            truck.wheelAngle += (truck.vx * dt) / 15;
+
+            // Kamera halus mengikuti truk
+            const targetCam = Math.max(0, Math.min(WORLD_CONFIG.width - state.width, truck.x - state.width * 0.42));
+            state.cameraX += (targetCam - state.cameraX) * Math.min(1, dt * 6.5);
+
+            // 2. Arah Laras Meriam Air mengikuti kursor/sentuhan
+            const cannonWorldX = truck.x + 4 * truck.facing;
+            const cannonWorldY = roadBaseY - 48;
+            const aimWorldX = state.input.pointerX + state.cameraX;
+            const aimWorldY = state.input.pointerY;
+            truck.aimAngle = Math.atan2(aimWorldY - cannonWorldY, aimWorldX - cannonWorldX);
+
+            // 3. Semprotan Air / Busa Kimia
+            const isSpraying = (state.input.sprayKey || (state.input.pointerDown && !state.sandboxMode)) && !truck.refilling;
+            if (isSpraying && truck.water > 0.5) {
+                truck.sprayCooldown -= dt;
+                truck.water = Math.max(0, truck.water - 12.5 * dt);
+                if (truck.sprayCooldown <= 0) {
+                    truck.sprayCooldown = 0.022;
+                    for (let i = 0; i < 2; i++) {
+                        const spread = (Math.random() - 0.5) * 0.14;
+                        const ang = truck.aimAngle + spread;
+                        const spd = truck.spraySpeed * (0.9 + Math.random() * 0.16);
+                        spawnParticle({
+                            kind: truck.foamMode ? 'foam' : 'water',
+                            x: cannonWorldX + Math.cos(ang) * 24,
+                            y: cannonWorldY + Math.sin(ang) * 24,
+                            vx: Math.cos(ang) * spd + truck.vx * 0.25,
+                            vy: Math.sin(ang) * spd,
+                            size: truck.foamMode ? (6 + Math.random() * 4) : (4 + Math.random() * 2.5),
+                            color: truck.foamMode ? '#f5f3ff' : (Math.random() < 0.5 ? '#38bdf8' : '#bae6fd'),
+                            life: 1.15, maxLife: 1.15
+                        });
+                    }
+                }
+            }
+
+            // 4. Cek Dekat Hidran / Pos Pemadam & Pengisian Air
+            let nearestRefill = null;
+            let bestDist = 86;
+            const refillPoints = [195, ...HYDRANTS.map(h => h.x)];
+            for (const rx of refillPoints) {
+                const d = Math.abs(truck.x - rx);
+                if (d < bestDist) {
+                    bestDist = d;
+                    nearestRefill = rx;
+                }
+            }
+            truck.nearRefill = nearestRefill !== null;
+            if (nearestRefill !== null) truck.refillSourceX = nearestRefill;
+
+            if (truck.refilling) {
+                if (!truck.nearRefill) {
+                    truck.refilling = false;
+                } else {
+                    truck.water = Math.min(truck.maxWater, truck.water + 42 * dt);
+                    if (truck.water >= truck.maxWater) {
+                        truck.refilling = false;
+                        showToast('💧 Tangki Air penuh 100%! Siap bertugas lagi!', 'success');
+                    }
+                }
+            }
+
+            // 5. Animasi Tangga Hidrolik
+            const targetLadder = truck.ladderUp ? 1 : 0;
+            if (truck.ladderExt < targetLadder) {
+                truck.ladderExt = Math.min(1, truck.ladderExt + truck.ladderSpeed * dt);
+            } else if (truck.ladderExt > targetLadder) {
+                truck.ladderExt = Math.max(0, truck.ladderExt - truck.ladderSpeed * dt);
+            }
+
+            // 6. Lalu Lintas Kota Reaktif terhadap Sirene
+            for (const car of state.traffic) {
+                const distToTruck = Math.abs(car.x - truck.x);
+                car.yielding = truck.sirenOn && distToTruck < 250;
+                const targetSpd = car.yielding ? 14 : car.baseSpeed;
+                car.speed += (targetSpd - car.speed) * Math.min(1, dt * 5);
+                car.x += car.dir * car.speed * dt;
+                if (car.x > WORLD_CONFIG.width + 60) car.x = -60;
+                if (car.x < -60) car.x = WORLD_CONFIG.width + 60;
+            }
+
+            // 7. Helikopter Air (Water Bomber)
+            if (state.helicopter.cooldown > 0) {
+                state.helicopter.cooldown = Math.max(0, state.helicopter.cooldown - dt);
+            }
+            if (state.helicopter.active) {
+                state.helicopter.x += 285 * dt;
+                state.helicopter.dropTimer -= dt;
+                if (state.helicopter.dropTimer <= 0) {
+                    state.helicopter.dropTimer = 0.045;
+                    for (let i = 0; i < 3; i++) {
+                        spawnParticle({
+                            kind: 'heli_water',
+                            x: state.helicopter.x + (Math.random() - 0.5) * 32,
+                            y: state.helicopter.y + 18,
+                            vx: 65 + (Math.random() - 0.5) * 50,
+                            vy: 140 + Math.random() * 80,
+                            size: 6 + Math.random() * 3,
+                            color: '#7dd3fc',
+                            life: 1.4, maxLife: 1.4
+                        });
+                    }
+                }
+                if (state.helicopter.x > state.cameraX + state.width + 180 || state.helicopter.x > WORLD_CONFIG.width + 120) {
+                    state.helicopter.active = false;
+                }
+            }
+
+            // 8. Update Partikel (Air, Busa, Bom Air, Asap, Uap, Percikan)
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.life -= dt;
+                if (p.life <= 0) {
+                    state.particles.splice(i, 1);
+                    continue;
+                }
+                if (p.kind === 'water' || p.kind === 'foam' || p.kind === 'heli_water') {
+                    p.vy += WORLD_CONFIG.gravity * (p.kind === 'foam' ? 0.55 : 1) * dt;
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+
+                    // Cek benturan dengan titik api
+                    let hit = false;
+                    for (const m of state.missions) {
+                        if (m.type !== 'FIRE' && m.type !== 'FIRE_CHEMICAL') continue;
+                        const isChem = m.type === 'FIRE_CHEMICAL';
+                        for (const s of m.spots) {
+                            const sy = groundY - s.dy;
+                            if (Math.hypot(p.x - s.x, p.y - sy) < 34) {
+                                hit = true;
+                                if (isChem && p.kind === 'water') {
+                                    // Air biasa pada Api Listrik -> percikan bunga api!
+                                    AudioEngine.playSparkZap();
+                                    spawnParticle({
+                                        kind: 'spark', x: s.x, y: sy,
+                                        vx: (Math.random() - 0.5) * 180, vy: -80 - Math.random() * 120,
+                                        size: 3.5, color: '#fde047', life: 0.35, maxLife: 0.35
+                                    });
+                                } else {
+                                    const power = p.kind === 'heli_water' ? 28 : truck.extinguishPower;
+                                    s.heat = Math.max(0, s.heat - power * 0.42);
+                                    AudioEngine.playSteamHiss();
+                                    spawnParticle({
+                                        kind: 'steam', x: s.x + (Math.random() - 0.5) * 16, y: sy - 10,
+                                        vx: (Math.random() - 0.5) * 28, vy: -45 - Math.random() * 35,
+                                        size: 9 + Math.random() * 6, color: 'rgba(255,255,255,0.85)',
+                                        life: 0.55, maxLife: 0.55
+                                    });
+                                }
+                                break;
+                            }
+                        }
+                        if (hit) break;
+                    }
+                    if (hit || p.y > roadBaseY + 20) {
+                        state.particles.splice(i, 1);
+                    }
+                } else {
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                }
+            }
+
+            // 9. Update Misi (Api Merambat, Padam, & Evakuasi Tangga)
+            const ladderBaseX = truck.x - 18 * truck.facing;
+            const ladderBaseY = roadBaseY - 44;
+            const ladderAngle = truck.facing === 1 ? -Math.PI * 0.36 : -Math.PI * 0.64;
+            const ladderLen = 42 + truck.ladderExt * (truck.ladderReach - 42);
+            const ladderTipX = ladderBaseX + Math.cos(ladderAngle) * ladderLen;
+            const ladderTipY = ladderBaseY + Math.sin(ladderAngle) * ladderLen;
+
+            for (let i = state.missions.length - 1; i >= 0; i--) {
+                const m = state.missions[i];
+                if (m.type === 'FIRE' || m.type === 'FIRE_CHEMICAL') {
+                    // Kepulan asap hitam berkala
+                    if (Math.random() < 0.25 && m.spots.length > 0) {
+                        const s = m.spots[Math.floor(Math.random() * m.spots.length)];
+                        spawnParticle({
+                            kind: 'smoke', x: s.x + (Math.random() - 0.5) * 14, y: groundY - s.dy - 24,
+                            vx: (Math.random() - 0.5) * 20, vy: -38 - Math.random() * 24,
+                            size: 11 + Math.random() * 8, color: 'rgba(51, 65, 85, 0.55)',
+                            life: 1.1, maxLife: 1.1
+                        });
+                    }
+
+                    // Hapus titik api yang sudah padam
+                    m.spots = m.spots.filter(s => s.heat > 0);
+                    if (m.spots.length === 0) {
+                        const mCfg = MISSION_TYPES[m.type];
+                        recordMissionComplete(mCfg.basePoints, `✅ Api di ${m.buildingName} padam total!`);
+                        state.missions.splice(i, 1);
+                        continue;
+                    }
+
+                    // Api merambat ke jendela sebelah jika dibiarkan terlalu lama
+                    m.spreadTimer -= dt;
+                    if (m.spreadTimer <= 0) {
+                        m.spreadTimer = MISSION_TYPES[m.type].spreadTime;
+                        const bld = CITY_BUILDINGS.find(b => b.id === m.buildingId);
+                        if (bld && m.spots.length < bld.fireSpots.length) {
+                            const used = new Set(m.spots.map(s => s.spotIndex));
+                            const nextIdx = bld.fireSpots.findIndex((_, idx) => !used.has(idx));
+                            if (nextIdx !== -1) {
+                                const ns = bld.fireSpots[nextIdx];
+                                m.spots.push({ spotIndex: nextIdx, x: bld.x + ns.dx, dy: ns.dy, heat: 100 });
+                                showToast(`🔥 Api merambat di ${bld.name}!`, 'alert');
+                            }
+                        }
+                    }
+                } else {
+                    // Evakuasi Kucing / Warga dengan Tangga Hidrolik
+                    const ry = groundY - m.dy;
+                    const distTip = Math.hypot(ladderTipX - m.x, ladderTipY - ry);
+                    const distX = Math.abs(truck.x - m.x);
+                    if (truck.ladderExt > 0.45 && (distTip < truck.rescueRadius || (distX < 92 && truck.ladderExt > 0.72))) {
+                        m.progress += dt;
+                        if (m.progress >= m.duration) {
+                            recordMissionComplete(m.points, `🎉 ${m.kind === 'cat' ? 'Kucing' : 'Warga'} berhasil dievakuasi dengan aman!`);
+                            state.missions.splice(i, 1);
+                        }
+                    } else {
+                        m.progress = Math.max(0, m.progress - dt * 0.5);
+                    }
+                }
+            }
+
+            // 10. Timer Spawn Misi Otomatis
+            state.nextMissionTimer -= dt;
+            if (state.nextMissionTimer <= 0) {
+                spawnMission();
+                state.nextMissionTimer = WORLD_CONFIG.missionIntervalMin +
+                    Math.random() * (WORLD_CONFIG.missionIntervalMax - WORLD_CONFIG.missionIntervalMin);
+            }
+
+            // 11. Update Audio Sintetis Kontinu & HUD
+            AudioEngine.updateContinuous(dt, {
+                sirenOn: truck.sirenOn,
+                spraying: isSpraying,
+                refilling: truck.refilling,
+                waterLevel: truck.water,
+                foamMode: truck.foamMode,
+                heliActive: state.helicopter.active
+            });
+            updateHUD();
+        }
+
+        function render() {
+            const groundY = state.height - WORLD_CONFIG.groundHeight;
+            const lighting = getTimeLighting(state.dayPhase);
+
+            ctx.clearRect(0, 0, state.width, state.height);
+
+            // 1. Langit & Latar Parallax
+            Renderer.drawSkyAndBackdrop(ctx, state.width, state.height, state.cameraX, state.time, lighting);
+
+            // 2. Dunia Kota (mengikuti kamera horizontal)
+            ctx.save();
+            ctx.translate(-state.cameraX, 0);
+
+            Renderer.drawRoadAndSidewalk(ctx, groundY, state.width, state.height);
+            Renderer.drawBuildings(ctx, groundY, lighting.nightFactor);
+            Renderer.drawStreetLamps(ctx, groundY, lighting.nightFactor);
+            Renderer.drawHydrants(ctx, groundY, state.truck.nearRefill ? state.truck.refillSourceX : -999);
+            Renderer.drawTraffic(ctx, state.traffic, groundY, state.time, lighting.nightFactor);
+            Renderer.drawMissions(ctx, state.missions, groundY, state.time, lighting.nightFactor);
+            if (state.truck.refilling) {
+                Renderer.drawRefillHose(ctx, state.truck, groundY, state.time);
+            }
+            Renderer.drawFireTruck(ctx, state.truck, groundY, state.time, lighting.nightFactor);
+            Renderer.drawHelicopter(ctx, state.helicopter, state.time);
+            Renderer.drawParticles(ctx, state.particles);
+            Renderer.drawContextPrompts(ctx, state.truck, groundY, state.time);
+
+            ctx.restore();
+
+            // 3. Lapisan Gelap Malam Halus
+            if (lighting.nightFactor > 0.05) {
+                ctx.fillStyle = `rgba(15, 23, 42, ${(lighting.nightFactor * 0.28).toFixed(2)})`;
+                ctx.fillRect(0, 0, state.width, state.height);
+            }
+
+            // 4. Elemen Overlay Layar (Panah Darurat & Mini-Peta Radar)
+            Renderer.drawOffscreenIndicators(ctx, state.missions, state.cameraX, state.width, state.time);
+            Renderer.drawMiniMap(ctx, state.width, state.truck, state.missions, state.helicopter, state.time);
+        }
+
+        // ==================== RESIZE & EVENT LISTENERS ====================
+        function handleResize() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            state.width = Math.max(320, Math.floor(rect.width));
+            state.height = Math.max(260, Math.floor(rect.height));
+            canvas.width = state.width * dpr;
+            canvas.height = state.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function bindEvents() {
+            window.addEventListener('resize', handleResize);
+
+            // Keyboard
+            window.addEventListener('keydown', (e) => {
+                if (e.repeat) return;
+                const k = e.key.toLowerCase();
+                if (k === 'arrowleft' || k === 'a') state.input.left = true;
+                if (k === 'arrowright' || k === 'd') state.input.right = true;
+                if (e.code === 'Space') { e.preventDefault(); AudioEngine.init(); state.input.sprayKey = true; }
+                if (k === 's') toggleSiren();
+                if (k === 'l') toggleLadder();
+                if (k === 'e') triggerRefill();
+                if (k === 'f') toggleFoamMode();
+                if (k === 'h') callHelicopter();
+                if (k === 'p') takeActionPhoto();
+            });
+            window.addEventListener('keyup', (e) => {
+                const k = e.key.toLowerCase();
+                if (k === 'arrowleft' || k === 'a') state.input.left = false;
+                if (k === 'arrowright' || k === 'd') state.input.right = false;
+                if (e.code === 'Space') state.input.sprayKey = false;
+            });
+
+            // Pointer (Mouse & Sentuh pada Kanvas)
+            const updatePointerPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                state.input.pointerX = e.clientX - rect.left;
+                state.input.pointerY = e.clientY - rect.top;
+            };
+            canvas.addEventListener('pointerdown', (e) => {
+                AudioEngine.init();
+                updatePointerPos(e);
+                if (state.sandboxMode) {
+                    handleSandboxClick(state.input.pointerX, state.input.pointerY);
+                } else {
+                    state.input.pointerDown = true;
+                }
+            });
+            window.addEventListener('pointermove', updatePointerPos);
+            window.addEventListener('pointerup', () => { state.input.pointerDown = false; });
+
+            // Tombol Hold Kemudi & Semprot
+            const bindHold = (id, key) => {
+                const el = document.getElementById(id);
+                const start = (e) => { e.preventDefault(); AudioEngine.init(); state.input[key] = true; el.classList.add('active-press'); };
+                const end = () => { state.input[key] = false; el.classList.remove('active-press'); };
+                el.addEventListener('pointerdown', start);
+                el.addEventListener('pointerup', end);
+                el.addEventListener('pointerleave', end);
+                el.addEventListener('pointercancel', end);
+            };
+            bindHold('ctrl-left', 'left');
+            bindHold('ctrl-right', 'right');
+            bindHold('ctrl-spray', 'sprayKey');
+
+            // Tombol Aksi Bawah & Atas
+            document.getElementById('ctrl-siren').addEventListener('click', toggleSiren);
+            document.getElementById('ctrl-ladder').addEventListener('click', toggleLadder);
+            document.getElementById('ctrl-refill').addEventListener('click', triggerRefill);
+            document.getElementById('ctrl-foam').addEventListener('click', toggleFoamMode);
+            document.getElementById('ctrl-heli').addEventListener('click', callHelicopter);
+            document.getElementById('btn-sandbox').addEventListener('click', toggleSandboxMode);
+            document.getElementById('btn-time').addEventListener('click', cycleTimeOfDay);
+            document.getElementById('btn-photo').addEventListener('click', takeActionPhoto);
+
+            // Tombol Mute
+            document.getElementById('btn-mute').addEventListener('click', () => {
+                AudioEngine.init();
+                const muted = AudioEngine.toggleMute();
+                document.getElementById('mute-icon').textContent = muted ? '🔇' : '🔊';
+            });
+
+            // Modal Panduan & Garasi
+            document.getElementById('btn-help').addEventListener('click', () => helpModal.classList.remove('hidden'));
+            document.getElementById('btn-close-help').addEventListener('click', () => helpModal.classList.add('hidden'));
+            document.getElementById('btn-start-play').addEventListener('click', () => { AudioEngine.init(); helpModal.classList.add('hidden'); });
+
+            document.getElementById('btn-garage').addEventListener('click', () => {
+                AudioEngine.init();
+                renderGarageModal();
+                garageModal.classList.remove('hidden');
+            });
+            document.getElementById('btn-close-garage').addEventListener('click', () => garageModal.classList.add('hidden'));
+            document.getElementById('btn-done-garage').addEventListener('click', () => garageModal.classList.add('hidden'));
+        }
+
+        // ==================== START GAME LOOP ====================
+        let lastTime = 0;
+        function gameLoop(ts) {
+            const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+            lastTime = ts;
+            update(dt);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            handleResize();
+            loadStorage();
+            initTraffic();
+            bindEvents();
+            showToast('🚒 Selamat datang di Mini Fire Rescue Patrol! Siap menerima panggilan darurat!', 'info');
+            requestAnimationFrame((ts) => {
+                lastTime = ts;
+                gameLoop(ts);
+            });
+        };
+    })();
+    </script>
+</body>
+</html>

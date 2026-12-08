@@ -218,24 +218,110 @@ const moods = MOOD_META.map((m) => m.label);
               />
             </div>
 
-            <!-- Bilah AI Auto-Fill Metadata -->
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 px-3.5 py-2.5">
-              <div class="min-w-0">
-                <p class="text-xs font-semibold">Metadata Kurasi</p>
-                <p id="ai-autofill-hint" class="text-[11px] text-[var(--text-secondary)]">
-                  Isi otomatis judul, tagline, deskripsi, mood, aksen &amp; pola dari sumber karya.
-                </p>
+            <!-- Bilah AI Kurasi Metadata (Opsi 2 Utama + Fallback CLI/API) -->
+            <div class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 px-3.5 py-3">
+              <div class="flex flex-wrap items-start justify-between gap-2.5">
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold">Metadata Kurasi AI</p>
+                  <p id="ai-autofill-hint" class="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                    Salin prompt ke Gemini/ChatGPT langgananmu lalu tempel JSON hasilnya, atau gunakan Auto via CLI/API.
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    id="copy-ai-prompt-btn"
+                    class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-500/25 dark:text-amber-300"
+                  >
+                    <span>1. Salin Prompt Kurasi</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="toggle-ai-prompt-btn"
+                    class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-amber-500/50 hover:text-[var(--text-primary)]"
+                  >
+                    <span>Lihat Prompt</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="toggle-ai-json-btn"
+                    class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-semibold transition hover:border-amber-500/50"
+                  >
+                    <span>2. Tempel JSON / Teks AI</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="ai-autofill-btn"
+                    class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-amber-500/50 hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+                    </svg>
+                    <span id="ai-autofill-label">Auto via CLI</span>
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                id="ai-autofill-btn"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50 dark:text-amber-300"
-              >
-                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
-                </svg>
-                <span id="ai-autofill-label">Isi Otomatis dengan AI</span>
-              </button>
+
+              <div id="ai-prompt-panel" class="mt-3 hidden border-t border-[var(--border-subtle)] pt-3">
+                <div class="mb-1.5 flex items-center justify-between gap-2">
+                  <label for="ai-prompt-preview" class="text-[11px] font-semibold">
+                    Prompt Kurasi (Plaintext — siap salin manual ke Gemini / ChatGPT)
+                  </label>
+                  <button
+                    type="button"
+                    id="copy-ai-prompt-preview-btn"
+                    class="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-500/20 dark:text-amber-300"
+                  >
+                    Salin Teks
+                  </button>
+                </div>
+                <textarea
+                  id="ai-prompt-preview"
+                  rows="6"
+                  readonly
+                  class="font-mono-code w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 text-[11px] leading-relaxed text-[var(--text-secondary)] focus:border-amber-500 focus:text-[var(--text-primary)] focus:outline-none"
+                ></textarea>
+                <div class="mt-1.5 flex items-center justify-between gap-2">
+                  <span class="text-[10px] text-[var(--text-secondary)]">
+                    Klik kotak teks atau tekan <kbd class="rounded border border-[var(--border-subtle)] px-1 py-0.5 font-mono text-[10px]">Ctrl+C</kbd> jika penyalinan otomatis diblokir browser.
+                  </span>
+                  <button
+                    type="button"
+                    id="close-ai-prompt-btn"
+                    class="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--bg-subtle)]"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+
+              <div id="ai-json-panel" class="mt-3 hidden border-t border-[var(--border-subtle)] pt-3">
+                <label for="ai-json-input" class="mb-1.5 block text-[11px] font-semibold">
+                  Tempel respons JSON atau teks kurasi (Key: Value) dari Gemini / ChatGPT
+                </label>
+                <textarea
+                  id="ai-json-input"
+                  rows="4"
+                  placeholder='{"title": "...", "tagline": "...", "description": "...", "mood": "Asah Logika", ...}'
+                  class="font-mono-code w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 text-[11px] leading-relaxed focus:border-amber-500 focus:outline-none"
+                ></textarea>
+                <div class="mt-2 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    id="close-ai-json-btn"
+                    class="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--bg-subtle)]"
+                  >
+                    Tutup
+                  </button>
+                  <button
+                    type="button"
+                    id="apply-ai-json-btn"
+                    class="rounded-lg bg-amber-500 px-3 py-1 text-[11px] font-semibold text-zinc-950 transition hover:bg-amber-400"
+                  >
+                    Terapkan ke Form
+                  </button>
+                </div>
+              </div>
             </div>
 
             <!-- Judul & Slug -->
@@ -535,6 +621,7 @@ const moods = MOOD_META.map((m) => m.label);
       let projects = Array.isArray(initialProjects) ? [...initialProjects] : [];
       let serverOnline = false;
       let slugManuallyEdited = false;
+      let aiAutofillDefaultLabel = 'Auto via CLI';
 
       const statusBadge = document.getElementById('studio-status-badge');
       const staticBanner = document.getElementById('static-mode-banner');
@@ -569,6 +656,17 @@ const moods = MOOD_META.map((m) => m.label);
       const projectCountEl = document.getElementById('project-count');
       const bookmarkletLink = document.getElementById('arca-bookmarklet-link');
       const copyBookmarkletBtn = document.getElementById('copy-bookmarklet-btn');
+      const copyAiPromptBtn = document.getElementById('copy-ai-prompt-btn');
+      const toggleAiPromptBtn = document.getElementById('toggle-ai-prompt-btn');
+      const aiPromptPanel = document.getElementById('ai-prompt-panel');
+      const aiPromptPreview = document.getElementById('ai-prompt-preview');
+      const copyAiPromptPreviewBtn = document.getElementById('copy-ai-prompt-preview-btn');
+      const closeAiPromptBtn = document.getElementById('close-ai-prompt-btn');
+      const toggleAiJsonBtn = document.getElementById('toggle-ai-json-btn');
+      const aiJsonPanel = document.getElementById('ai-json-panel');
+      const aiJsonInput = document.getElementById('ai-json-input');
+      const applyAiJsonBtn = document.getElementById('apply-ai-json-btn');
+      const closeAiJsonBtn = document.getElementById('close-ai-json-btn');
       const aiAutofillBtn = document.getElementById('ai-autofill-btn');
       const aiAutofillLabel = document.getElementById('ai-autofill-label');
       const aiAutofillHint = document.getElementById('ai-autofill-hint');
@@ -603,6 +701,10 @@ const moods = MOOD_META.map((m) => m.label);
           'bg-emerald-500/10',
           'text-emerald-800',
           'dark:text-emerald-200',
+          'border-sky-500/40',
+          'bg-sky-500/10',
+          'text-sky-800',
+          'dark:text-sky-200',
           'border-rose-500/40',
           'bg-rose-500/10',
           'text-rose-800',
@@ -614,6 +716,13 @@ const moods = MOOD_META.map((m) => m.label);
             'bg-emerald-500/10',
             'text-emerald-800',
             'dark:text-emerald-200'
+          );
+        } else if (type === 'info') {
+          feedbackBox.classList.add(
+            'border-sky-500/40',
+            'bg-sky-500/10',
+            'text-sky-800',
+            'dark:text-sky-200'
           );
         } else {
           feedbackBox.classList.add(
@@ -727,6 +836,9 @@ const moods = MOOD_META.map((m) => m.label);
         setAccent('amber');
         durationInput.value = '3 Menit';
         idInput.disabled = false;
+        if (aiJsonInput) aiJsonInput.value = '';
+        if (aiJsonPanel) aiJsonPanel.classList.add('hidden');
+        if (aiPromptPanel) aiPromptPanel.classList.add('hidden');
         fileStatusText.textContent = 'Mendukung ekspor HTML tunggal dari Gemini Canvas (maks. 15 MB)';
         formHeading.textContent = 'Tambah Karya Baru';
         formSubheading.textContent = 'HTML yang diunggah otomatis dirapikan viewport dan reset CSS-nya untuk iframe Arca.';
@@ -812,7 +924,7 @@ const moods = MOOD_META.map((m) => m.label);
             applyHtmlSource(String(data.html), 'Impor Bookmarklet Gemini Canvas');
             pasteWrapper.classList.remove('hidden');
             togglePasteBtn.textContent = 'Sembunyikan Editor Kode';
-            showFeedback('success', 'Kode HTML berhasil diimpor dari Gemini Canvas! Klik "Isi Otomatis dengan AI" untuk melengkapi metadata.');
+            showFeedback('success', 'Kode HTML berhasil diimpor dari Gemini Canvas! Klik "1. Salin Prompt Kurasi" atau "Auto via CLI" untuk melengkapi metadata.');
           } else if (data.url) {
             setMode('external');
             showFeedback('info', 'Tautan Gemini Canvas berhasil diimpor. Konten iframe terisolasi lintas-origin, sehingga mode Link Eksternal dipilih otomatis.');
@@ -820,9 +932,266 @@ const moods = MOOD_META.map((m) => m.label);
         } catch {}
       }
 
+      const VALID_MOODS = ['Istirahat 3 Menit', 'Asah Logika', 'Eksperimen Visual', 'Alat Praktis'];
+      const VALID_INPUTS = ['both', 'touch', 'keyboard'];
+      const VALID_ACCENTS = ['amber', 'emerald', 'sky', 'violet', 'rose', 'indigo'];
+      const VALID_PATTERNS = ['orbits', 'grid', 'waves', 'dots', 'rings', 'blocks'];
+
+      function applyMetadataToForm(meta) {
+        if (!meta || typeof meta !== 'object') return false;
+        let applied = false;
+        if (meta.title && String(meta.title).trim()) {
+          const cleanTitle = String(meta.title).trim().slice(0, 80);
+          titleInput.value = cleanTitle;
+          if (!slugManuallyEdited && !editTargetInput.value) {
+            idInput.value = slugify(cleanTitle);
+          }
+          applied = true;
+        }
+        if (meta.tagline && String(meta.tagline).trim()) {
+          taglineInput.value = String(meta.tagline).trim().slice(0, 140);
+          applied = true;
+        }
+        if (meta.description && String(meta.description).trim()) {
+          descriptionInput.value = String(meta.description).trim();
+          applied = true;
+        }
+        if (meta.mood) {
+          const rawMood = String(meta.mood).trim().toLowerCase();
+          const matchedMood = VALID_MOODS.find((m) => m.toLowerCase() === rawMood);
+          if (matchedMood) {
+            moodInput.value = matchedMood;
+            applied = true;
+          }
+        }
+        if (meta.inputType) {
+          const rawInput = String(meta.inputType).trim().toLowerCase();
+          const matchedInput = VALID_INPUTS.find((i) => i === rawInput);
+          if (matchedInput) {
+            inputTypeSelect.value = matchedInput;
+            applied = true;
+          }
+        }
+        if (meta.duration && String(meta.duration).trim()) {
+          durationInput.value = String(meta.duration).trim().slice(0, 32);
+          applied = true;
+        }
+        if (meta.accent) {
+          const rawAccent = String(meta.accent).trim().toLowerCase();
+          const matchedAccent = VALID_ACCENTS.find((a) => a === rawAccent);
+          if (matchedAccent) {
+            setAccent(matchedAccent);
+            applied = true;
+          }
+        }
+        if (meta.pattern) {
+          const rawPattern = String(meta.pattern).trim().toLowerCase();
+          const matchedPattern = VALID_PATTERNS.find((p) => p === rawPattern);
+          if (matchedPattern) {
+            patternSelect.value = matchedPattern;
+            applied = true;
+          }
+        }
+        return applied;
+      }
+
+      function summarizeHtmlForPrompt(rawHtml) {
+        const withoutDataUri = String(rawHtml || '').replace(/data:[^;"'\s]+;base64,[A-Za-z0-9+/=]+/g, '[BASE64_ASSET]');
+        const compact = withoutDataUri.replace(/\n{3,}/g, '\n\n').trim();
+        const maxChars = 28000;
+        if (compact.length <= maxChars) return compact;
+        return `${compact.slice(0, 18000)}\n\n<!-- ... [DIPOTONG] ... -->\n\n${compact.slice(-9500)}`;
+      }
+
+      function buildClientCurationPrompt({ mode, htmlContent, geminiUrl, hintTitle }) {
+        const isExternalQuick = mode === 'external' || !htmlContent;
+        if (isExternalQuick) {
+          const parts = [
+            'Buatkan metadata kurasi untuk galeri Arca dalam Bahasa Indonesia berdasarkan aplikasi/karya Canvas yang kita buat di percakapan ini.',
+            'Balas HANYA dengan objek JSON valid (tanpa teks tambahan di luar JSON):',
+            '- "title": Nama karya ringkas & menarik (maks 48 karakter).',
+            '- "tagline": 1 kalimat singkat deskriptif untuk kartu galeri (maks 110 karakter).',
+            '- "description": Penjelasan cara main/interaksi atau kegunaan alat (2-3 kalimat).',
+            '- "mood": Pilih SATU persis: "Istirahat 3 Menit" | "Asah Logika" | "Eksperimen Visual" | "Alat Praktis".',
+            '- "inputType": Pilih SATU persis: "both" | "touch" | "keyboard".',
+            '- "duration": Estimasi waktu ringkas, misal "2 Menit", "3 Menit", "5 Menit", atau "Bebas".',
+            '- "accent": Pilih SATU persis: "amber" | "emerald" | "sky" | "violet" | "rose" | "indigo".',
+            '- "pattern": Pilih SATU persis: "orbits" | "grid" | "waves" | "dots" | "rings" | "blocks".',
+          ];
+          if (hintTitle) parts.push(`Catatan judul awal: ${hintTitle}`);
+          return parts.join('\n');
+        }
+
+        const htmlTitle = extractTitleFromHtml(htmlContent || '');
+        const snippet = htmlContent ? summarizeHtmlForPrompt(htmlContent) : '';
+        const parts = [
+          'Kamu adalah kurator untuk Arca, galeri interaktif web mini-game, simulasi, eksperimen visual, dan alat praktis berbasis HTML5/Canvas.',
+          'Analisis konten karya berikut dan hasilkan metadata kurasi dalam Bahasa Indonesia yang natural, tajam, dan menarik.',
+          'Balas HANYA dengan objek JSON valid (tanpa teks tambahan di luar JSON) dengan field berikut:',
+          '- "title": Nama karya yang ringkas dan menarik (maks 48 karakter).',
+          '- "tagline": Satu kalimat singkat deskriptif yang memancing rasa ingin tahu untuk kartu galeri (maks 110 karakter).',
+          '- "description": Penjelasan lengkap cara bermain, interaksi, atau kegunaan alat ini (2-3 kalimat, jelas untuk pengguna baru).',
+          '- "mood": Pilih SATU nilai persis dari daftar: "Istirahat 3 Menit", "Asah Logika", "Eksperimen Visual", "Alat Praktis".',
+          '- "inputType": Pilih SATU nilai persis dari: "both", "touch", "keyboard".',
+          '- "duration": Estimasi waktu main/pakai yang ringkas seperti "2 Menit", "3 Menit", "5 Menit", atau "Bebas".',
+          '- "accent": Pilih SATU warna tema yang paling cocok dengan nuansa visual karya dari: "amber", "emerald", "sky", "violet", "rose", "indigo".',
+          '- "pattern": Pilih SATU pola latar kartu dari: "orbits", "grid", "waves", "dots", "rings", "blocks".',
+        ];
+        if (hintTitle || htmlTitle) parts.push(`Judul terdeteksi: ${hintTitle || htmlTitle}`);
+        if (geminiUrl) parts.push(`URL sumber: ${geminiUrl}`);
+        if (snippet) parts.push(`Kode sumber HTML karya:\n\`\`\`html\n${snippet}\n\`\`\``);
+        return parts.join('\n');
+      }
+
+      async function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      }
+
+      function getCurrentCurationPromptText() {
+        const mode = modeInput.value;
+        const htmlContent = mode === 'embed' ? htmlTextarea.value.trim() : '';
+        const geminiUrl = geminiUrlInput.value.trim();
+        const hintTitle = titleInput.value.trim();
+        return buildClientCurationPrompt({ mode, htmlContent, geminiUrl, hintTitle });
+      }
+
+      function syncPromptPreviewBox() {
+        if (!aiPromptPreview) return;
+        aiPromptPreview.value = getCurrentCurationPromptText();
+      }
+
+      async function handleCopyAiPrompt() {
+        const mode = modeInput.value;
+        const htmlContent = mode === 'embed' ? htmlTextarea.value.trim() : '';
+        const geminiUrl = geminiUrlInput.value.trim();
+        const hintTitle = titleInput.value.trim();
+
+        if (mode === 'embed' && !htmlContent && !geminiUrl && !hintTitle) {
+          showFeedback('error', 'Unggah/tempel kode HTML, masukkan URL Gemini Canvas, atau isi judul awal sebelum menyalin prompt.');
+          return;
+        }
+
+        const promptText = getCurrentCurationPromptText();
+        if (aiPromptPreview) aiPromptPreview.value = promptText;
+        if (aiJsonInput) aiJsonInput.value = '';
+
+        try {
+          await copyTextToClipboard(promptText);
+          aiJsonPanel.classList.remove('hidden');
+          aiJsonInput.focus();
+          const isExternalQuick = mode === 'external' || !htmlContent;
+          showFeedback(
+            'success',
+            isExternalQuick
+              ? 'Prompt ringkas disalin! Tempel langsung di chat Gemini tempat Canvas ini dibuat, lalu tempel JSON/teks hasilnya di kotak di bawah.'
+              : 'Prompt kurasi disalin! Tempel ke chat Gemini/ChatGPT, lalu tempel JSON/teks hasilnya di kotak di bawah.'
+          );
+        } catch {
+          aiPromptPanel?.classList.remove('hidden');
+          aiPromptPreview?.focus();
+          aiPromptPreview?.select();
+          showFeedback('info', 'Clipboard otomatis diblokir browser. Teks prompt sudah ditampilkan dan dipilih di kotak bawah—tekan Ctrl+C untuk menyalin.');
+        }
+      }
+
+      function parseAiPlaintextMetadata(rawText) {
+        const keyMap = {
+          title: 'title',
+          judul: 'title',
+          tagline: 'tagline',
+          description: 'description',
+          deskripsi: 'description',
+          mood: 'mood',
+          kategori: 'mood',
+          'kategori mood': 'mood',
+          inputtype: 'inputType',
+          input: 'inputType',
+          'kontrol input': 'inputType',
+          duration: 'duration',
+          durasi: 'duration',
+          'estimasi durasi': 'duration',
+          accent: 'accent',
+          aksen: 'accent',
+          'warna aksen': 'accent',
+          pattern: 'pattern',
+          pola: 'pattern',
+        };
+        const result = {};
+        let activeKey = null;
+        const lines = String(rawText || '').split(/\r?\n/);
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) continue;
+          const kvMatch = line.match(/^(?:[-*•]\s*)?(?:\*\*|__)?([a-zA-Z\s_-]{2,24})(?:\*\*|__)?\s*:\s*(.+)$/);
+          if (kvMatch) {
+            const normalizedKey = kvMatch[1].trim().toLowerCase().replace(/\s+/g, ' ');
+            const mapped = keyMap[normalizedKey];
+            if (mapped) {
+              let val = kvMatch[2].trim();
+              val = val.replace(/^(?:\*\*|__|["'`])+/, '').replace(/(?:\*\*|__|["'`,])+$/, '').trim();
+              result[mapped] = val;
+              activeKey = mapped;
+              continue;
+            }
+          }
+          if (activeKey === 'description' && !/^(?:[-*•]\s*)?(?:\*\*|__)?[a-zA-Z\s_-]{2,24}(?:\*\*|__)?\s*:/.test(line)) {
+            result.description = `${result.description} ${line}`.trim();
+          }
+        }
+        return Object.keys(result).length > 0 ? result : null;
+      }
+
+      function handleApplyAiJson() {
+        const raw = aiJsonInput.value.trim();
+        if (!raw) {
+          showFeedback('error', 'Tempel respons JSON atau teks kurasi dari AI terlebih dahulu.');
+          return;
+        }
+        const cleaned = raw
+          .replace(/^```(?:json|text|txt|markdown|md)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+
+        let parsed = null;
+        const match = cleaned.match(/\{[\s\S]*\}/);
+        if (match) {
+          try {
+            parsed = JSON.parse(match[0]);
+          } catch {
+            parsed = parseAiPlaintextMetadata(cleaned);
+          }
+        } else {
+          parsed = parseAiPlaintextMetadata(cleaned);
+        }
+
+        if (!parsed) {
+          showFeedback('error', 'Format tidak dikenali. Tempel objek JSON {...} atau baris plaintext seperti Title: ..., Tagline: ..., Mood: ...');
+          return;
+        }
+
+        const ok = applyMetadataToForm(parsed);
+        if (!ok) {
+          showFeedback('error', 'Teks tidak memuat field metadata Arca yang dikenali (title, tagline, description, mood, dll).');
+          return;
+        }
+        aiJsonPanel.classList.add('hidden');
+        showFeedback('success', 'Metadata dari AI berhasil diterapkan ke form. Silakan tinjau sebelum menerbitkan.');
+      }
+
       async function runAiAutofill() {
         if (!serverOnline) {
-          showFeedback('error', 'Fitur AI Auto-Fill memerlukan server lokal "npm run dev".');
+          showFeedback('error', 'Auto via CLI/API memerlukan server lokal "npm run dev". Gunakan 1. Salin Prompt Kurasi untuk mode tanpa server.');
           return;
         }
         const mode = modeInput.value;
@@ -855,27 +1224,14 @@ const moods = MOOD_META.map((m) => m.label);
             throw new Error(data.error || 'Gagal menghasilkan metadata AI.');
           }
 
-          const meta = data.metadata || {};
-          if (meta.title) {
-            titleInput.value = meta.title;
-            if (!slugManuallyEdited && !editTargetInput.value) {
-              idInput.value = slugify(meta.title);
-            }
-          }
-          if (meta.tagline) taglineInput.value = meta.tagline;
-          if (meta.description) descriptionInput.value = meta.description;
-          if (meta.mood) moodInput.value = meta.mood;
-          if (meta.inputType) inputTypeSelect.value = meta.inputType;
-          if (meta.duration) durationInput.value = meta.duration;
-          if (meta.accent) setAccent(meta.accent);
-          if (meta.pattern) patternSelect.value = meta.pattern;
-
-          showFeedback('success', 'Metadata berhasil diisi otomatis oleh Gemini AI. Silakan tinjau sebelum menerbitkan.');
+          applyMetadataToForm(data.metadata || {});
+          const via = data.provider ? ` (${data.provider})` : '';
+          showFeedback('success', `Metadata berhasil diisi otomatis oleh AI${via}. Silakan tinjau sebelum menerbitkan.`);
         } catch (err) {
           showFeedback('error', err.message || 'Terjadi kesalahan saat memanggil AI Auto-Fill.');
         } finally {
           aiAutofillBtn.disabled = false;
-          aiAutofillLabel.textContent = 'Isi Otomatis dengan AI';
+          aiAutofillLabel.textContent = aiAutofillDefaultLabel;
         }
       }
 
@@ -890,8 +1246,30 @@ const moods = MOOD_META.map((m) => m.label);
             renderProjectsList();
             statusBadge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Dev Server Aktif';
             staticBanner.classList.add('hidden');
-            if (aiAutofillHint && !data.aiEnabled) {
-              aiAutofillHint.textContent = 'Tambahkan GEMINI_API_KEY di file .env untuk mengaktifkan AI Auto-Fill.';
+
+            const backend = String(data.aiBackend || 'manual');
+            if (backend === 'api') {
+              aiAutofillDefaultLabel = 'Auto via API';
+              aiAutofillLabel.textContent = aiAutofillDefaultLabel;
+              aiAutofillBtn.disabled = false;
+              if (aiAutofillHint) {
+                aiAutofillHint.textContent = 'Opsi 2 (Salin Prompt) siap pakai, atau klik Auto via API (GEMINI_API_KEY aktif).';
+              }
+            } else if (backend.startsWith('cli:')) {
+              const cliName = backend.slice(4);
+              aiAutofillDefaultLabel = `Auto via CLI (${cliName})`;
+              aiAutofillLabel.textContent = aiAutofillDefaultLabel;
+              aiAutofillBtn.disabled = false;
+              if (aiAutofillHint) {
+                aiAutofillHint.textContent = `Opsi 2 (Salin Prompt) siap pakai, atau klik Auto via CLI (${cliName} terdeteksi lokal).`;
+              }
+            } else {
+              aiAutofillDefaultLabel = 'Auto via CLI';
+              aiAutofillLabel.textContent = aiAutofillDefaultLabel;
+              aiAutofillBtn.disabled = true;
+              if (aiAutofillHint) {
+                aiAutofillHint.textContent = 'Gunakan 1. Salin Prompt Kurasi → tempel ke Gemini/ChatGPT → 2. Tempel JSON AI (tanpa API key/CLI).';
+              }
             }
             return;
           }
@@ -901,6 +1279,10 @@ const moods = MOOD_META.map((m) => m.label);
         statusBadge.className = 'inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300';
         statusBadge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> Mode Statis';
         staticBanner.classList.remove('hidden');
+        aiAutofillBtn.disabled = true;
+        if (aiAutofillHint) {
+          aiAutofillHint.textContent = 'Mode Statis: gunakan 1. Salin Prompt Kurasi → tempel ke Gemini/ChatGPT → 2. Tempel JSON AI.';
+        }
       }
 
       document.getElementById('studio-theme-toggle')?.addEventListener('click', () => {
@@ -941,6 +1323,41 @@ const moods = MOOD_META.map((m) => m.label);
       cancelEditBtn?.addEventListener('click', resetFormToCreate);
       resetBtn?.addEventListener('click', resetFormToCreate);
 
+      copyAiPromptBtn?.addEventListener('click', handleCopyAiPrompt);
+      toggleAiPromptBtn?.addEventListener('click', () => {
+        syncPromptPreviewBox();
+        const hidden = aiPromptPanel.classList.toggle('hidden');
+        if (!hidden) {
+          aiPromptPreview?.focus();
+          aiPromptPreview?.select();
+        }
+      });
+      copyAiPromptPreviewBtn?.addEventListener('click', async () => {
+        syncPromptPreviewBox();
+        aiPromptPreview?.focus();
+        aiPromptPreview?.select();
+        try {
+          await copyTextToClipboard(aiPromptPreview.value);
+          showFeedback('success', 'Teks prompt berhasil disalin ke clipboard.');
+        } catch {
+          showFeedback('info', 'Teks sudah dipilih—tekan Ctrl+C untuk menyalin.');
+        }
+      });
+      closeAiPromptBtn?.addEventListener('click', () => aiPromptPanel.classList.add('hidden'));
+      aiPromptPreview?.addEventListener('click', () => aiPromptPreview.select());
+      [htmlTextarea, geminiUrlInput, titleInput].forEach((el) => {
+        el?.addEventListener('input', () => {
+          if (aiPromptPanel && !aiPromptPanel.classList.contains('hidden')) {
+            syncPromptPreviewBox();
+          }
+        });
+      });
+      toggleAiJsonBtn?.addEventListener('click', () => {
+        const hidden = aiJsonPanel.classList.toggle('hidden');
+        if (!hidden) aiJsonInput.focus();
+      });
+      closeAiJsonBtn?.addEventListener('click', () => aiJsonPanel.classList.add('hidden'));
+      applyAiJsonBtn?.addEventListener('click', handleApplyAiJson);
       aiAutofillBtn?.addEventListener('click', runAiAutofill);
 
       previewBtn?.addEventListener('click', async () => {

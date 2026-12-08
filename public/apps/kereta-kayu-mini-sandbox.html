@@ -1,0 +1,4370 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kereta Kayu Mini: Wooden Railway Sandbox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --wood-light: #f6e7cb;
+      --wood-mid: #e6c58d;
+      --wood-dark: #a66e38;
+      --wood-deep: #6b421c;
+      --carpet-bg: #ebe2ce;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      background: radial-gradient(circle at top, #f7eedc 0%, #e5d6b8 100%);
+      color: #4a3219;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.45s ease;
+    }
+
+    body.night-mode {
+      background: radial-gradient(circle at top, #27324d 0%, #151c2e 100%);
+    }
+
+    .tab-btn {
+      background: rgba(233, 213, 178, 0.7);
+      border: 1.5px solid #c99b60;
+      color: #6b421c;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active-tab {
+      background: linear-gradient(180deg, #ffe7a8 0%, #f5c35b 100%);
+      border-color: #b87314;
+      color: #4d2c05;
+      box-shadow: 0 2px 0 #9c5f0b;
+    }
+
+    .train-sel-btn {
+      background: linear-gradient(180deg, #fdf6e9 0%, #ebd8b7 100%);
+      border: 1.5px solid #c79a61;
+      color: #523012;
+      transition: all 0.12s ease;
+    }
+    .train-sel-btn.active-train {
+      background: linear-gradient(180deg, #ff9966 0%, #e05a36 100%);
+      border-color: #9e3115;
+      color: #ffffff;
+      box-shadow: 0 2px 0 #7a230d;
+    }
+    .train-sel-btn.active-train-2 {
+      background: linear-gradient(180deg, #5cb8ff 0%, #2575c9 100%);
+      border-color: #164e8c;
+      color: #ffffff;
+      box-shadow: 0 2px 0 #0e3663;
+    }
+
+    /* Gaya tombol kayu mainan 3D */
+    .wood-btn {
+      background: linear-gradient(180deg, #fff8eb 0%, #f1dec0 100%);
+      border: 2px solid #c99b60;
+      box-shadow: 0 3px 0 #b07d42, 0 5px 10px rgba(74, 50, 25, 0.14);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+    }
+
+    .wood-btn:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #f7e7cc 100%);
+    }
+
+    .wood-btn:active, .wood-btn.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #b07d42, 0 2px 4px rgba(74, 50, 25, 0.12);
+    }
+
+    .wood-btn.active-tool {
+      background: linear-gradient(180deg, #ffe7a8 0%, #f5c35b 100%);
+      border-color: #b87314;
+      box-shadow: 0 3px 0 #9c5f0b, 0 0 0 3px rgba(245, 195, 91, 0.45);
+      color: #4d2c05;
+    }
+
+    .wood-btn.danger-tool.active-tool {
+      background: linear-gradient(180deg, #ffd1cc 0%, #f28579 100%);
+      border-color: #b83b2e;
+      box-shadow: 0 3px 0 #942b20, 0 0 0 3px rgba(242, 133, 121, 0.45);
+      color: #5c120b;
+    }
+
+    .whistle-btn {
+      background: linear-gradient(180deg, #ff7b6b 0%, #e04636 100%);
+      border: 2px solid #a8281b;
+      box-shadow: 0 4px 0 #8a1d12, 0 6px 14px rgba(224, 70, 54, 0.35);
+      color: #fff;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .whistle-btn:hover {
+      background: linear-gradient(180deg, #ff8d7f 0%, #ea5242 100%);
+    }
+
+    .whistle-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #8a1d12, 0 2px 6px rgba(224, 70, 54, 0.25);
+    }
+
+    .speed-btn {
+      background: linear-gradient(180deg, #fdf6e9 0%, #ebd8b7 100%);
+      border: 1.5px solid #c79a61;
+      box-shadow: 0 2px 0 #b07d42;
+      transition: all 0.1s ease;
+    }
+
+    .speed-btn.active-speed {
+      background: linear-gradient(180deg, #6cc97e 0%, #43a356 100%);
+      border-color: #2b7339;
+      box-shadow: 0 2px 0 #1f572a;
+      color: #ffffff;
+    }
+
+    .speed-btn.active-stop {
+      background: linear-gradient(180deg, #f5b951 0%, #d99221 100%);
+      border-color: #9e650d;
+      box-shadow: 0 2px 0 #7a4c07;
+      color: #ffffff;
+    }
+
+    .speed-btn.active-rev {
+      background: linear-gradient(180deg, #64a8e8 0%, #3b7ec2 100%);
+      border-color: #24578c;
+      box-shadow: 0 2px 0 #183e66;
+      color: #ffffff;
+    }
+
+    .wood-panel {
+      background: linear-gradient(180deg, rgba(255, 250, 240, 0.96) 0%, rgba(244, 229, 202, 0.96) 100%);
+      border: 2px solid #cfa670;
+      box-shadow: 0 6px 20px rgba(74, 50, 25, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Animasi notifikasi toast */
+    @keyframes toastPop {
+      0% { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -6px) scale(0.97); }
+    }
+    .toast-anim {
+      animation: toastPop 2.4s ease forwards;
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="overflow-hidden">
+
+  <!-- ==================== PANEL ATAS ==================== -->
+  <header class="w-full px-2 sm:px-4 pt-2 pb-1 z-20 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <!-- Judul & Badge -->
+    <div class="wood-panel rounded-2xl px-3 py-1.5 flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-red-500 to-amber-500 flex items-center justify-center shadow-inner text-white text-lg">
+        🚂
+      </div>
+      <div class="leading-tight">
+        <h1 class="text-sm sm:text-base font-bold text-[#523012] tracking-wide">Kereta Kayu Mini</h1>
+        <p class="text-[10px] sm:text-xs text-[#8a5d32] font-medium hidden sm:block">Wooden Railway Sandbox</p>
+      </div>
+    </div>
+
+    <!-- Aksi Cepat Panel Atas -->
+    <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+      <button id="btnPreset" class="wood-btn rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold text-[#523012] flex items-center gap-1" title="Susun jalur rel otomatis">
+        <span>✨</span>
+        <span>Preset</span>
+      </button>
+
+      <button id="btnMission" class="wood-btn rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold text-[#7c3d12] flex items-center gap-1" title="Aktifkan / Matikan Misi Antar Paket Opsional">
+        <span>📦</span>
+        <span class="hidden sm:inline">Misi Antar</span>
+        <span id="missionStarsBadge" class="hidden ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-400/90 text-[#4d2c05] text-[10px] font-extrabold">⭐ 0</span>
+      </button>
+
+      <button id="btnSnapshot" class="wood-btn rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-[#523012] flex items-center gap-1" title="Unduh Foto Kota Kereta (PNG)">
+        <span>📷</span>
+        <span class="hidden lg:inline">Foto</span>
+      </button>
+
+      <button id="btnNight" class="wood-btn rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold text-[#523012] flex items-center gap-1" title="Ganti Mode Siang / Malam">
+        <span id="nightIcon">🌙</span>
+        <span id="nightLabel" class="hidden sm:inline">Malam</span>
+      </button>
+
+      <button id="btnWeather" class="wood-btn rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold text-[#523012] flex items-center gap-1" title="Ganti Cuaca & Musim (Cerah / Hujan / Salju)">
+        <span id="weatherIcon">☀️</span>
+        <span id="weatherLabel" class="hidden sm:inline">Cerah</span>
+      </button>
+
+      <button id="btnSave" class="wood-btn rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-[#2f6338] flex items-center gap-1" title="Simpan Kota ke Browser">
+        <span>💾</span>
+        <span class="hidden md:inline">Simpan</span>
+      </button>
+
+      <button id="btnLoad" class="wood-btn rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-[#295c8a] flex items-center gap-1" title="Muat Kota Tersimpan">
+        <span>📂</span>
+        <span class="hidden md:inline">Muat</span>
+      </button>
+
+      <button id="btnClear" class="wood-btn rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-[#8a3324] flex items-center gap-1" title="Kosongkan papan rel">
+        <span>🧹</span>
+        <span class="hidden sm:inline">Bersihkan</span>
+      </button>
+
+      <button id="btnMute" class="wood-btn rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-[#523012] flex items-center gap-1" title="Matikan / Nyalakan Suara">
+        <span id="muteIcon">🔊</span>
+        <span id="muteLabel" class="hidden lg:inline">Suara</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== AREA PAPAN BERMAIN (CANVAS) ==================== -->
+  <main id="canvasContainer" class="relative flex-1 w-full overflow-hidden px-2 sm:px-4 py-1">
+    <div class="relative w-full h-full rounded-3xl overflow-hidden border-4 border-[#c99d66] shadow-[inset_0_2px_12px_rgba(74,50,25,0.2),0_8px_24px_rgba(74,50,25,0.18)] bg-[#e9dfc9]">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Notifikasi Toast Non-Blokir -->
+      <div id="toastBox" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-40 hidden">
+        <div id="toastText" class="wood-panel rounded-full px-4 py-1.5 text-xs sm:text-sm font-bold text-[#523012] shadow-lg whitespace-nowrap"></div>
+      </div>
+
+      <!-- Tips Singkat Pojok Kiri Atas Canvas -->
+      <div class="pointer-events-none absolute top-2.5 left-3 hidden lg:flex items-center gap-2 bg-[#fff9ee]/85 backdrop-blur-sm border border-[#d6b382] rounded-full px-3 py-1 text-[11px] font-semibold text-[#6e4924] shadow-sm">
+        <span>💡 Klik/seret untuk pasang rel • Klik tuas merah wesel untuk pindah jalur • Tekan <b>R</b> untuk putar</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== PANEL BAWAH: DOCK REL & KONTROL MASINIS ==================== -->
+  <footer class="w-full px-2 sm:px-4 pt-1 pb-2.5 z-20 shrink-0">
+    <div class="max-w-7xl mx-auto flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2">
+
+      <!-- DOCK KATALOG DENGAN 2 TAB (REL KERETA & KOTA DEKORASI) -->
+      <div class="wood-panel rounded-2xl p-1.5 sm:p-2 flex flex-col gap-1.5">
+        <!-- Header Tab + Tombol Putar & Hapus -->
+        <div class="flex items-center justify-between gap-1.5 px-0.5">
+          <div class="flex items-center gap-1">
+            <button id="tabTrack" class="tab-btn active-tab rounded-lg px-2.5 py-1 text-[11px] sm:text-xs font-bold">🛤️ Rel Kereta</button>
+            <button id="tabCity" class="tab-btn rounded-lg px-2.5 py-1 text-[11px] sm:text-xs font-bold">🏘️ Kota & Dekorasi</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="btnRotate" class="wood-btn rounded-lg px-2 py-1 text-[11px] font-bold flex items-center gap-1" title="Putar Item 90° (Tombol R)">
+              <span id="rotateIconWrap" class="inline-block transition-transform duration-150">🔄</span>
+              <span>Putar (R)</span>
+            </button>
+            <button data-tool="erase" class="tool-btn danger-tool wood-btn rounded-lg px-2 py-1 text-[11px] font-bold flex items-center gap-1" title="Hapus Rel / Dekorasi">
+              <span>🗑️</span>
+              <span>Hapus</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 1: POTONGAN REL KAYU -->
+        <div id="dockTrackItems" class="flex items-center justify-center flex-wrap gap-1.5">
+          <!-- 1. Rel Lurus -->
+          <button data-tool="straight" class="tool-btn wood-btn active-tool rounded-xl px-2.5 py-1 flex flex-col items-center min-w-[58px]" title="Rel Lurus">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 40 40">
+              <rect x="11" y="3" width="18" height="34" rx="3" fill="#dfa967" stroke="#8c5828" stroke-width="2"/>
+              <line x1="15.5" y1="4" x2="15.5" y2="36" stroke="#8c5828" stroke-width="2"/>
+              <line x1="24.5" y1="4" x2="24.5" y2="36" stroke="#8c5828" stroke-width="2"/>
+            </svg>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Lurus</span>
+          </button>
+
+          <!-- 2. Rel Belok 90° -->
+          <button data-tool="curve" class="tool-btn wood-btn rounded-xl px-2.5 py-1 flex flex-col items-center min-w-[58px]" title="Rel Belok 90°">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 40 40">
+              <path d="M 20 4 Q 20 20 36 20" fill="none" stroke="#8c5828" stroke-width="19"/>
+              <path d="M 20 4 Q 20 20 36 20" fill="none" stroke="#dfa967" stroke-width="15"/>
+              <path d="M 15.5 4 Q 15.5 24.5 36 24.5" fill="none" stroke="#8c5828" stroke-width="2"/>
+              <path d="M 24.5 4 Q 24.5 15.5 36 15.5" fill="none" stroke="#8c5828" stroke-width="2"/>
+            </svg>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Belok 90°</span>
+          </button>
+
+          <!-- 3. Rel Wesel (Y) -->
+          <button data-tool="switch" class="tool-btn wood-btn rounded-xl px-2.5 py-1 flex flex-col items-center min-w-[58px]" title="Rel Wesel / Percabangan Y">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 40 40">
+              <path d="M 20 36 L 20 4" fill="none" stroke="#8c5828" stroke-width="16"/>
+              <path d="M 20 36 Q 20 20 36 20" fill="none" stroke="#8c5828" stroke-width="16"/>
+              <path d="M 20 36 L 20 4" fill="none" stroke="#dfa967" stroke-width="12"/>
+              <path d="M 20 36 Q 20 20 36 20" fill="none" stroke="#dfa967" stroke-width="12"/>
+              <circle cx="9" cy="14" r="4" fill="#e04636" stroke="#7a1d14" stroke-width="1.5"/>
+            </svg>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Wesel Y</span>
+          </button>
+
+          <!-- 4. Rel Persilangan (+) -->
+          <button data-tool="cross" class="tool-btn wood-btn rounded-xl px-2.5 py-1 flex flex-col items-center min-w-[58px]" title="Rel Persilangan (+)">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 40 40">
+              <rect x="12" y="3" width="16" height="34" rx="2" fill="#dfa967" stroke="#8c5828" stroke-width="2"/>
+              <rect x="3" y="12" width="34" height="16" rx="2" fill="#dfa967" stroke="#8c5828" stroke-width="2"/>
+              <rect x="13" y="13" width="14" height="14" fill="#dfa967"/>
+            </svg>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Silang +</span>
+          </button>
+
+          <!-- 5. Jembatan Kayu & Sungai -->
+          <button data-tool="bridge" class="tool-btn wood-btn rounded-xl px-2.5 py-1 flex flex-col items-center min-w-[58px]" title="Jembatan Kayu & Sungai (Rel Lurus)">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 40 40">
+              <rect x="2" y="11" width="36" height="18" rx="4" fill="#6cc0e5"/>
+              <path d="M 5 17 Q 12 14 19 17 T 35 17" fill="none" stroke="#c8f0ff" stroke-width="1.8"/>
+              <rect x="12" y="3" width="16" height="34" rx="2" fill="#dfa967" stroke="#8c5828" stroke-width="2"/>
+              <line x1="10" y1="6" x2="10" y2="34" stroke="#6b421c" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="30" y1="6" x2="30" y2="34" stroke="#6b421c" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Jembatan</span>
+          </button>
+
+          <!-- 6. Lampu Sinyal Rel (Merah/Hijau) -->
+          <button data-tool="signal" class="tool-btn wood-btn rounded-xl px-2.5 py-1 flex flex-col items-center min-w-[58px]" title="Lampu Sinyal Rel (Taruh di Samping Rel, Klik untuk Merah/Hijau)">
+            <span class="text-lg sm:text-xl leading-none">🚦</span>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Sinyal</span>
+          </button>
+        </div>
+
+        <!-- TAB 2: KOTA MINI & ELEMEN REL INTERAKTIF -->
+        <div id="dockCityItems" class="hidden items-center justify-center flex-wrap gap-1.5">
+          <button data-tool="crossing" class="tool-btn wood-btn rounded-xl px-2 py-1 flex flex-col items-center min-w-[58px]" title="Palang Pintu Otomatis (Taruh di Rel Lurus)">
+            <span class="text-lg sm:text-xl leading-none">🚧</span>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Palang</span>
+          </button>
+          <button data-tool="tunnel" class="tool-btn wood-btn rounded-xl px-2 py-1 flex flex-col items-center min-w-[58px]" title="Terowongan Gunung Kayu (Taruh di Rel Lurus)">
+            <span class="text-lg sm:text-xl leading-none">⛰️</span>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Terowongan</span>
+          </button>
+          <button data-tool="station" class="tool-btn wood-btn rounded-xl px-2 py-1 flex flex-col items-center min-w-[58px]" title="Stasiun Kereta Kayu (Taruh di Samping Rel)">
+            <span class="text-lg sm:text-xl leading-none">🚉</span>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Stasiun</span>
+          </button>
+          <button data-tool="house" class="tool-btn wood-btn rounded-xl px-2 py-1 flex flex-col items-center min-w-[58px]" title="Rumah Kayu Warna-Warni">
+            <span class="text-lg sm:text-xl leading-none">🏠</span>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Rumah</span>
+          </button>
+          <button data-tool="tree" class="tool-btn wood-btn rounded-xl px-2 py-1 flex flex-col items-center min-w-[58px]" title="Pohon Cemara Kayu">
+            <span class="text-lg sm:text-xl leading-none">🌲</span>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Cemara</span>
+          </button>
+          <button data-tool="windmill" class="tool-btn wood-btn rounded-xl px-2 py-1 flex flex-col items-center min-w-[58px]" title="Kincir Angin Kayu">
+            <span class="text-lg sm:text-xl leading-none">🌬️</span>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Kincir</span>
+          </button>
+          <button data-tool="crane" class="tool-btn wood-btn rounded-xl px-2 py-1 flex flex-col items-center min-w-[58px]" title="Derek Bongkar Muat Kayu (Taruh di Samping Rel)">
+            <span class="text-lg sm:text-xl leading-none">🏗️</span>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Derek</span>
+          </button>
+          <button data-tool="farm" class="tool-btn wood-btn rounded-xl px-2 py-1 flex flex-col items-center min-w-[58px]" title="Peternakan Mini (Sapi & Domba)">
+            <span class="text-lg sm:text-xl leading-none">🐄</span>
+            <span class="text-[10px] font-bold mt-0.5 leading-none">Ternak</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL KONTROL MASINIS + MULTI-KERETA -->
+      <div class="wood-panel rounded-2xl p-1.5 sm:p-2 flex flex-col gap-1.5">
+        <!-- Baris Pilih Kereta Aktif & Tambah Kereta 2 -->
+        <div class="flex items-center justify-between gap-1.5 flex-wrap">
+          <div class="flex items-center gap-1">
+            <button id="btnSelectTrain1" class="train-sel-btn active-train rounded-lg px-2.5 py-1 text-[11px] font-bold">🚂 Kereta 1</button>
+            <button id="btnSelectTrain2" class="train-sel-btn hidden rounded-lg px-2.5 py-1 text-[11px] font-bold">🚄 Kereta 2</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="btnCarStyle" class="wood-btn rounded-lg px-2 py-1 text-[11px] font-bold text-[#6b421c] flex items-center gap-1" title="Ganti Tipe Gerbong Kereta Aktif">
+              <span id="carStyleIcon">🪵</span>
+              <span id="carStyleLabel">Kayu Log</span>
+            </button>
+            <button id="btnFollowCam" class="wood-btn rounded-lg px-2.5 py-1 text-[11px] font-bold text-[#523012] flex items-center gap-1" title="Zoom dan ikuti pergerakan kereta aktif">
+              <span>🎥</span>
+              <span id="followCamText">Ikuti Kereta</span>
+            </button>
+            <button id="btnToggleTrain2" class="wood-btn rounded-lg px-2.5 py-1 text-[11px] font-bold text-[#255d8f] flex items-center gap-1" title="Tambah atau hapus Kereta ke-2 (Ekspres Modern)">
+              <span id="toggleTrain2Text">➕ Tambah Kereta</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Baris Kecepatan, Balik Arah, dan Peluit -->
+        <div class="flex items-center justify-center flex-wrap gap-1.5">
+          <div class="flex items-center gap-1 bg-[#e9d5b2]/70 rounded-xl p-1 border border-[#d1aa73]">
+            <button data-speed="-1" class="speed-btn rounded-lg px-2 py-1 text-[11px] font-bold text-[#523012]" title="Mundur">⏪</button>
+            <button data-speed="0" class="speed-btn rounded-lg px-2 py-1 text-[11px] font-bold text-[#523012]" title="Berhenti">⏹ Stop</button>
+            <button data-speed="1" class="speed-btn rounded-lg px-2 py-1 text-[11px] font-bold text-[#523012]" title="Pelan">🐢 Pelan</button>
+            <button data-speed="2" class="speed-btn active-speed rounded-lg px-2 py-1 text-[11px] font-bold" title="Normal">🚂 Normal</button>
+            <button data-speed="3" class="speed-btn rounded-lg px-2 py-1 text-[11px] font-bold text-[#523012]" title="Cepat">⚡ Cepat</button>
+          </div>
+
+          <button id="btnReverse" class="wood-btn rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#523012] flex items-center gap-1" title="Putar balik arah laju kereta aktif">
+            <span>⇄</span>
+            <span class="hidden sm:inline">Balik</span>
+          </button>
+
+          <button id="btnWhistle" class="whistle-btn rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-1" title="Bunyikan Peluit Kereta Aktif (Spasi)">
+            <span>📣</span>
+            <span>Tut-Tuut!</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // === DATA & KONFIGURASI ===
+    // =========================================================================
+
+    const CONFIG = {
+      COLS: 12,
+      ROWS: 8,
+      // Kecepatan dalam satuan "sel per detik"
+      SPEED_LEVELS: {
+        '-1': -1.05,
+        '0': 0,
+        '1': 0.85,
+        '2': 1.55,
+        '3': 2.55
+      },
+      // Jarak antar gerbong dalam satuan proporsi sel
+      CAR_SPACING: 0.72,
+      // Konstanta panjang busur kurva Bezier kuadratik 90° (P0=(0.5,0), P1=(0.5,0.5), P2=(1,0.5))
+      CURVE_ARC_LENGTH: 0.8116
+    };
+
+    // Arah Port: 0 = Atas, 1 = Kanan, 2 = Bawah, 3 = Kiri
+    const DIR_DX = [0, 1, 0, -1];
+    const DIR_DY = [-1, 0, 1, 0];
+
+    // Titik tengah tepi sel (koordinat lokal 0..1) untuk masing-masing port
+    const PORT_POS = [
+      { x: 0.5, y: 0.0 }, // 0: Atas
+      { x: 1.0, y: 0.5 }, // 1: Kanan
+      { x: 0.5, y: 1.0 }, // 2: Bawah
+      { x: 0.0, y: 0.5 }  // 3: Kiri
+    ];
+
+    function oppositePort(dir) {
+      return (dir + 2) % 4;
+    }
+
+    // Dekorasi mainan kayu mungil di tepi karpet (pohon & rumah kayu)
+    const CARPET_DECOR = [
+      { type: 'tree', gx: 0.38, gy: 0.42, scale: 0.95, tint: '#6ca358' },
+      { type: 'tree', gx: 0.65, gy: 7.45, scale: 0.85, tint: '#5d944b' },
+      { type: 'tree', gx: 11.55, gy: 0.45, scale: 0.92, tint: '#76ad5f' },
+      { type: 'tree', gx: 11.45, gy: 7.38, scale: 1.0, tint: '#63994f' },
+      { type: 'house', gx: 0.45, gy: 3.9, color: '#e3775b', roof: '#b54531' },
+      { type: 'house', gx: 11.52, gy: 3.6, color: '#6ba8c7', roof: '#3d708f' },
+      { type: 'bush', gx: 5.5, gy: 0.32, scale: 0.85 },
+      { type: 'bush', gx: 6.4, gy: 7.62, scale: 0.9 }
+    ];
+
+    const HOUSE_PALETTES = [
+      { wall: '#f29f74', roof: '#c94c38' },
+      { wall: '#8cc2de', roof: '#3b7399' },
+      { wall: '#f5d26e', roof: '#c98828' },
+      { wall: '#95c989', roof: '#4e8a45' }
+    ];
+
+    // Pilihan tipe gerbong kustom & mode cuaca (Tahap 4)
+    const CAR_STYLES = [
+      { id: 'cargo', label: 'Kayu Log', icon: '🪵' },
+      { id: 'passenger', label: 'Penumpang', icon: '🚃' },
+      { id: 'tanker', label: 'Tangki', icon: '🛢️' },
+      { id: 'coal', label: 'Batu Bara', icon: '🪨' }
+    ];
+    const WEATHER_MODES = ['clear', 'rain', 'snow'];
+
+    const SAVE_STORAGE_KEY = 'kereta_kayu_mini_v2';
+
+    // Factory untuk membuat objek kereta (style: 'steam' | 'express')
+    function createTrainObject(id, style) {
+      return {
+        id,
+        style,
+        active: false,
+        speedLevel: 2,
+        currentSpeed: 1.55,
+        carStyleIdx: style === 'steam' ? 0 : 1,
+        hasLoad: true,
+        signalStopped: false,
+        segments: [],
+        headDist: 0,
+        cars: style === 'steam'
+          ? [
+              { type: 'loco', x: 0, y: 0, angle: 0 },
+              { type: 'cargo', x: 0, y: 0, angle: 0 },
+              { type: 'passenger', x: 0, y: 0, angle: 0 }
+            ]
+          : [
+              { type: 'express_loco', x: 0, y: 0, angle: 0 },
+              { type: 'express_car', x: 0, y: 0, angle: 0 },
+              { type: 'express_tail', x: 0, y: 0, angle: 0 }
+            ],
+        clackAccum: 0,
+        smokeTimer: 0,
+        bumpCooldown: 0,
+        collisionCooldown: 0,
+        lastTunnelKey: ''
+      };
+    }
+
+    // State utama game (Tahap 2-4: Multi-Kereta, Kota Mini, Mode Malam, Cuaca & Derek)
+    const state = {
+      grid: [],      // Rel [row][col]: null atau { type, rot, switchState, leverAnim, overlay?, gateAnim?, bellTimer? }
+      decorGrid: [], // Dekorasi kota [row][col]: null atau { type, rot, colorIdx?, bellCooldown?, animPhase? }
+      activeTab: 'track',
+      selectedTool: 'straight',
+      previewRot: 0,
+      hoverCell: null,
+      isPointerDown: false,
+      lastPaintedKey: '',
+      presetIndex: 0,
+      clearConfirmTimer: 0,
+      nightMode: false,
+      time: 0,
+      houseColorCounter: 0,
+
+      // Layout responsif kanvas
+      canvasW: 0,
+      canvasH: 0,
+      dpr: 1,
+      cellSize: 64,
+      boardX: 0,
+      boardY: 0,
+      carpetCache: null,
+
+      // Multi-Kereta (Maksimal 2 kereta)
+      trains: [createTrainObject(1, 'steam')],
+      activeTrainIndex: 0,
+
+      // Efek partikel, gelombang peluit, & penumpang kayu mini di stasiun
+      particles: [],
+      whistleWaves: [],
+      passengers: [],
+
+      // Tahap 3: Kamera Ikuti Kereta, Mobil Jalan Raya, Misi Antar & Konfeti
+      camera: { active: false, zoom: 1, x: 0, y: 0 },
+      roadCars: [],
+      mission: { active: false, targetCol: -1, targetRow: -1, icon: '📦', stars: 0, cooldown: 0 },
+      confetti: [],
+
+      // Tahap 4: Cuaca/Musim & Ikon Mengambang Interaksi Dekorasi
+      weather: 'clear',
+      weatherParticles: [],
+      floatingNotes: []
+    };
+
+    // Evaluasi titik & sudut pada kurva jalan raya karpet (dipakai bersama oleh karpet & mobil kayu)
+    function evalCarpetRoad(t) {
+      const w = state.canvasW;
+      const p0 = { x: 0, y: state.boardY + state.cellSize * 4.2 };
+      const p1 = { x: w * 0.28, y: state.boardY + state.cellSize * 1.5 };
+      const p2 = { x: w * 0.72, y: state.boardY + state.cellSize * 6.8 };
+      const p3 = { x: w, y: state.boardY + state.cellSize * 3.8 };
+
+      const u = 1 - t;
+      const x = u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x;
+      const y = u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y;
+
+      const dx = 3 * u * u * (p1.x - p0.x) + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x);
+      const dy = 3 * u * u * (p1.y - p0.y) + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y);
+      return { x, y, angle: Math.atan2(dy, dx) };
+    }
+
+    function getActiveTrain() {
+      return state.trains[state.activeTrainIndex] || state.trains[0];
+    }
+
+    // Inisialisasi grid kosong
+    function createEmptyGrid() {
+      const g = [];
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        const row = [];
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          row.push(null);
+        }
+        g.push(row);
+      }
+      return g;
+    }
+
+    // Mengembalikan daftar koneksi port aktif/mungkin pada sebuah potongan rel
+    function getTrackConnections(piece) {
+      if (!piece) return [];
+      const r = piece.rot % 4;
+      switch (piece.type) {
+        case 'straight':
+          return r % 2 === 0 ? [[0, 2]] : [[1, 3]];
+        case 'curve':
+          // rot 0: Atas-Kanan (0-1), rot 1: Kanan-Bawah (1-2), rot 2: Bawah-Kiri (2-3), rot 3: Kiri-Atas (3-0)
+          return [[r, (r + 1) % 4]];
+        case 'switch': {
+          // trunk = (2+r)%4, lurus = (0+r)%4, belok = (1+r)%4
+          const trunk = (2 + r) % 4;
+          const straightOut = (0 + r) % 4;
+          const curveOut = (1 + r) % 4;
+          return [[trunk, straightOut], [trunk, curveOut]];
+        }
+        case 'cross':
+          return [[0, 2], [1, 3]];
+        default:
+          return [];
+      }
+    }
+
+    // Menentukan port keluar dari sebuah sel saat kereta masuk lewat entryPort
+    function getExitPort(piece, entryPort) {
+      if (!piece) return -1;
+      const r = piece.rot % 4;
+
+      if (piece.type === 'straight') {
+        const a = r % 2 === 0 ? 0 : 1;
+        const b = r % 2 === 0 ? 2 : 3;
+        if (entryPort === a) return b;
+        if (entryPort === b) return a;
+        return -1;
+      }
+
+      if (piece.type === 'curve') {
+        const a = r;
+        const b = (r + 1) % 4;
+        if (entryPort === a) return b;
+        if (entryPort === b) return a;
+        return -1;
+      }
+
+      if (piece.type === 'cross') {
+        return oppositePort(entryPort);
+      }
+
+      if (piece.type === 'switch') {
+        const trunk = (2 + r) % 4;
+        const straightOut = (0 + r) % 4;
+        const curveOut = (1 + r) % 4;
+
+        if (entryPort === trunk) {
+          return piece.switchState === 1 ? curveOut : straightOut;
+        }
+        if (entryPort === straightOut || entryPort === curveOut) {
+          return trunk;
+        }
+        return -1;
+      }
+
+      return -1;
+    }
+
+    // Menghitung panjang segmen rel (dalam satuan grid)
+    function getSegmentLength(fromPort, toPort) {
+      return oppositePort(fromPort) === toPort ? 1.0 : CONFIG.CURVE_ARC_LENGTH;
+    }
+
+    // Evaluasi posisi & sudut tangen pada kurva Bezier kuadratik di dalam satu sel
+    function evalBezierInCell(col, row, fromPort, toPort, t) {
+      const p0 = PORT_POS[fromPort];
+      const p1 = { x: 0.5, y: 0.5 };
+      const p2 = PORT_POS[toPort];
+
+      const u = 1 - t;
+      const lx = u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x;
+      const ly = u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y;
+
+      // Turunan pertama Bezier kuadratik untuk sudut arah gerak yang 100% mulus
+      const dx = 2 * u * (p1.x - p0.x) + 2 * t * (p2.x - p1.x);
+      const dy = 2 * u * (p1.y - p0.y) + 2 * t * (p2.y - p1.y);
+
+      return {
+        x: state.boardX + (col + lx) * state.cellSize,
+        y: state.boardY + (row + ly) * state.cellSize,
+        angle: Math.atan2(dy, dx)
+      };
+    }
+
+    // =========================================================================
+    // === AUDIO ===
+    // =========================================================================
+
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      clackToggle: false,
+      rainNode: null,
+      rainGain: null,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      setMuted(m) {
+        this.muted = m;
+        if (this.rainGain && this.ctx) {
+          const target = (!this.muted && state.weather === 'rain') ? 0.045 : 0.0001;
+          this.rainGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.12);
+        }
+      },
+
+      // Suara rintik hujan lembut berbasis noise tersaring (Web Audio API)
+      updateRainAudio(active) {
+        if (active) {
+          this.init();
+          if (!this.ctx) return;
+          if (!this.rainNode) {
+            const bufferSize = this.ctx.sampleRate * 2;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let lastOut = 0;
+            for (let i = 0; i < bufferSize; i++) {
+              const white = Math.random() * 2 - 1;
+              data[i] = (lastOut + 0.06 * white) / 1.06;
+              lastOut = data[i];
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buffer;
+            src.loop = true;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1150;
+            filter.Q.value = 0.7;
+
+            const gain = this.ctx.createGain();
+            gain.gain.value = 0.0001;
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start();
+
+            this.rainNode = src;
+            this.rainGain = gain;
+          }
+          const target = this.muted ? 0.0001 : 0.045;
+          this.rainGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+        } else if (this.rainGain && this.ctx) {
+          this.rainGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.2);
+        }
+      },
+
+      // Suara "klak" magnet derek kayu saat mengangkat/menurunkan muatan
+      playMagnetClack() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this._woodTap(now, 740, 0.16, 0.04);
+        this._metalBell(now + 0.035, 1680, 0.09, 0.12);
+      },
+
+      // Suara bel pintu rumah kayu ("ding-dong")
+      playDoorbell() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this._metalBell(now, 987.77, 0.1, 0.28);
+        this._metalBell(now + 0.19, 783.99, 0.1, 0.36);
+      },
+
+      // Suara lucu peternakan mini (Sapi "Mooo!" / Domba "Mbee!" sintetis)
+      playFarmSound() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const ctx = this.ctx;
+        const now = ctx.currentTime;
+        const isCow = Math.random() < 0.5;
+
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        if (isCow) {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.linearRampToValueAtTime(168, now + 0.18);
+          osc.frequency.linearRampToValueAtTime(118, now + 0.55);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(480, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.6);
+        } else {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.linearRampToValueAtTime(310, now + 0.4);
+          // Vibrato lucu khas domba
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          lfo.frequency.value = 18;
+          lfoGain.gain.value = 26;
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+          lfo.start(now);
+          lfo.stop(now + 0.42);
+
+          filter.type = 'bandpass';
+          filter.frequency.value = 820;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.13, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.44);
+        }
+      },
+
+      // Suara gemerisik ringan saat pohon cemara bergoyang
+      playLeafRustle() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this._woodTap(now, 520, 0.07, 0.05);
+        this._woodTap(now + 0.06, 680, 0.06, 0.05);
+      },
+
+      // Suara ketukan kayu "klik-klak" saat menaruh rel
+      playWoodPlace() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        // Ketukan pertama (klik)
+        this._woodTap(now, 620, 0.14, 0.055);
+        // Ketukan kedua sedikit lebih rendah (klak)
+        this._woodTap(now + 0.048, 430, 0.16, 0.07);
+      },
+
+      // Suara bongkar rel kayu
+      playWoodRemove() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        this._woodTap(now, 310, 0.14, 0.075);
+      },
+
+      // Suara klik tuas wesel
+      playSwitchClick() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        this._woodTap(now, 880, 0.12, 0.035);
+        this._woodTap(now + 0.032, 1180, 0.09, 0.03);
+      },
+
+      // Suara benturan lembut saat ujung rel buntu
+      playBump() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        this._woodTap(now, 190, 0.2, 0.11);
+      },
+
+      // Suara ritme roda kereta "jeglak-jegluk"
+      playWheelClack(speedRatio) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const vol = Math.min(0.11, 0.045 + speedRatio * 0.05);
+        const baseFreq = this.clackToggle ? 245 : 295;
+        this.clackToggle = !this.clackToggle;
+
+        this._woodTap(now, baseFreq, vol, 0.038);
+        this._woodTap(now + 0.055, baseFreq * 0.84, vol * 0.8, 0.042);
+      },
+
+      // Bunyi peluit kereta kayu dua nada harmonis ("Tut-Tuut!")
+      playWhistle(isExpress = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const notes = isExpress ? [659.25, 830.61, 987.77] : [587.33, 739.99, 880.0];
+        this._whistleNote(now, 0.18, notes);
+        this._whistleNote(now + 0.23, 0.52, notes);
+      },
+
+      // Peluit pendek otomatis saat masuk terowongan
+      playShortWhistle(isExpress = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = isExpress ? [659.25, 830.61] : [587.33, 739.99];
+        this._whistleNote(now, 0.24, notes);
+      },
+
+      // Suara lonceng palang pintu perlintasan ("ting-ting-ting")
+      playCrossingBell() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this._metalBell(now, 1480, 0.08, 0.22);
+      },
+
+      // Suara lonceng stasiun kayu hangat ("ding-dong")
+      playStationBell() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this._metalBell(now, 1046.5, 0.11, 0.35);
+        this._metalBell(now + 0.22, 783.99, 0.11, 0.45);
+      },
+
+      // Suara ketukan kayu lucu "bonk!" saat 2 kereta berpapasan & memantul
+      playBonk() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this._woodTap(now, 360, 0.22, 0.09);
+        this._woodTap(now + 0.055, 220, 0.24, 0.14);
+      },
+
+      // Suara lonceng meriah saat misi antar paket berhasil
+      playMissionSuccess() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          this._metalBell(now + i * 0.095, freq, 0.12, 0.42);
+        });
+      },
+
+      // Suara klik rana kamera saat menyimpan foto PNG
+      playCameraShutter() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this._woodTap(now, 1350, 0.11, 0.025);
+        this._woodTap(now + 0.04, 920, 0.1, 0.03);
+      },
+
+      _metalBell(startTime, freq, gainPeak, duration) {
+        const ctx = this.ctx;
+        const osc = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc2.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, startTime);
+        osc2.frequency.setValueAtTime(freq * 2.01, startTime);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(gainPeak, startTime + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+        osc.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc2.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+        osc2.stop(startTime + duration + 0.02);
+      },
+
+      _woodTap(startTime, freq, gainPeak, duration) {
+        const ctx = this.ctx;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, startTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.55, startTime + duration);
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(freq * 1.4, startTime);
+        filter.Q.setValueAtTime(2.5, startTime);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(gainPeak, startTime + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.01);
+      },
+
+      _whistleNote(startTime, duration, freqs) {
+        const ctx = this.ctx;
+        const masterGain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1900, startTime);
+
+        masterGain.gain.setValueAtTime(0.0001, startTime);
+        masterGain.gain.linearRampToValueAtTime(0.14, startTime + 0.035);
+        masterGain.gain.setValueAtTime(0.13, startTime + duration - 0.08);
+        masterGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        filter.connect(masterGain);
+        masterGain.connect(ctx.destination);
+
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = idx === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(f * 0.985, startTime);
+          osc.frequency.linearRampToValueAtTime(f, startTime + 0.04);
+          osc.frequency.setValueAtTime(f, startTime + duration - 0.08);
+          osc.frequency.linearRampToValueAtTime(f * 0.97, startTime + duration);
+
+          g.gain.setValueAtTime(idx === 0 ? 0.55 : idx === 1 ? 0.38 : 0.25, startTime);
+          osc.connect(g);
+          g.connect(filter);
+          osc.start(startTime);
+          osc.stop(startTime + duration + 0.02);
+        });
+      }
+    };
+
+    // =========================================================================
+    // === RENDERER ===
+    // =========================================================================
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Membuat latar karpet bermain hangat sekali saja ke offscreen canvas (60fps mulus)
+    function buildCarpetCache() {
+      const off = document.createElement('canvas');
+      off.width = Math.max(1, Math.floor(state.canvasW * state.dpr));
+      off.height = Math.max(1, Math.floor(state.canvasH * state.dpr));
+      const c = off.getContext('2d');
+      c.scale(state.dpr, state.dpr);
+
+      const w = state.canvasW;
+      const h = state.canvasH;
+
+      // 1. Warna dasar karpet krem hangat
+      const bgGrad = c.createRadialGradient(w * 0.5, h * 0.45, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+      bgGrad.addColorStop(0, '#f3ebd8');
+      bgGrad.addColorStop(1, '#e4d5b7');
+      c.fillStyle = bgGrad;
+      c.fillRect(0, 0, w, h);
+
+      // 2. Hamparan rumput pastel lembut di karpet bermain
+      c.save();
+      c.fillStyle = 'rgba(165, 199, 134, 0.36)';
+      drawOrganicBlob(c, state.boardX + state.cellSize * 2.5, state.boardY + state.cellSize * 2.2, state.cellSize * 2.4, state.cellSize * 1.7);
+      drawOrganicBlob(c, state.boardX + state.cellSize * 9.3, state.boardY + state.cellSize * 5.6, state.cellSize * 2.6, state.cellSize * 1.8);
+
+      // Kolam bebek biru pastel lembut
+      c.fillStyle = 'rgba(138, 196, 214, 0.35)';
+      drawOrganicBlob(c, state.boardX + state.cellSize * 9.4, state.boardY + state.cellSize * 2.1, state.cellSize * 1.55, state.cellSize * 1.05);
+      c.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(state.boardX + state.cellSize * 9.3, state.boardY + state.cellSize * 2.0, state.cellSize * 0.35, 0.2, 2.2);
+      c.stroke();
+
+      // Pola jalan kecil bergambar di karpet (ornamen halus playmat anak)
+      c.strokeStyle = 'rgba(196, 179, 151, 0.42)';
+      c.lineWidth = Math.max(14, state.cellSize * 0.36);
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(0, state.boardY + state.cellSize * 4.2);
+      c.bezierCurveTo(
+        w * 0.28, state.boardY + state.cellSize * 1.5,
+        w * 0.72, state.boardY + state.cellSize * 6.8,
+        w, state.boardY + state.cellSize * 3.8
+      );
+      c.stroke();
+
+      c.strokeStyle = 'rgba(255, 250, 238, 0.55)';
+      c.lineWidth = 2;
+      c.setLineDash([8, 10]);
+      c.stroke();
+      c.setLineDash([]);
+      c.restore();
+
+      // 3. Tekstur anyaman kain karpet tipis
+      c.save();
+      c.strokeStyle = 'rgba(145, 118, 82, 0.045)';
+      c.lineWidth = 1;
+      for (let y = 0; y < h; y += 6) {
+        c.beginPath();
+        c.moveTo(0, y);
+        c.lineTo(w, y);
+        c.stroke();
+      }
+      for (let x = 0; x < w; x += 6) {
+        c.beginPath();
+        c.moveTo(x, 0);
+        c.lineTo(x, h);
+        c.stroke();
+      }
+      c.restore();
+
+      // 4. Bingkai lembut area grid & garis grid tipis
+      const bw = CONFIG.COLS * state.cellSize;
+      const bh = CONFIG.ROWS * state.cellSize;
+
+      c.save();
+      c.strokeStyle = 'rgba(158, 122, 76, 0.16)';
+      c.lineWidth = 1;
+      for (let col = 0; col <= CONFIG.COLS; col++) {
+        const x = state.boardX + col * state.cellSize;
+        c.beginPath();
+        c.moveTo(x, state.boardY);
+        c.lineTo(x, state.boardY + bh);
+        c.stroke();
+      }
+      for (let row = 0; row <= CONFIG.ROWS; row++) {
+        const y = state.boardY + row * state.cellSize;
+        c.beginPath();
+        c.moveTo(state.boardX, y);
+        c.lineTo(state.boardX + bw, y);
+        c.stroke();
+      }
+      c.restore();
+
+      // 5. Dekorasi pohon & rumah kayu mini di tepi karpet
+      CARPET_DECOR.forEach(item => {
+        const px = state.boardX + item.gx * state.cellSize;
+        const py = state.boardY + item.gy * state.cellSize;
+        if (item.type === 'tree') {
+          drawToyTree(c, px, py, state.cellSize * 0.28 * item.scale, item.tint);
+        } else if (item.type === 'house') {
+          drawToyHouse(c, px, py, state.cellSize * 0.34, item.color, item.roof);
+        } else if (item.type === 'bush') {
+          drawToyBush(c, px, py, state.cellSize * 0.2 * item.scale);
+        }
+      });
+
+      state.carpetCache = off;
+    }
+
+    function drawOrganicBlob(c, cx, cy, rx, ry) {
+      c.beginPath();
+      c.ellipse(cx, cy, rx, ry, -0.15, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    function drawToyTree(c, x, y, r, color) {
+      c.save();
+      c.translate(x, y);
+      // Bayangan
+      c.fillStyle = 'rgba(74, 50, 25, 0.14)';
+      c.beginPath();
+      c.ellipse(3, 5, r * 1.05, r * 0.9, 0, 0, Math.PI * 2);
+      c.fill();
+      // Daun bulat kayu
+      c.fillStyle = color;
+      c.beginPath();
+      c.arc(0, 0, r, 0, Math.PI * 2);
+      c.fill();
+      // Highlight atas
+      c.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      c.beginPath();
+      c.arc(-r * 0.25, -r * 0.25, r * 0.45, 0, Math.PI * 2);
+      c.fill();
+      // Titik batang tengah
+      c.fillStyle = '#8c5828';
+      c.beginPath();
+      c.arc(0, 0, r * 0.2, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    function drawToyBush(c, x, y, r) {
+      c.save();
+      c.translate(x, y);
+      c.fillStyle = 'rgba(116, 166, 91, 0.72)';
+      c.beginPath();
+      c.arc(-r * 0.5, 0, r * 0.65, 0, Math.PI * 2);
+      c.arc(r * 0.5, 0.1 * r, r * 0.6, 0, Math.PI * 2);
+      c.arc(0, -r * 0.35, r * 0.72, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    function drawToyHouse(c, x, y, s, wallColor, roofColor) {
+      c.save();
+      c.translate(x, y);
+      // Bayangan
+      c.fillStyle = 'rgba(74, 50, 25, 0.16)';
+      roundRectPath(c, -s * 0.9 + 3, -s * 0.7 + 4, s * 1.8, s * 1.4, 5);
+      c.fill();
+      // Atap kayu tampak atas
+      c.fillStyle = roofColor;
+      roundRectPath(c, -s * 0.9, -s * 0.7, s * 1.8, s * 1.4, 5);
+      c.fill();
+      // Sisi atap lebih terang
+      c.fillStyle = wallColor;
+      roundRectPath(c, -s * 0.82, -s * 0.62, s * 1.64, s * 0.62, 3);
+      c.fill();
+      // Garis bubungan atap
+      c.strokeStyle = 'rgba(255,255,255,0.45)';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-s * 0.85, 0);
+      c.lineTo(s * 0.85, 0);
+      c.stroke();
+      c.restore();
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + rr, y);
+      c.arcTo(x + w, y, x + w, y + h, rr);
+      c.arcTo(x + w, y + h, x, y + h, rr);
+      c.arcTo(x, y + h, x, y, rr);
+      c.arcTo(x, y, x + w, y, rr);
+      c.closePath();
+    }
+
+    // Menggambar satu segmen rel kayu (lurus atau kurva Bezier) lengkap dengan alur roda & sambungan puzzle
+    function drawWoodenSegment(c, col, row, fromPort, toPort, opts = {}) {
+      const cs = state.cellSize;
+      const ox = state.boardX + col * cs;
+      const oy = state.boardY + row * cs;
+
+      const p0 = { x: ox + PORT_POS[fromPort].x * cs, y: oy + PORT_POS[fromPort].y * cs };
+      const p1 = { x: ox + 0.5 * cs, y: oy + 0.5 * cs };
+      const p2 = { x: ox + PORT_POS[toPort].x * cs, y: oy + PORT_POS[toPort].y * cs };
+
+      const trackW = cs * 0.44;
+      const grooveOffset = cs * 0.115;
+
+      c.save();
+      c.lineCap = 'butt';
+      c.lineJoin = 'round';
+
+      // Bayangan kayu di atas karpet
+      if (!opts.isGhost) {
+        c.strokeStyle = 'rgba(74, 50, 25, 0.18)';
+        c.lineWidth = trackW + 3;
+        c.beginPath();
+        c.moveTo(p0.x + 2, p0.y + 3);
+        c.quadraticCurveTo(p1.x + 2, p1.y + 3, p2.x + 2, p2.y + 3);
+        c.stroke();
+      }
+
+      // Pinggiran kayu gelap
+      c.strokeStyle = '#99642e';
+      c.lineWidth = trackW;
+      c.beginPath();
+      c.moveTo(p0.x, p0.y);
+      c.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y);
+      c.stroke();
+
+      // Badan utama kayu hangat
+      c.strokeStyle = opts.highlightActive ? '#efc582' : '#e4b772';
+      c.lineWidth = trackW - 4;
+      c.beginPath();
+      c.moveTo(p0.x, p0.y);
+      c.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y);
+      c.stroke();
+
+      // Serat kayu halus di tengah
+      c.strokeStyle = 'rgba(255, 244, 220, 0.32)';
+      c.lineWidth = trackW * 0.28;
+      c.beginPath();
+      c.moveTo(p0.x, p0.y);
+      c.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y);
+      c.stroke();
+
+      // Dua alur roda cekung khas rel kereta kayu
+      const steps = 14;
+      for (const side of [-1, 1]) {
+        c.strokeStyle = '#9e6830';
+        c.lineWidth = Math.max(2, cs * 0.048);
+        c.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const u = 1 - t;
+          const bx = u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x;
+          const by = u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y;
+          const tx = 2 * u * (p1.x - p0.x) + 2 * t * (p2.x - p1.x);
+          const ty = 2 * u * (p1.y - p0.y) + 2 * t * (p2.y - p1.y);
+          const len = Math.hypot(tx, ty) || 1;
+          const nx = (-ty / len) * grooveOffset * side;
+          const ny = (tx / len) * grooveOffset * side;
+          if (i === 0) c.moveTo(bx + nx, by + ny);
+          else c.lineTo(bx + nx, by + ny);
+        }
+        c.stroke();
+      }
+
+      // Sambungan puzzle bulat khas mainan rel kayu di ujung port
+      const pegR = Math.max(2.5, cs * 0.055);
+      for (const pt of [p0, p2]) {
+        c.fillStyle = '#c48d4d';
+        c.beginPath();
+        c.arc(pt.x, pt.y, pegR, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#8c5828';
+        c.lineWidth = 1.2;
+        c.stroke();
+      }
+
+      c.restore();
+    }
+
+    // Menggambar tuas merah/hijau interaktif pada Rel Wesel (Y)
+    function drawSwitchLever(c, col, row, piece, isGhost) {
+      const cs = state.cellSize;
+      const cx = state.boardX + (col + 0.5) * cs;
+      const cy = state.boardY + (row + 0.5) * cs;
+
+      // Animasi halus perpindahan posisi tuas wesel
+      const targetAnim = piece.switchState === 1 ? 1 : 0;
+      if (!isGhost) {
+        piece.leverAnim = (piece.leverAnim ?? targetAnim) + (targetAnim - (piece.leverAnim ?? targetAnim)) * 0.25;
+      }
+      const anim = isGhost ? targetAnim : (piece.leverAnim ?? targetAnim);
+
+      c.save();
+      c.translate(cx, cy);
+      c.rotate((piece.rot % 4) * (Math.PI / 2));
+
+      // Posisi kotak tuas di sisi kiri rel wesel
+      const lx = -cs * 0.32;
+      const ly = -cs * 0.14;
+
+      // Dudukan kayu kotak tuas
+      c.fillStyle = '#6b421c';
+      roundRectPath(c, lx - cs * 0.09, ly - cs * 0.12, cs * 0.18, cs * 0.24, 4);
+      c.fill();
+
+      // Batang tuas miring sesuai arah belok
+      const tilt = (anim - 0.5) * 0.85;
+      c.save();
+      c.translate(lx, ly);
+      c.rotate(tilt);
+      c.strokeStyle = '#d6d3d1';
+      c.lineWidth = Math.max(2.2, cs * 0.045);
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(0, -cs * 0.14);
+      c.stroke();
+
+      // Kepala tombol tuas (Hijau = lurus, Merah = belok)
+      c.fillStyle = piece.switchState === 1 ? '#ef4444' : '#22c55e';
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(0, -cs * 0.15, Math.max(4, cs * 0.085), 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.restore();
+
+      c.restore();
+    }
+
+    // Menggambar satu sel potongan rel lengkap (termasuk tuas wesel, jembatan sungai & palang pintu)
+    function drawTrackPiece(c, col, row, piece, isGhost = false) {
+      if (!piece) return;
+
+      // Aliran sungai biru digambar DI BAWAH rel jembatan
+      if (piece.overlay === 'bridge') {
+        drawBridgeRiver(c, col, row, piece, isGhost);
+      }
+
+      const conns = getTrackConnections(piece);
+
+      if (piece.type === 'switch') {
+        const activeIdx = piece.switchState === 1 ? 1 : 0;
+        const inactiveIdx = 1 - activeIdx;
+        drawWoodenSegment(c, col, row, conns[inactiveIdx][0], conns[inactiveIdx][1], { isGhost });
+        drawWoodenSegment(c, col, row, conns[activeIdx][0], conns[activeIdx][1], { isGhost, highlightActive: true });
+        drawSwitchLever(c, col, row, piece, isGhost);
+      } else {
+        conns.forEach(([a, b]) => {
+          drawWoodenSegment(c, col, row, a, b, { isGhost });
+        });
+      }
+
+      // Pagar lengkung jembatan kayu di kiri & kanan rel
+      if (piece.overlay === 'bridge') {
+        drawBridgeRailings(c, col, row, piece, isGhost);
+      }
+      // Overlay Palang Pintu Perlintasan di atas rel lurus
+      if (piece.overlay === 'crossing') {
+        drawCrossingGate(c, col, row, piece, isGhost);
+      }
+      // Preview hantu terowongan saat melayang di atas grid
+      if (isGhost && piece.overlay === 'tunnel') {
+        drawTunnelRoof(c, col, row, piece, true);
+      }
+    }
+
+    // Menggambar aliran sungai biru jernih dengan riak air animasi di bawah jembatan
+    function drawBridgeRiver(c, col, row, piece, isGhost) {
+      const cs = state.cellSize;
+      const cx = state.boardX + (col + 0.5) * cs;
+      const cy = state.boardY + (row + 0.5) * cs;
+      const isHoriz = piece.rot % 2 === 1;
+
+      c.save();
+      c.translate(cx, cy);
+      if (isHoriz) c.rotate(Math.PI / 2);
+
+      // Tepi pasir/tanah sungai hangat
+      c.fillStyle = isGhost ? 'rgba(214, 189, 146, 0.5)' : '#d9c096';
+      roundRectPath(c, -cs * 0.52, -cs * 0.34, cs * 1.04, cs * 0.68, 8);
+      c.fill();
+
+      // Aliran air sungai biru cerah
+      const waterGrad = c.createLinearGradient(0, -cs * 0.26, 0, cs * 0.26);
+      waterGrad.addColorStop(0, '#5ab4de');
+      waterGrad.addColorStop(0.5, '#78ccf2');
+      waterGrad.addColorStop(1, '#4ca6d1');
+      c.fillStyle = waterGrad;
+      roundRectPath(c, -cs * 0.51, -cs * 0.27, cs * 1.02, cs * 0.54, 6);
+      c.fill();
+
+      // Riak gelombang air mengalir halus
+      const flow = (state.time * cs * 0.35) % (cs * 0.45);
+      c.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+      c.lineWidth = 1.6;
+      c.lineCap = 'round';
+      for (let i = -1; i <= 1; i++) {
+        const rx = -cs * 0.4 + ((i + 1) * cs * 0.34 + flow) % (cs * 0.8);
+        const ry = i * cs * 0.12;
+        c.beginPath();
+        c.moveTo(rx - cs * 0.08, ry);
+        c.quadraticCurveTo(rx, ry - cs * 0.04, rx + cs * 0.08, ry);
+        c.stroke();
+      }
+
+      c.restore();
+    }
+
+    // Menggambar pagar samping kayu merah-cokelat khas jembatan mainan kayu
+    function drawBridgeRailings(c, col, row, piece) {
+      const cs = state.cellSize;
+      const cx = state.boardX + (col + 0.5) * cs;
+      const cy = state.boardY + (row + 0.5) * cs;
+      const isHoriz = piece.rot % 2 === 1;
+
+      c.save();
+      c.translate(cx, cy);
+      if (isHoriz) c.rotate(Math.PI / 2);
+
+      for (const side of [-1, 1]) {
+        const rx = side * cs * 0.27;
+        // Palang utama pagar jembatan
+        c.strokeStyle = '#c44536';
+        c.lineWidth = Math.max(3, cs * 0.065);
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(rx, -cs * 0.44);
+        c.lineTo(rx, cs * 0.44);
+        c.stroke();
+
+        // Tiang-tiang kayu kecil di sepanjang pagar
+        c.fillStyle = '#7a451c';
+        for (const py of [-0.42, -0.14, 0.14, 0.42]) {
+          c.beginPath();
+          c.arc(rx, py * cs, Math.max(2.4, cs * 0.05), 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+      c.restore();
+    }
+
+    // Menggambar Palang Pintu Perlintasan Otomatis (merah-putih + lampu kedip)
+    function drawCrossingGate(c, col, row, piece, isGhost) {
+      const cs = state.cellSize;
+      const cx = state.boardX + (col + 0.5) * cs;
+      const cy = state.boardY + (row + 0.5) * cs;
+      const isHoriz = piece.rot % 2 === 1;
+      const gateAnim = piece.gateAnim || 0; // 0 = terbuka (terangkat), 1 = tertutup (turun melintang jalan)
+
+      c.save();
+      c.translate(cx, cy);
+      if (isHoriz) c.rotate(Math.PI / 2);
+
+      // Jalan aspal tipis melintang rel
+      c.fillStyle = isGhost ? 'rgba(130, 125, 118, 0.35)' : 'rgba(122, 116, 108, 0.55)';
+      c.fillRect(-cs * 0.5, -cs * 0.2, cs, cs * 0.4);
+      c.strokeStyle = 'rgba(255, 250, 235, 0.7)';
+      c.lineWidth = 1.6;
+      c.setLineDash([4, 4]);
+      c.beginPath();
+      c.moveTo(-cs * 0.48, 0);
+      c.lineTo(cs * 0.48, 0);
+      c.stroke();
+      c.setLineDash([]);
+
+      // Dua tiang palang di kiri & kanan rel
+      const blinkOn = gateAnim > 0.15 && Math.floor(state.time * 6) % 2 === 0;
+      for (const side of [-1, 1]) {
+        const px = side * cs * 0.36;
+        const py = side * cs * 0.26;
+
+        // Dudukan tiang
+        c.fillStyle = '#47433f';
+        c.beginPath();
+        c.arc(px, py, cs * 0.08, 0, Math.PI * 2);
+        c.fill();
+
+        // Palang merah-putih (saat gateAnim=0 terangkat menyamping, saat gateAnim=1 melintang menutup jalan)
+        const armAngle = side === -1
+          ? (-Math.PI * 0.48) * (1 - gateAnim)
+          : Math.PI - (-Math.PI * 0.48) * (1 - gateAnim);
+        const armLen = cs * 0.42;
+
+        c.save();
+        c.translate(px, py);
+        c.rotate(armAngle);
+        c.lineWidth = Math.max(3.5, cs * 0.075);
+        c.lineCap = 'round';
+        c.strokeStyle = '#ffffff';
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(armLen, 0);
+        c.stroke();
+
+        c.strokeStyle = '#e03a2d';
+        c.setLineDash([cs * 0.09, cs * 0.09]);
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(armLen, 0);
+        c.stroke();
+        c.setLineDash([]);
+        c.restore();
+
+        // Lampu peringatan merah berkedip
+        const activeLamp = side === -1 ? blinkOn : (gateAnim > 0.15 && !blinkOn);
+        c.fillStyle = activeLamp ? '#ff3b30' : '#6e231e';
+        c.beginPath();
+        c.arc(px, py - cs * 0.1, cs * 0.055, 0, Math.PI * 2);
+        c.fill();
+        if (activeLamp) {
+          c.fillStyle = 'rgba(255, 65, 54, 0.45)';
+          c.beginPath();
+          c.arc(px, py - cs * 0.1, cs * 0.14, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      c.restore();
+    }
+
+    // Menggambar atap Terowongan Gunung Kayu (dipanggil SETELAH drawTrains agar kereta masuk ke dalam!)
+    function drawTunnelRoof(c, col, row, piece, isGhost = false) {
+      const cs = state.cellSize;
+      const cx = state.boardX + (col + 0.5) * cs;
+      const cy = state.boardY + (row + 0.5) * cs;
+      const isHoriz = piece.rot % 2 === 1;
+
+      c.save();
+      c.translate(cx, cy);
+      if (isHoriz) c.rotate(Math.PI / 2);
+
+      // Bayangan terowongan
+      if (!isGhost) {
+        c.fillStyle = 'rgba(54, 34, 15, 0.25)';
+        roundRectPath(c, -cs * 0.46 + 3, -cs * 0.46 + 4, cs * 0.92, cs * 0.92, 14);
+        c.fill();
+      }
+
+      // Lengkungan batu mulut terowongan atas & bawah
+      c.fillStyle = '#8b8378';
+      roundRectPath(c, -cs * 0.4, -cs * 0.48, cs * 0.8, cs * 0.96, 8);
+      c.fill();
+      c.strokeStyle = '#5e564d';
+      c.lineWidth = 2;
+      c.stroke();
+
+      // Punggung bukit hijau kayu hangat di tengah atap terowongan
+      const grad = c.createLinearGradient(-cs * 0.42, -cs * 0.3, cs * 0.42, cs * 0.3);
+      grad.addColorStop(0, '#78ab5a');
+      grad.addColorStop(0.5, '#91c270');
+      grad.addColorStop(1, '#5d8c44');
+      c.fillStyle = grad;
+      roundRectPath(c, -cs * 0.46, -cs * 0.36, cs * 0.92, cs * 0.72, 16);
+      c.fill();
+      c.strokeStyle = '#487033';
+      c.lineWidth = 1.8;
+      c.stroke();
+
+      // Detail garis kontur kayu & semak mungil di atas bukit terowongan
+      c.fillStyle = 'rgba(255, 255, 255, 0.2)';
+      c.beginPath();
+      c.ellipse(-cs * 0.14, -cs * 0.08, cs * 0.18, cs * 0.11, -0.2, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = '#4d7c38';
+      c.beginPath();
+      c.arc(cs * 0.24, cs * 0.12, cs * 0.1, 0, Math.PI * 2);
+      c.arc(-cs * 0.25, cs * 0.14, cs * 0.08, 0, Math.PI * 2);
+      c.fill();
+
+      // Lapisan salju lembut di puncak bukit terowongan saat Mode Salju
+      if (state.weather === 'snow') {
+        c.fillStyle = 'rgba(248, 252, 255, 0.88)';
+        roundRectPath(c, -cs * 0.34, -cs * 0.26, cs * 0.68, cs * 0.38, 12);
+        c.fill();
+      }
+
+      c.restore();
+    }
+
+    // Menggambar item Kota & Dekorasi di grid (Stasiun, Rumah, Cemara, Kincir, Sinyal, Derek, Peternakan)
+    function drawDecorItem(c, col, row, item, isGhost = false) {
+      if (!item) return;
+      const cs = state.cellSize;
+      const cx = state.boardX + (col + 0.5) * cs;
+      const cy = state.boardY + (row + 0.5) * cs;
+      const isSnow = state.weather === 'snow';
+
+      c.save();
+      c.translate(cx, cy);
+      c.rotate((item.rot || 0) * (Math.PI / 2));
+
+      if (item.type === 'station') {
+        // Bayangan
+        if (!isGhost) {
+          c.fillStyle = 'rgba(54, 34, 15, 0.24)';
+          roundRectPath(c, -cs * 0.44 + 3, -cs * 0.38 + 4, cs * 0.88, cs * 0.76, 8);
+          c.fill();
+        }
+        // Peron kayu krem
+        c.fillStyle = '#e8cfa4';
+        roundRectPath(c, -cs * 0.45, -cs * 0.4, cs * 0.9, cs * 0.8, 7);
+        c.fill();
+        c.strokeStyle = '#a87842';
+        c.lineWidth = 1.6;
+        c.stroke();
+
+        // Atap bangunan stasiun merah bata klasik
+        c.fillStyle = '#c94534';
+        roundRectPath(c, -cs * 0.38, -cs * 0.32, cs * 0.76, cs * 0.52, 6);
+        c.fill();
+        c.fillStyle = isSnow ? '#f1f7fc' : '#e35c4b';
+        roundRectPath(c, -cs * 0.34, -cs * 0.28, cs * 0.68, cs * 0.24, 4);
+        c.fill();
+
+        // Jam stasiun bundar di tengah atap
+        c.fillStyle = state.nightMode ? '#fff5b8' : '#fffdf5';
+        c.beginPath();
+        c.arc(0, -cs * 0.06, cs * 0.11, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#6b421c';
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.beginPath();
+        c.moveTo(0, -cs * 0.06);
+        c.lineTo(0, -cs * 0.12);
+        c.moveTo(0, -cs * 0.06);
+        c.lineTo(cs * 0.05, -cs * 0.04);
+        c.stroke();
+
+        // Jendela menyala kuning hangat saat Mode Malam
+        if (state.nightMode) {
+          c.fillStyle = '#ffe57f';
+          c.fillRect(-cs * 0.28, cs * 0.22, cs * 0.18, cs * 0.09);
+          c.fillRect(cs * 0.1, cs * 0.22, cs * 0.18, cs * 0.09);
+        }
+      } else if (item.type === 'house') {
+        const pal = HOUSE_PALETTES[(item.colorIdx || 0) % HOUSE_PALETTES.length];
+        if (!isGhost) {
+          c.fillStyle = 'rgba(54, 34, 15, 0.22)';
+          roundRectPath(c, -cs * 0.34 + 3, -cs * 0.3 + 4, cs * 0.68, cs * 0.6, 7);
+          c.fill();
+        }
+        c.fillStyle = pal.roof;
+        roundRectPath(c, -cs * 0.35, -cs * 0.3, cs * 0.7, cs * 0.6, 6);
+        c.fill();
+        c.fillStyle = isSnow ? '#f1f7fc' : pal.wall;
+        roundRectPath(c, -cs * 0.3, -cs * 0.25, cs * 0.6, cs * 0.25, 4);
+        c.fill();
+        // Cerobong kecil
+        c.fillStyle = '#7a4e24';
+        c.fillRect(cs * 0.14, -cs * 0.2, cs * 0.1, cs * 0.1);
+        // Jendela menyala di Mode Malam
+        if (state.nightMode) {
+          c.fillStyle = '#ffeb85';
+          c.fillRect(-cs * 0.18, cs * 0.16, cs * 0.13, cs * 0.1);
+          c.fillRect(cs * 0.06, cs * 0.16, cs * 0.13, cs * 0.1);
+        }
+      } else if (item.type === 'tree') {
+        const sway = item.shakeTimer > 0 ? Math.sin(item.shakeTimer * 28) * 0.22 : 0;
+        c.rotate(sway);
+        if (!isGhost) {
+          c.fillStyle = 'rgba(54, 34, 15, 0.2)';
+          c.beginPath();
+          c.arc(3, 4, cs * 0.32, 0, Math.PI * 2);
+          c.fill();
+        }
+        // Lapisan pohon cemara kayu bertingkat
+        const layers = [
+          { r: cs * 0.32, col: '#3d7a42' },
+          { r: cs * 0.23, col: '#529956' },
+          { r: cs * 0.14, col: isSnow ? '#f3f8fc' : '#74bd75' }
+        ];
+        layers.forEach(l => {
+          c.fillStyle = l.col;
+          c.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const a = (Math.PI * 2 * i) / 8;
+            const rad = i % 2 === 0 ? l.r : l.r * 0.74;
+            const px = Math.cos(a) * rad;
+            const py = Math.sin(a) * rad;
+            if (i === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.closePath();
+          c.fill();
+        });
+      } else if (item.type === 'windmill') {
+        if (!isGhost) {
+          c.fillStyle = 'rgba(54, 34, 15, 0.22)';
+          c.beginPath();
+          c.arc(3, 4, cs * 0.26, 0, Math.PI * 2);
+          c.fill();
+        }
+        // Menara kayu bundar
+        c.fillStyle = '#e8c48e';
+        c.beginPath();
+        c.arc(0, 0, cs * 0.23, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#9c6b34';
+        c.lineWidth = 2;
+        c.stroke();
+
+        // Atap kerucut merah
+        c.fillStyle = isSnow ? '#f1f7fc' : '#d44d3b';
+        c.beginPath();
+        c.arc(0, 0, cs * 0.14, 0, Math.PI * 2);
+        c.fill();
+
+        // 4 Baling-baling kincir (berputar lebih cepat saat diklik!)
+        c.save();
+        c.rotate(item.spinAngle ?? (state.time * 1.15 + (item.animPhase || 0)));
+        for (let i = 0; i < 4; i++) {
+          c.rotate(Math.PI / 2);
+          c.fillStyle = '#fff5e0';
+          c.strokeStyle = '#8c5828';
+          c.lineWidth = 1.4;
+          roundRectPath(c, -cs * 0.045, cs * 0.06, cs * 0.09, cs * 0.32, 3);
+          c.fill();
+          c.stroke();
+        }
+        c.fillStyle = '#6b421c';
+        c.beginPath();
+        c.arc(0, 0, cs * 0.06, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      } else if (item.type === 'signal') {
+        // Lampu Sinyal Kereta (Merah / Hijau)
+        const isRed = item.signalState === 'red';
+        if (!isGhost) {
+          c.fillStyle = 'rgba(54, 34, 15, 0.22)';
+          c.beginPath();
+          c.arc(2, 3, cs * 0.2, 0, Math.PI * 2);
+          c.fill();
+        }
+        // Dudukan kayu & kotak lampu sinyal hitam
+        c.fillStyle = '#d4a36a';
+        roundRectPath(c, -cs * 0.2, -cs * 0.2, cs * 0.4, cs * 0.4, 6);
+        c.fill();
+        c.strokeStyle = '#8c5828';
+        c.lineWidth = 1.5;
+        c.stroke();
+
+        c.fillStyle = '#292524';
+        roundRectPath(c, -cs * 0.13, -cs * 0.26, cs * 0.26, cs * 0.52, 6);
+        c.fill();
+
+        // Lampu Merah (atas) & Hijau (bawah)
+        c.fillStyle = isRed ? '#ff3b30' : '#4a1c19';
+        c.beginPath();
+        c.arc(0, -cs * 0.11, cs * 0.08, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = !isRed ? '#22c55e' : '#174026';
+        c.beginPath();
+        c.arc(0, cs * 0.11, cs * 0.08, 0, Math.PI * 2);
+        c.fill();
+
+        // Cahaya pendaran lampu aktif
+        c.fillStyle = isRed ? 'rgba(255, 59, 48, 0.42)' : 'rgba(34, 197, 94, 0.36)';
+        c.beginPath();
+        c.arc(0, isRed ? -cs * 0.11 : cs * 0.11, cs * 0.19, 0, Math.PI * 2);
+        c.fill();
+      } else if (item.type === 'crane') {
+        // Derek Bongkar Muat Kayu (Magnetic Crane)
+        if (!isGhost) {
+          c.fillStyle = 'rgba(54, 34, 15, 0.24)';
+          roundRectPath(c, -cs * 0.38 + 3, -cs * 0.38 + 4, cs * 0.76, cs * 0.76, 8);
+          c.fill();
+        }
+        // Landasan kayu bongkar muat
+        c.fillStyle = '#d9b382';
+        roundRectPath(c, -cs * 0.4, -cs * 0.4, cs * 0.8, cs * 0.8, 8);
+        c.fill();
+        c.strokeStyle = '#8c5828';
+        c.lineWidth = 1.6;
+        c.stroke();
+
+        // Tumpukan cadangan kayu gelondongan di sudut landasan
+        c.fillStyle = '#b87432';
+        roundRectPath(c, -cs * 0.33, cs * 0.14, cs * 0.32, cs * 0.09, 3);
+        c.fill();
+        c.fillStyle = '#d99b52';
+        roundRectPath(c, -cs * 0.33, cs * 0.24, cs * 0.32, cs * 0.09, 3);
+        c.fill();
+
+        // Kabin & lengan derek yang bisa berputar saat diklik
+        c.save();
+        c.rotate(item.armAngle || 0);
+
+        // Badan kabin derek kuning-merah
+        c.fillStyle = '#f5b82e';
+        roundRectPath(c, -cs * 0.22, -cs * 0.18, cs * 0.36, cs * 0.36, 6);
+        c.fill();
+        c.strokeStyle = '#9e690b';
+        c.lineWidth = 1.6;
+        c.stroke();
+
+        // Lengan derek memanjang + kepala magnet
+        c.fillStyle = '#d94836';
+        roundRectPath(c, 0, -cs * 0.06, cs * 0.56, cs * 0.12, 4);
+        c.fill();
+        c.fillStyle = '#475569';
+        c.beginPath();
+        c.arc(cs * 0.52, 0, cs * 0.09, 0, Math.PI * 2);
+        c.fill();
+
+        // Kayu gelondongan menempel di magnet saat sedang mengayun
+        if (item.craneAnim > 0 && item.carryingLog) {
+          c.fillStyle = '#e0a25a';
+          roundRectPath(c, cs * 0.42, -cs * 0.18, cs * 0.2, cs * 0.36, 4);
+          c.fill();
+          c.strokeStyle = '#7a451c';
+          c.lineWidth = 1.2;
+          c.stroke();
+        }
+        c.restore();
+      } else if (item.type === 'farm') {
+        // Peternakan Mini (Kandang Kayu Merah + Sapi & Domba)
+        const bounce = item.animTimer > 0 ? Math.abs(Math.sin(item.animTimer * 18)) * cs * 0.07 : 0;
+        // Rumput pagar peternakan
+        c.fillStyle = isSnow ? '#e4eff7' : '#96c977';
+        roundRectPath(c, -cs * 0.44, -cs * 0.44, cs * 0.88, cs * 0.88, 8);
+        c.fill();
+        c.strokeStyle = '#a87842';
+        c.lineWidth = 2;
+        c.stroke();
+
+        // Lumbung merah kecil di bagian atas
+        c.fillStyle = '#c94134';
+        roundRectPath(c, -cs * 0.36, -cs * 0.36, cs * 0.44, cs * 0.34, 5);
+        c.fill();
+        if (isSnow) {
+          c.fillStyle = '#f8fbff';
+          roundRectPath(c, -cs * 0.32, -cs * 0.34, cs * 0.36, cs * 0.14, 3);
+          c.fill();
+        }
+        // Garis silang putih pintu lumbung
+        c.strokeStyle = '#fff8eb';
+        c.lineWidth = 1.3;
+        c.beginPath();
+        c.moveTo(-cs * 0.24, -cs * 0.12);
+        c.lineTo(-cs * 0.04, -cs * 0.12);
+        c.stroke();
+
+        // Sapi kayu putih-hitam mungil
+        c.save();
+        c.translate(cs * 0.18, -cs * 0.08 - bounce);
+        c.fillStyle = '#ffffff';
+        roundRectPath(c, -cs * 0.13, -cs * 0.09, cs * 0.26, cs * 0.18, 4);
+        c.fill();
+        c.fillStyle = '#292524';
+        c.beginPath();
+        c.arc(-cs * 0.04, -cs * 0.02, cs * 0.045, 0, Math.PI * 2);
+        c.arc(cs * 0.06, cs * 0.03, cs * 0.035, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+
+        // Domba kayu bulat berbulu halus
+        c.save();
+        c.translate(-cs * 0.06, cs * 0.2 - bounce * 0.8);
+        c.fillStyle = '#f8f5ed';
+        c.beginPath();
+        c.arc(0, 0, cs * 0.1, 0, Math.PI * 2);
+        c.arc(-cs * 0.06, 0.02 * cs, cs * 0.07, 0, Math.PI * 2);
+        c.arc(cs * 0.06, 0.01 * cs, cs * 0.07, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#44403c';
+        c.beginPath();
+        c.arc(cs * 0.1, 0, cs * 0.045, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      c.restore();
+    }
+
+    // Menggambar semua kereta aktif (Kereta 1 Uap & Kereta 2 Ekspres Modern)
+    function drawTrains(c) {
+      const cs = state.cellSize;
+      for (const tr of state.trains) {
+        if (!tr.active) continue;
+        const cars = tr.cars;
+
+        // Konektor magnet antar gerbong
+        c.save();
+        for (let i = 0; i < cars.length - 1; i++) {
+          const a = cars[i];
+          const b = cars[i + 1];
+          c.strokeStyle = '#3b322b';
+          c.lineWidth = Math.max(3, cs * 0.07);
+          c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(a.x, a.y);
+          c.lineTo(b.x, b.y);
+          c.stroke();
+
+          c.fillStyle = '#d1d5db';
+          c.beginPath();
+          c.arc((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, Math.max(2.5, cs * 0.055), 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+
+        // Gambar gerbong belakang -> lokomotif depan
+        const hasLoad = tr.hasLoad !== false;
+        for (let i = cars.length - 1; i >= 0; i--) {
+          const car = cars[i];
+          if (car.type === 'loco') drawLocomotive(c, car.x, car.y, car.angle, cs);
+          else if (car.type === 'cargo') drawCargoCar(c, car.x, car.y, car.angle, cs, hasLoad);
+          else if (car.type === 'passenger') drawPassengerCar(c, car.x, car.y, car.angle, cs);
+          else if (car.type === 'tanker') drawTankerCar(c, car.x, car.y, car.angle, cs);
+          else if (car.type === 'coal') drawCoalCar(c, car.x, car.y, car.angle, cs, hasLoad);
+          else if (car.type === 'express_loco') drawExpressCar(c, car.x, car.y, car.angle, cs, 'front');
+          else if (car.type === 'express_car') drawExpressCar(c, car.x, car.y, car.angle, cs, 'mid');
+          else drawExpressCar(c, car.x, car.y, car.angle, cs, 'tail');
+        }
+      }
+    }
+
+    // Lokomotif Uap Klasik (merah-kuning-hitam kayu dengan cerobong uap)
+    function drawLocomotive(c, x, y, angle, cs) {
+      const len = cs * 0.68;
+      const wid = cs * 0.38;
+
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+
+      // Bayangan
+      c.fillStyle = 'rgba(54, 34, 15, 0.26)';
+      roundRectPath(c, -len * 0.5 + 2, -wid * 0.5 + 3.5, len, wid, 6);
+      c.fill();
+
+      // Rangka dasar kayu hitam-cokelat
+      c.fillStyle = '#3b2b20';
+      roundRectPath(c, -len * 0.5, -wid * 0.48, len, wid * 0.96, 6);
+      c.fill();
+
+      // Boiler depan merah cerah
+      c.fillStyle = '#d93829';
+      roundRectPath(c, -len * 0.1, -wid * 0.4, len * 0.56, wid * 0.8, 5);
+      c.fill();
+      c.strokeStyle = '#8f1f14';
+      c.lineWidth = 1.5;
+      c.stroke();
+
+      // Garis emas hiasan boiler
+      c.fillStyle = '#f5c342';
+      c.fillRect(len * 0.06, -wid * 0.39, len * 0.08, wid * 0.78);
+
+      // Kabin masinis belakang (kuning hangat + atap cokelat)
+      c.fillStyle = '#f2b749';
+      roundRectPath(c, -len * 0.48, -wid * 0.44, len * 0.42, wid * 0.88, 4);
+      c.fill();
+      c.strokeStyle = '#9e690b';
+      c.lineWidth = 1.5;
+      c.stroke();
+
+      // Atap kabin
+      c.fillStyle = '#b53b2c';
+      roundRectPath(c, -len * 0.44, -wid * 0.36, len * 0.34, wid * 0.72, 3);
+      c.fill();
+
+      // Cerobong asap bundar di depan
+      c.fillStyle = '#262220';
+      c.beginPath();
+      c.arc(len * 0.27, 0, wid * 0.19, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#f5c342';
+      c.lineWidth = 1.4;
+      c.stroke();
+
+      // Lampu depan kuning hangat
+      c.fillStyle = '#fef08a';
+      c.beginPath();
+      c.arc(len * 0.46, 0, wid * 0.12, 0, Math.PI * 2);
+      c.fill();
+
+      c.restore();
+    }
+
+    // Gerbong Barang (muatan balok kayu yang bisa dibongkar-muat oleh Derek!)
+    function drawCargoCar(c, x, y, angle, cs, hasLoad = true) {
+      const len = cs * 0.6;
+      const wid = cs * 0.35;
+
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+
+      c.fillStyle = 'rgba(54, 34, 15, 0.24)';
+      roundRectPath(c, -len * 0.5 + 2, -wid * 0.5 + 3.5, len, wid, 5);
+      c.fill();
+
+      // Bak gerbong biru-toska
+      c.fillStyle = '#3b82a6';
+      roundRectPath(c, -len * 0.5, -wid * 0.48, len, wid * 0.96, 5);
+      c.fill();
+      c.strokeStyle = '#225773';
+      c.lineWidth = 1.6;
+      c.stroke();
+
+      // Muatan 3 batang kayu gelondongan (muncul saat hasLoad = true)
+      if (hasLoad) {
+        const logColors = ['#d99b52', '#e8b878', '#c9863e'];
+        for (let i = -1; i <= 1; i++) {
+          c.fillStyle = logColors[i + 1];
+          roundRectPath(c, -len * 0.38, i * wid * 0.24 - wid * 0.1, len * 0.76, wid * 0.2, 3);
+          c.fill();
+        }
+      } else {
+        // Dasar bak kayu kosong
+        c.fillStyle = '#2c6887';
+        roundRectPath(c, -len * 0.38, -wid * 0.32, len * 0.76, wid * 0.64, 3);
+        c.fill();
+      }
+
+      c.restore();
+    }
+
+    // Gerbong Tangki (kuning-perak mengilap)
+    function drawTankerCar(c, x, y, angle, cs) {
+      const len = cs * 0.62;
+      const wid = cs * 0.36;
+
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+
+      c.fillStyle = 'rgba(54, 34, 15, 0.24)';
+      roundRectPath(c, -len * 0.5 + 2, -wid * 0.5 + 3.5, len, wid, 8);
+      c.fill();
+
+      // Rangka dasar
+      c.fillStyle = '#475569';
+      roundRectPath(c, -len * 0.5, -wid * 0.44, len, wid * 0.88, 5);
+      c.fill();
+
+      // Silinder tangki kuning hangat
+      const grad = c.createLinearGradient(0, -wid * 0.45, 0, wid * 0.45);
+      grad.addColorStop(0, '#fde047');
+      grad.addColorStop(0.5, '#f59e0b');
+      grad.addColorStop(1, '#b45309');
+      c.fillStyle = grad;
+      roundRectPath(c, -len * 0.44, -wid * 0.42, len * 0.88, wid * 0.84, 10);
+      c.fill();
+
+      // Tutup katup tangki di tengah
+      c.fillStyle = '#e2e8f0';
+      c.beginPath();
+      c.arc(0, 0, wid * 0.16, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#64748b';
+      c.lineWidth = 1.4;
+      c.stroke();
+
+      c.restore();
+    }
+
+    // Gerbong Batu Bara (bak besi gelap + gundukan batu bara)
+    function drawCoalCar(c, x, y, angle, cs, hasLoad = true) {
+      const len = cs * 0.6;
+      const wid = cs * 0.36;
+
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+
+      c.fillStyle = 'rgba(54, 34, 15, 0.24)';
+      roundRectPath(c, -len * 0.5 + 2, -wid * 0.5 + 3.5, len, wid, 5);
+      c.fill();
+
+      c.fillStyle = '#57534e';
+      roundRectPath(c, -len * 0.5, -wid * 0.48, len, wid * 0.96, 5);
+      c.fill();
+      c.strokeStyle = '#292524';
+      c.lineWidth = 1.8;
+      c.stroke();
+
+      if (hasLoad) {
+        c.fillStyle = '#1c1917';
+        roundRectPath(c, -len * 0.38, -wid * 0.34, len * 0.76, wid * 0.68, 4);
+        c.fill();
+        c.fillStyle = '#44403c';
+        for (let i = -1; i <= 1; i++) {
+          c.beginPath();
+          c.arc(i * len * 0.18, (i % 2) * wid * 0.08, wid * 0.15, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else {
+        c.fillStyle = '#44403c';
+        roundRectPath(c, -len * 0.38, -wid * 0.34, len * 0.76, wid * 0.68, 3);
+        c.fill();
+      }
+
+      c.restore();
+    }
+
+    // Gerbong Penumpang (hijau pastel cerah)
+    function drawPassengerCar(c, x, y, angle, cs) {
+      const len = cs * 0.62;
+      const wid = cs * 0.36;
+
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+
+      c.fillStyle = 'rgba(54, 34, 15, 0.24)';
+      roundRectPath(c, -len * 0.5 + 2, -wid * 0.5 + 3.5, len, wid, 6);
+      c.fill();
+
+      // Badan gerbong hijau
+      c.fillStyle = '#4ea865';
+      roundRectPath(c, -len * 0.5, -wid * 0.48, len, wid * 0.96, 6);
+      c.fill();
+      c.strokeStyle = '#2f7340';
+      c.lineWidth = 1.6;
+      c.stroke();
+
+      // Atap krem dengan ventilasi
+      c.fillStyle = '#f5e6c8';
+      roundRectPath(c, -len * 0.42, -wid * 0.32, len * 0.84, wid * 0.64, 4);
+      c.fill();
+
+      // Strip jendela menyala hangat saat malam
+      c.fillStyle = state.nightMode ? '#ffe57f' : '#7ec4cf';
+      c.fillRect(-len * 0.3, -wid * 0.46, len * 0.6, wid * 0.1);
+      c.fillRect(-len * 0.3, wid * 0.36, len * 0.6, wid * 0.1);
+
+      c.restore();
+    }
+
+    // Visual Kereta ke-2: Kereta Ekspres Modern (Putih Mutiara, Biru Cerah, Strip Oranye)
+    function drawExpressCar(c, x, y, angle, cs, part) {
+      const len = cs * (part === 'mid' ? 0.6 : 0.68);
+      const wid = cs * 0.37;
+
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+
+      // Bayangan
+      c.fillStyle = 'rgba(54, 34, 15, 0.25)';
+      roundRectPath(c, -len * 0.5 + 2, -wid * 0.5 + 3.5, len, wid, part === 'mid' ? 6 : 11);
+      c.fill();
+
+      // Badan aerodinamis putih cerah
+      c.fillStyle = '#f8fafc';
+      roundRectPath(c, -len * 0.5, -wid * 0.48, len, wid * 0.96, part === 'mid' ? 6 : 11);
+      c.fill();
+      c.strokeStyle = '#2563eb';
+      c.lineWidth = 1.8;
+      c.stroke();
+
+      // Strip kecepatan biru-oranye di tengah atap
+      c.fillStyle = '#2563eb';
+      roundRectPath(c, -len * 0.44, -wid * 0.3, len * 0.88, wid * 0.6, 5);
+      c.fill();
+      c.fillStyle = '#fb923c';
+      c.fillRect(-len * 0.38, -wid * 0.09, len * 0.76, wid * 0.18);
+
+      // Kaca depan kabin masinis ekspres
+      if (part === 'front') {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.ellipse(len * 0.28, 0, len * 0.12, wid * 0.32, 0, -Math.PI * 0.5, Math.PI * 0.5);
+        c.fill();
+        // Lampu LED depan putih-kuning
+        c.fillStyle = '#fef08a';
+        c.beginPath();
+        c.arc(len * 0.45, -wid * 0.18, wid * 0.09, 0, Math.PI * 2);
+        c.arc(len * 0.45, wid * 0.18, wid * 0.09, 0, Math.PI * 2);
+        c.fill();
+      } else if (part === 'tail') {
+        c.fillStyle = '#ef4444';
+        c.beginPath();
+        c.arc(-len * 0.44, -wid * 0.18, wid * 0.08, 0, Math.PI * 2);
+        c.arc(-len * 0.44, wid * 0.18, wid * 0.08, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      c.restore();
+    }
+
+    // Menggambar preview transparan di bawah kursor saat menyusun rel
+    function drawHoverPreview(c) {
+      if (!state.hoverCell) return;
+      const { col, row } = state.hoverCell;
+      if (col < 0 || col >= CONFIG.COLS || row < 0 || row >= CONFIG.ROWS) return;
+
+      const cs = state.cellSize;
+      const x = state.boardX + col * cs;
+      const y = state.boardY + row * cs;
+      const existing = state.grid[row][col];
+
+      c.save();
+      if (state.selectedTool === 'erase') {
+        c.fillStyle = existing ? 'rgba(239, 68, 68, 0.28)' : 'rgba(239, 68, 68, 0.1)';
+        c.strokeStyle = 'rgba(220, 38, 38, 0.75)';
+        c.lineWidth = 2.5;
+        c.setLineDash([5, 4]);
+        roundRectPath(c, x + 3, y + 3, cs - 6, cs - 6, 10);
+        c.fill();
+        c.stroke();
+      } else {
+        // Jika mengarah ke wesel yang sudah ada, beri indikator bahwa klik akan memindahkan tuas
+        if (existing && existing.type === 'switch' && !state.isPointerDown && state.activeTab === 'track') {
+          c.strokeStyle = 'rgba(234, 88, 12, 0.75)';
+          c.lineWidth = 2.5;
+          roundRectPath(c, x + 2, y + 2, cs - 4, cs - 4, 10);
+          c.stroke();
+        } else {
+          c.fillStyle = 'rgba(255, 248, 225, 0.35)';
+          c.strokeStyle = 'rgba(180, 125, 55, 0.65)';
+          c.lineWidth = 2;
+          c.setLineDash([5, 4]);
+          roundRectPath(c, x + 2, y + 2, cs - 4, cs - 4, 10);
+          c.fill();
+          c.stroke();
+          c.setLineDash([]);
+
+          c.globalAlpha = 0.68;
+          if (state.selectedTool === 'crossing' || state.selectedTool === 'tunnel' || state.selectedTool === 'bridge') {
+            drawTrackPiece(c, col, row, {
+              type: 'straight',
+              rot: state.previewRot,
+              overlay: state.selectedTool,
+              gateAnim: 0
+            }, true);
+          } else if (['station', 'house', 'tree', 'windmill', 'signal', 'crane', 'farm'].includes(state.selectedTool)) {
+            drawDecorItem(c, col, row, {
+              type: state.selectedTool,
+              rot: state.previewRot,
+              colorIdx: state.houseColorCounter,
+              signalState: 'green'
+            }, true);
+          } else {
+            drawTrackPiece(c, col, row, {
+              type: state.selectedTool,
+              rot: state.previewRot,
+              switchState: 0,
+              leverAnim: 0
+            }, true);
+          }
+        }
+      }
+      c.restore();
+    }
+
+    // Menggambar animasi penumpang kayu mini (peg dolls) di dekat stasiun
+    function drawPassengers(c) {
+      for (const p of state.passengers) {
+        c.save();
+        c.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4));
+        const hop = Math.abs(Math.sin(p.life * 14)) * 4;
+        c.fillStyle = p.color;
+        c.beginPath();
+        c.arc(p.x, p.y - hop, Math.max(4, state.cellSize * 0.085), 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 1.4;
+        c.stroke();
+        c.restore();
+      }
+    }
+
+    // Menggambar 2-3 mobil & bus kayu mungil yang melaju di jalan raya karpet
+    function drawRoadCars(c) {
+      const cs = state.cellSize;
+      for (const car of state.roadCars) {
+        const len = cs * (car.kind === 'bus' ? 0.56 : 0.38);
+        const wid = cs * (car.kind === 'bus' ? 0.25 : 0.22);
+
+        c.save();
+        c.translate(car.x, car.y);
+        c.rotate(car.angle);
+
+        // Bayangan lembut
+        c.fillStyle = 'rgba(54, 34, 15, 0.22)';
+        roundRectPath(c, -len * 0.5 + 1.5, -wid * 0.5 + 2.5, len, wid, 5);
+        c.fill();
+
+        // Badan mobil/bus kayu
+        c.fillStyle = car.color;
+        roundRectPath(c, -len * 0.5, -wid * 0.5, len, wid, 5);
+        c.fill();
+        c.strokeStyle = car.stroke;
+        c.lineWidth = 1.4;
+        c.stroke();
+
+        // Atap & kaca depan
+        c.fillStyle = car.roof;
+        roundRectPath(c, -len * 0.28, -wid * 0.34, len * 0.52, wid * 0.68, 3);
+        c.fill();
+
+        c.fillStyle = '#1e293b';
+        c.fillRect(len * 0.24, -wid * 0.32, len * 0.12, wid * 0.64);
+
+        // Lampu depan kuning
+        c.fillStyle = '#fef08a';
+        c.beginPath();
+        c.arc(len * 0.46, -wid * 0.25, Math.max(1.5, wid * 0.14), 0, Math.PI * 2);
+        c.arc(len * 0.46, wid * 0.25, Math.max(1.5, wid * 0.14), 0, Math.PI * 2);
+        c.fill();
+
+        c.restore();
+      }
+    }
+
+    // Menggambar balon target Misi Antar Paket di atas Stasiun tujuan
+    function drawMissionBubble(c) {
+      const m = state.mission;
+      if (!m.active || m.targetCol < 0 || m.targetRow < 0) return;
+
+      const cs = state.cellSize;
+      const cx = state.boardX + (m.targetCol + 0.5) * cs;
+      const bob = Math.sin(state.time * 4.5) * (cs * 0.08);
+      const cy = state.boardY + (m.targetRow + 0.5) * cs - cs * 0.58 + bob;
+      const rad = Math.max(15, cs * 0.28);
+
+      c.save();
+      // Lingkaran denyut di stasiun tujuan
+      const pulse = 0.5 + 0.5 * Math.sin(state.time * 5);
+      c.strokeStyle = `rgba(245, 158, 11, ${0.45 + pulse * 0.4})`;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(cx, state.boardY + (m.targetRow + 0.5) * cs, cs * (0.46 + pulse * 0.08), 0, Math.PI * 2);
+      c.stroke();
+
+      // Ekor balon
+      c.fillStyle = '#fffbeb';
+      c.strokeStyle = '#d97706';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(cx - 6, cy + rad - 2);
+      c.lineTo(cx, cy + rad + 8);
+      c.lineTo(cx + 6, cy + rad - 2);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Badan balon bundar
+      c.beginPath();
+      c.arc(cx, cy, rad, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      // Ikon paket / penumpang
+      c.font = `${Math.floor(rad * 1.15)}px Fredoka, sans-serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(m.icon, cx, cy + 1);
+      c.restore();
+    }
+
+    // Menggambar konfeti warna-warni saat misi antar selesai
+    function drawConfetti(c) {
+      for (const cf of state.confetti) {
+        c.save();
+        c.globalAlpha = Math.max(0, Math.min(1, cf.life));
+        c.translate(cf.x, cf.y);
+        c.rotate(cf.rot);
+        c.fillStyle = cf.color;
+        c.fillRect(-cf.size * 0.5, -cf.size * 0.32, cf.size, cf.size * 0.64);
+        c.restore();
+      }
+    }
+
+    // Menggambar partikel asap uap, percikan kayu, & gelombang suara peluit
+    function drawEffects(c) {
+      for (const p of state.particles) {
+        c.save();
+        c.globalAlpha = Math.max(0, Math.min(1, p.life));
+        c.fillStyle = p.color;
+        c.beginPath();
+        c.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      for (const w of state.whistleWaves) {
+        c.save();
+        const alpha = Math.max(0, Math.min(1, w.life));
+        c.globalAlpha = alpha;
+        c.strokeStyle = w.label === 'Bonk!' ? '#f59e0b' : '#ef4444';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+        c.stroke();
+
+        c.font = `700 ${Math.max(12, Math.floor(state.cellSize * 0.24))}px Fredoka, sans-serif`;
+        c.textAlign = 'center';
+        c.lineWidth = 3.5;
+        c.strokeStyle = '#ffffff';
+        c.strokeText(w.label, w.x, w.y - w.radius * 0.55 - 4);
+        c.fillStyle = w.label === 'Bonk!' ? '#b45309' : '#c92a2a';
+        c.fillText(w.label, w.x, w.y - w.radius * 0.55 - 4);
+        c.restore();
+      }
+    }
+
+    // Pencahayaan Mode Malam (Cozy Night Mode) + Sorot Lampu Lokomotif + Cahaya Jendela
+    function drawNightOverlay(c) {
+      if (!state.nightMode) return;
+      const cs = state.cellSize;
+
+      // 1. Lapisan malam biru hangat yang nyaman di mata
+      c.save();
+      c.fillStyle = 'rgba(18, 26, 54, 0.54)';
+      c.fillRect(0, 0, state.canvasW, state.canvasH);
+      c.restore();
+
+      // 2. Cahaya hangat (Additive / Screen) untuk lampu lokomotif & jendela rumah/stasiun
+      c.save();
+      c.globalCompositeOperation = 'screen';
+
+      // Sorot lampu depan (headlight cone) setiap lokomotif aktif
+      for (const tr of state.trains) {
+        if (!tr.active) continue;
+        const loco = tr.cars[0];
+        const coneLen = cs * 2.55;
+        const coneSpread = cs * 0.82;
+
+        c.save();
+        c.translate(loco.x, loco.y);
+        c.rotate(loco.angle);
+        const grad = c.createRadialGradient(cs * 0.25, 0, cs * 0.08, cs * 0.35, 0, coneLen);
+        grad.addColorStop(0, 'rgba(255, 245, 185, 0.92)');
+        grad.addColorStop(0.45, 'rgba(255, 224, 130, 0.42)');
+        grad.addColorStop(1, 'rgba(255, 210, 100, 0)');
+        c.fillStyle = grad;
+        c.beginPath();
+        c.moveTo(cs * 0.26, -cs * 0.1);
+        c.lineTo(coneLen, -coneSpread);
+        c.lineTo(coneLen, coneSpread);
+        c.lineTo(cs * 0.26, cs * 0.1);
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      // Pendaran hangat jendela rumah & stasiun di grid
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let col = 0; col < CONFIG.COLS; col++) {
+          const d = state.decorGrid[r][col];
+          if (!d || (d.type !== 'house' && d.type !== 'station')) continue;
+          const gx = state.boardX + (col + 0.5) * cs;
+          const gy = state.boardY + (r + 0.5) * cs;
+          const glowR = cs * (d.type === 'station' ? 0.95 : 0.72);
+          const grad = c.createRadialGradient(gx, gy, cs * 0.08, gx, gy, glowR);
+          grad.addColorStop(0, 'rgba(255, 224, 130, 0.55)');
+          grad.addColorStop(1, 'rgba(255, 196, 80, 0)');
+          c.fillStyle = grad;
+          c.beginPath();
+          c.arc(gx, gy, glowR, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      // Pendaran hangat rumah kayu tepi karpet
+      CARPET_DECOR.forEach(item => {
+        if (item.type !== 'house') return;
+        const gx = state.boardX + item.gx * cs;
+        const gy = state.boardY + item.gy * cs;
+        const grad = c.createRadialGradient(gx, gy, cs * 0.06, gx, gy, cs * 0.65);
+        grad.addColorStop(0, 'rgba(255, 224, 130, 0.42)');
+        grad.addColorStop(1, 'rgba(255, 196, 80, 0)');
+        c.fillStyle = grad;
+        c.beginPath();
+        c.arc(gx, gy, cs * 0.65, 0, Math.PI * 2);
+        c.fill();
+      });
+
+      c.restore();
+    }
+
+    // Menggambar ikon not musik / bel / status yang melayang saat dekorasi diklik
+    function drawFloatingNotes(c) {
+      for (const n of state.floatingNotes) {
+        c.save();
+        c.globalAlpha = Math.max(0, Math.min(1, n.life));
+        c.font = `700 ${Math.max(14, Math.floor(state.cellSize * 0.28))}px Fredoka, sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(n.icon, n.x, n.y);
+        c.restore();
+      }
+    }
+
+    // Menggambar efek Cuaca & Musim (Hujan miring / Salju turun perlahan)
+    function drawWeatherOverlay(c) {
+      if (state.weather === 'clear') return;
+
+      c.save();
+      if (state.weather === 'rain') {
+        c.fillStyle = 'rgba(42, 66, 98, 0.12)';
+        c.fillRect(0, 0, state.canvasW, state.canvasH);
+        c.strokeStyle = 'rgba(186, 224, 255, 0.62)';
+        c.lineWidth = 1.6;
+        c.lineCap = 'round';
+        c.beginPath();
+        for (const p of state.weatherParticles) {
+          c.moveTo(p.x, p.y);
+          c.lineTo(p.x - p.len * 0.32, p.y + p.len);
+        }
+        c.stroke();
+      } else if (state.weather === 'snow') {
+        c.fillStyle = 'rgba(218, 236, 252, 0.14)';
+        c.fillRect(0, 0, state.canvasW, state.canvasH);
+        c.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        for (const p of state.weatherParticles) {
+          c.beginPath();
+          c.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+      c.restore();
+    }
+
+    // Render frame utama (60fps) dengan kamera ikuti kereta, jembatan, mobil, cuaca & Mode Malam
+    function render() {
+      ctx.save();
+      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+      // Latar belakang fallback di luar batas zoom
+      ctx.fillStyle = state.nightMode ? '#182138' : '#e4d5b7';
+      ctx.fillRect(0, 0, state.canvasW, state.canvasH);
+
+      // Terapkan transformasi Kamera Ikuti Kereta (zoom & pan lembut)
+      ctx.save();
+      ctx.translate(state.canvasW * 0.5, state.canvasH * 0.5);
+      ctx.scale(state.camera.zoom, state.camera.zoom);
+      ctx.translate(-state.camera.x, -state.camera.y);
+
+      // 1. Latar karpet bermain dari cache
+      if (state.carpetCache) {
+        ctx.drawImage(state.carpetCache, 0, 0, state.canvasW, state.canvasH);
+      } else {
+        ctx.fillStyle = '#ebe2ce';
+        ctx.fillRect(0, 0, state.canvasW, state.canvasH);
+      }
+
+      // 2. Mobil & Bus Kayu di jalan raya karpet
+      drawRoadCars(ctx);
+
+      // 3. Dekorasi Kota Mini (Stasiun, Rumah, Cemara, Kincir)
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          const decor = state.decorGrid[r][c];
+          if (decor) drawDecorItem(ctx, c, r, decor, false);
+        }
+      }
+
+      // 4. Semua potongan rel kayu, jembatan sungai & palang pintu
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          const piece = state.grid[r][c];
+          if (piece) drawTrackPiece(ctx, c, r, piece, false);
+        }
+      }
+
+      // 5. Preview kursor
+      drawHoverPreview(ctx);
+
+      // 6. Semua Kereta Kayu (Kereta 1 & Kereta 2)
+      drawTrains(ctx);
+
+      // 7. Atap Terowongan Gunung Kayu (DI ATAS kereta agar kereta masuk ke dalam!)
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          const piece = state.grid[r][c];
+          if (piece && piece.overlay === 'tunnel') {
+            drawTunnelRoof(ctx, c, r, piece, false);
+          }
+        }
+      }
+
+      // 8. Penumpang kayu mini, balon misi antar, ikon interaksi, efek partikel & konfeti
+      drawPassengers(ctx);
+      drawMissionBubble(ctx);
+      drawFloatingNotes(ctx);
+      drawEffects(ctx);
+      drawConfetti(ctx);
+
+      // 9. Lapisan Mode Malam & Sorot Lampu Lokomotif
+      drawNightOverlay(ctx);
+
+      ctx.restore();
+
+      // 10. Efek Cuaca (Hujan / Salju) di seluruh layar
+      drawWeatherOverlay(ctx);
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // === LOGIKA GAME ===
+    // =========================================================================
+
+    // Memasang preset jalur rel + contoh Kota Mini Tahap 2
+    function loadPreset(index) {
+      state.grid = createEmptyGrid();
+      state.decorGrid = createEmptyGrid();
+      state.passengers = [];
+
+      const put = (col, row, type, rot, switchState = 0, overlay = null) => {
+        state.grid[row][col] = { type, rot, switchState, leverAnim: switchState, overlay, gateAnim: 0, bellTimer: 0 };
+      };
+      const putDecor = (col, row, type, rot = 0, colorIdx = 0) => {
+        state.decorGrid[row][col] = { type, rot, colorIdx, bellCooldown: 0, animPhase: Math.random() * 6 };
+      };
+
+      if (index % 2 === 0) {
+        // PRESET 1: Jalur Lingkar Wesel + Stasiun + Palang Pintu + Terowongan + Kota Mini
+        put(1, 1, 'curve', 1);
+        put(10, 1, 'curve', 2);
+        put(10, 6, 'curve', 3);
+        put(1, 6, 'curve', 0);
+
+        put(2, 1, 'straight', 1);
+        put(3, 1, 'switch', 1, 0);
+        put(4, 1, 'straight', 1);
+        put(5, 1, 'straight', 1);
+        put(6, 1, 'straight', 1, 0, 'crossing'); // Palang Pintu Otomatis!
+        put(7, 1, 'straight', 1);
+        put(8, 1, 'straight', 1);
+        put(9, 1, 'straight', 1);
+
+        put(10, 2, 'straight', 0);
+        put(10, 3, 'straight', 0, 0, 'tunnel'); // Terowongan Gunung Kayu!
+        put(10, 4, 'straight', 0);
+        put(10, 5, 'straight', 0);
+
+        put(9, 6, 'straight', 1);
+        put(8, 6, 'switch', 3, 0);
+        for (let c = 2; c <= 7; c++) put(c, 6, 'straight', 1);
+        put(5, 6, 'straight', 1, 0, 'bridge'); // Jembatan Kayu & Sungai!
+        for (let r = 2; r <= 5; r++) put(1, r, 'straight', 0);
+
+        put(3, 2, 'straight', 0);
+        put(3, 3, 'curve', 0);
+        for (let c = 4; c <= 7; c++) put(c, 3, 'straight', 1);
+        put(8, 3, 'curve', 2);
+        put(8, 4, 'straight', 0);
+        put(8, 5, 'straight', 0);
+
+        // Dekorasi Kota Mini siap main (2 stasiun, derek, lampu sinyal & peternakan mini!)
+        putDecor(5, 5, 'station', 0);
+        putDecor(6, 2, 'station', 2);
+        putDecor(4, 4, 'house', 0, 0);
+        putDecor(6, 4, 'house', 2, 1);
+        putDecor(2, 4, 'windmill', 0);
+        putDecor(5, 2, 'tree', 0);
+        putDecor(9, 2, 'tree', 0);
+        putDecor(2, 2, 'tree', 0);
+        putDecor(7, 5, 'crane', 0);
+        putDecor(4, 2, 'signal', 0);
+        state.decorGrid[2][4].signalState = 'green';
+        putDecor(7, 4, 'farm', 0);
+
+        resetTrainsOnPreset(5, 1, 3, 1, 4, 6, 1, 3);
+        showToast('✨ Preset 1: Kota Mini Lengkap (Derek, Sinyal, Ternak, Jembatan & Stasiun)!');
+      } else {
+        // PRESET 2: Jalur Angka 8 Persilangan (+)
+        put(5, 3, 'cross', 0);
+        put(4, 3, 'straight', 1);
+        put(3, 3, 'straight', 1);
+        put(2, 3, 'curve', 0);
+        put(2, 2, 'straight', 0);
+        put(2, 1, 'curve', 1);
+        put(3, 1, 'straight', 1, 0, 'crossing');
+        put(4, 1, 'straight', 1);
+        put(5, 1, 'curve', 2);
+        put(5, 2, 'straight', 0);
+
+        put(5, 4, 'straight', 0);
+        put(5, 5, 'straight', 0);
+        put(5, 6, 'curve', 0);
+        put(6, 6, 'straight', 1);
+        put(7, 6, 'straight', 1, 0, 'tunnel');
+        put(8, 6, 'straight', 1);
+        put(9, 6, 'curve', 3);
+        put(9, 5, 'straight', 0);
+        put(9, 4, 'straight', 0);
+        put(9, 3, 'curve', 2);
+        put(8, 3, 'straight', 1);
+        put(7, 3, 'straight', 1);
+        put(6, 3, 'straight', 1);
+
+        putDecor(7, 2, 'station', 2);
+        putDecor(8, 2, 'house', 0, 2);
+        putDecor(3, 5, 'windmill', 0);
+        putDecor(2, 5, 'tree', 0);
+
+        resetTrainsOnPreset(3, 1, 3, 1, 7, 6, 3, 1);
+        showToast('✨ Preset 2: Jalur Angka 8 Persilangan (+) & Kota Mini!');
+      }
+
+      SoundFX.playWoodPlace();
+    }
+
+    function resetTrainsOnPreset(c1, r1, f1, t1, c2, r2, f2, t2) {
+      placeTrainOnTrack(state.trains[0], c1, r1, f1, t1);
+      if (state.trains.length > 1) {
+        placeTrainOnTrack(state.trains[1], c2, r2, f2, t2);
+      }
+      syncTrainUI();
+    }
+
+    // Menempatkan sebuah objek kereta tertentu pada sel rel
+    function placeTrainOnTrack(tr, col, row, fromPort, toPort) {
+      const piece = state.grid[row]?.[col];
+      if (!piece) {
+        tr.active = false;
+        return;
+      }
+
+      const firstSeg = {
+        col,
+        row,
+        fromPort,
+        toPort,
+        length: getSegmentLength(fromPort, toPort)
+      };
+
+      tr.segments = [firstSeg];
+      tr.headDist = firstSeg.length * 0.65;
+
+      const neededBack = CONFIG.CAR_SPACING * 2.4;
+      let guard = 0;
+      while (tr.headDist < neededBack && guard < 8) {
+        if (!prependPrevSegment(tr)) break;
+        guard++;
+      }
+
+      tr.active = true;
+      updateCarTransforms(tr);
+    }
+
+    // Mencari sel rel tersedia untuk memunculkan kereta (menghindari posisi kereta lain)
+    function trySpawnTrainAnywhere(tr) {
+      if (tr.active) return true;
+      const other = state.trains.find(t => t !== tr && t.active);
+      let bestCandidate = null;
+      let bestDist = -1;
+
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          const p = state.grid[r][c];
+          if (!p) continue;
+          const conns = getTrackConnections(p);
+          if (conns.length === 0) continue;
+
+          if (!other) {
+            placeTrainOnTrack(tr, c, r, conns[0][0], conns[0][1]);
+            return true;
+          }
+          const wx = state.boardX + (c + 0.5) * state.cellSize;
+          const wy = state.boardY + (r + 0.5) * state.cellSize;
+          const d = Math.hypot(wx - other.cars[0].x, wy - other.cars[0].y);
+          if (d > bestDist) {
+            bestDist = d;
+            bestCandidate = { c, r, a: conns[0][0], b: conns[0][1] };
+          }
+        }
+      }
+
+      if (bestCandidate && bestDist > state.cellSize * 1.4) {
+        placeTrainOnTrack(tr, bestCandidate.c, bestCandidate.r, bestCandidate.a, bestCandidate.b);
+        return true;
+      }
+      return false;
+    }
+
+    function appendNextSegment(tr) {
+      const segs = tr.segments;
+      if (segs.length === 0) return false;
+
+      const last = segs[segs.length - 1];
+      const nextCol = last.col + DIR_DX[last.toPort];
+      const nextRow = last.row + DIR_DY[last.toPort];
+
+      if (nextCol < 0 || nextCol >= CONFIG.COLS || nextRow < 0 || nextRow >= CONFIG.ROWS) return false;
+      const nextPiece = state.grid[nextRow][nextCol];
+      if (!nextPiece) return false;
+
+      const entryPort = oppositePort(last.toPort);
+      const exitPort = getExitPort(nextPiece, entryPort);
+      if (exitPort === -1) return false;
+
+      segs.push({
+        col: nextCol,
+        row: nextRow,
+        fromPort: entryPort,
+        toPort: exitPort,
+        length: getSegmentLength(entryPort, exitPort)
+      });
+      return true;
+    }
+
+    function prependPrevSegment(tr) {
+      const segs = tr.segments;
+      if (segs.length === 0) return false;
+
+      const first = segs[0];
+      const prevCol = first.col + DIR_DX[first.fromPort];
+      const prevRow = first.row + DIR_DY[first.fromPort];
+
+      if (prevCol < 0 || prevCol >= CONFIG.COLS || prevRow < 0 || prevRow >= CONFIG.ROWS) return false;
+      const prevPiece = state.grid[prevRow][prevCol];
+      if (!prevPiece) return false;
+
+      const backEntry = oppositePort(first.fromPort);
+      const backExit = getExitPort(prevPiece, backEntry);
+      if (backExit === -1) return false;
+
+      const newSeg = {
+        col: prevCol,
+        row: prevRow,
+        fromPort: backExit,
+        toPort: backEntry,
+        length: getSegmentLength(backExit, backEntry)
+      };
+
+      segs.unshift(newSeg);
+      tr.headDist += newSeg.length;
+      return true;
+    }
+
+    function samplePathAtDist(tr, dist) {
+      const segs = tr.segments;
+      if (segs.length === 0) return null;
+
+      let acc = 0;
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        if (dist <= acc + s.length || i === segs.length - 1) {
+          const localT = Math.max(0, Math.min(1, (dist - acc) / s.length));
+          return evalBezierInCell(s.col, s.row, s.fromPort, s.toPort, localT);
+        }
+        acc += s.length;
+      }
+      return null;
+    }
+
+    function getTotalSegmentsLength(tr) {
+      let total = 0;
+      for (const s of tr.segments) total += s.length;
+      return total;
+    }
+
+    function updateCarTransforms(tr) {
+      const cars = tr.cars;
+      for (let i = 0; i < cars.length; i++) {
+        const d = tr.headDist - i * CONFIG.CAR_SPACING;
+        const sample = samplePathAtDist(tr, d);
+        if (sample) {
+          cars[i].x = sample.x;
+          cars[i].y = sample.y;
+          cars[i].angle = sample.angle;
+        }
+      }
+    }
+
+    function validateAllTrainsTrack() {
+      for (const tr of state.trains) {
+        if (!tr.active) {
+          trySpawnTrainAnywhere(tr);
+          continue;
+        }
+        let valid = tr.segments.length > 0;
+        if (valid) {
+          for (const seg of tr.segments) {
+            const p = state.grid[seg.row]?.[seg.col];
+            if (!p) {
+              valid = false;
+              break;
+            }
+            const conns = getTrackConnections(p);
+            const hasPair = conns.some(([a, b]) =>
+              (a === seg.fromPort && b === seg.toPort) || (a === seg.toPort && b === seg.fromPort)
+            );
+            if (!hasPair) {
+              valid = false;
+              break;
+            }
+          }
+        }
+        if (!valid) {
+          tr.active = false;
+          trySpawnTrainAnywhere(tr);
+        }
+      }
+    }
+
+    // Update fisika semua kereta, lampu sinyal merah, terowongan, & deteksi pantulan aman antar 2 kereta
+    function updateAllTrains(dt) {
+      const cs = state.cellSize;
+      for (const tr of state.trains) {
+        if (!tr.active) continue;
+
+        let targetSpeed = CONFIG.SPEED_LEVELS[String(tr.speedLevel)] ?? 0;
+
+        // Cek apakah ada Lampu Sinyal MERAH tepat di depan lokomotif
+        let redSignalAhead = false;
+        if (targetSpeed > 0) {
+          const loco = tr.cars[0];
+          const aheadX = loco.x + Math.cos(loco.angle) * cs * 0.72;
+          const aheadY = loco.y + Math.sin(loco.angle) * cs * 0.72;
+
+          for (let r = 0; r < CONFIG.ROWS && !redSignalAhead; r++) {
+            for (let c = 0; c < CONFIG.COLS; c++) {
+              const d = state.decorGrid[r][c];
+              if (!d || d.type !== 'signal' || d.signalState !== 'red') continue;
+              const sx = state.boardX + (c + 0.5) * cs;
+              const sy = state.boardY + (r + 0.5) * cs;
+              const distNow = Math.hypot(loco.x - sx, loco.y - sy);
+              const distAhead = Math.hypot(aheadX - sx, aheadY - sy);
+              // Mengerem berhenti tepat sebelum sinyal merah
+              if (distAhead < cs * 1.15 && distAhead < distNow && distNow > cs * 0.65) {
+                redSignalAhead = true;
+                break;
+              }
+            }
+          }
+        }
+        tr.signalStopped = redSignalAhead;
+        if (redSignalAhead) targetSpeed = 0;
+
+        tr.currentSpeed += (targetSpeed - tr.currentSpeed) * Math.min(1, dt * (redSignalAhead ? 10 : 6.5));
+        if (Math.abs(tr.currentSpeed) < 0.008 && targetSpeed === 0) tr.currentSpeed = 0;
+
+        if (tr.bumpCooldown > 0) tr.bumpCooldown -= dt;
+        if (tr.collisionCooldown > 0) tr.collisionCooldown -= dt;
+
+        const moveDelta = tr.currentSpeed * dt;
+
+        if (moveDelta > 0) {
+          tr.headDist += moveDelta;
+          while (tr.headDist > getTotalSegmentsLength(tr) - 0.12) {
+            if (!appendNextSegment(tr)) {
+              tr.headDist = getTotalSegmentsLength(tr) - 0.12;
+              tr.currentSpeed = 0;
+              if (tr.speedLevel > 0) {
+                tr.speedLevel = 0;
+                if (tr === getActiveTrain()) syncTrainUI();
+                if (tr.bumpCooldown <= 0) {
+                  SoundFX.playBump();
+                  tr.bumpCooldown = 1.2;
+                }
+              }
+              break;
+            }
+          }
+          const tailDist = tr.headDist - CONFIG.CAR_SPACING * (tr.cars.length - 1);
+          while (tr.segments.length > 5 && tailDist - tr.segments[0].length > 1.2) {
+            const removed = tr.segments.shift();
+            tr.headDist -= removed.length;
+          }
+        } else if (moveDelta < 0) {
+          tr.headDist += moveDelta;
+          const tailSpan = CONFIG.CAR_SPACING * (tr.cars.length - 1);
+          while (tr.headDist - tailSpan < 0.12) {
+            if (!prependPrevSegment(tr)) {
+              tr.headDist = tailSpan + 0.12;
+              tr.currentSpeed = 0;
+              if (tr.speedLevel < 0) {
+                tr.speedLevel = 0;
+                if (tr === getActiveTrain()) syncTrainUI();
+                if (tr.bumpCooldown <= 0) {
+                  SoundFX.playBump();
+                  tr.bumpCooldown = 1.2;
+                }
+              }
+              break;
+            }
+          }
+          while (tr.segments.length > 5 && getTotalSegmentsLength(tr) - tr.headDist > 2.2) {
+            tr.segments.pop();
+          }
+        }
+
+        updateCarTransforms(tr);
+
+        // Cek apakah lokomotif baru masuk terowongan -> peluit pendek otomatis!
+        const loco = tr.cars[0];
+        const lCol = Math.floor((loco.x - state.boardX) / state.cellSize);
+        const lRow = Math.floor((loco.y - state.boardY) / state.cellSize);
+        const lPiece = state.grid[lRow]?.[lCol];
+        const tKey = `${lCol},${lRow}`;
+        if (lPiece && lPiece.overlay === 'tunnel') {
+          if (tr.lastTunnelKey !== tKey && Math.abs(tr.currentSpeed) > 0.2) {
+            tr.lastTunnelKey = tKey;
+            SoundFX.playShortWhistle(tr.style === 'express');
+          }
+        } else {
+          tr.lastTunnelKey = '';
+        }
+
+        // Suara roda & asap uap (khusus Kereta 1 Uap)
+        const absSpeed = Math.abs(tr.currentSpeed);
+        if (absSpeed > 0.12) {
+          tr.clackAccum += absSpeed * dt;
+          if (tr.clackAccum >= 0.85) {
+            tr.clackAccum = 0;
+            SoundFX.playWheelClack(absSpeed / 2.55);
+          }
+          if (tr.style === 'steam') {
+            tr.smokeTimer += dt * (0.7 + absSpeed * 0.9);
+            if (tr.smokeTimer >= 0.24) {
+              tr.smokeTimer = 0;
+              spawnSmokePuff(tr);
+            }
+          }
+        }
+      }
+
+      // Pantulan aman bila Kereta 1 & Kereta 2 saling menyentuh ("Bonk!")
+      if (state.trains.length === 2 && state.trains[0].active && state.trains[1].active) {
+        const t1 = state.trains[0];
+        const t2 = state.trains[1];
+        if (t1.collisionCooldown <= 0 && t2.collisionCooldown <= 0) {
+          const hitRadius = state.cellSize * 0.52;
+          let collided = false;
+          let hitX = 0, hitY = 0;
+          for (const c1 of t1.cars) {
+            for (const c2 of t2.cars) {
+              if (Math.hypot(c1.x - c2.x, c1.y - c2.y) < hitRadius) {
+                collided = true;
+                hitX = (c1.x + c2.x) * 0.5;
+                hitY = (c1.y + c2.y) * 0.5;
+                break;
+              }
+            }
+            if (collided) break;
+          }
+
+          if (collided) {
+            t1.collisionCooldown = 0.85;
+            t2.collisionCooldown = 0.85;
+            // Balik laju perlahan agar langsung saling menjauh secara aman
+            t1.speedLevel = t1.currentSpeed >= 0 ? -1 : 1;
+            t2.speedLevel = t2.currentSpeed >= 0 ? -1 : 1;
+            t1.currentSpeed = t1.speedLevel * 1.1;
+            t2.currentSpeed = t2.speedLevel * 1.1;
+            syncTrainUI();
+            SoundFX.playBonk();
+            state.whistleWaves.push({
+              x: hitX,
+              y: hitY - 10,
+              radius: state.cellSize * 0.22,
+              life: 0.9,
+              label: 'Bonk!'
+            });
+          }
+        }
+      }
+    }
+
+    // Update elemen interaktif Kota Mini: Palang Pintu Otomatis & Stasiun Kereta
+    function updateCityElements(dt) {
+      const cs = state.cellSize;
+
+      // 1. Palang Pintu Otomatis (deteksi kereta radius 2 kotak)
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          const piece = state.grid[r][c];
+          if (!piece || piece.overlay !== 'crossing') continue;
+
+          const gx = state.boardX + (c + 0.5) * cs;
+          const gy = state.boardY + (r + 0.5) * cs;
+          let trainNear = false;
+
+          for (const tr of state.trains) {
+            if (!tr.active) continue;
+            for (const car of tr.cars) {
+              if (Math.hypot(car.x - gx, car.y - gy) <= cs * 2.15) {
+                trainNear = true;
+                break;
+              }
+            }
+            if (trainNear) break;
+          }
+
+          const target = trainNear ? 1 : 0;
+          piece.gateAnim = (piece.gateAnim || 0) + (target - (piece.gateAnim || 0)) * Math.min(1, dt * 6);
+
+          if (trainNear) {
+            piece.bellTimer = (piece.bellTimer || 0) - dt;
+            if (piece.bellTimer <= 0) {
+              piece.bellTimer = 0.48;
+              SoundFX.playCrossingBell();
+            }
+          } else {
+            piece.bellTimer = 0;
+          }
+        }
+      }
+
+      // 2. Stasiun Kereta Kayu (lonceng & penumpang kayu naik/turun saat kereta melambat/berhenti)
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          const decor = state.decorGrid[r][c];
+          if (!decor || decor.type !== 'station') continue;
+          if (decor.bellCooldown > 0) decor.bellCooldown -= dt;
+
+          if (decor.bellCooldown <= 0) {
+            const sx = state.boardX + (c + 0.5) * cs;
+            const sy = state.boardY + (r + 0.5) * cs;
+
+            for (const tr of state.trains) {
+              if (!tr.active) continue;
+              if (Math.abs(tr.currentSpeed) <= 0.92) {
+                const loco = tr.cars[0];
+                if (Math.hypot(loco.x - sx, loco.y - sy) <= cs * 1.45) {
+                  decor.bellCooldown = 4.5;
+                  SoundFX.playStationBell();
+                  spawnStationPassengers(sx, sy, loco.x, loco.y);
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 3. Animasi penumpang kayu kecil berjalan antara stasiun & kereta
+      for (let i = state.passengers.length - 1; i >= 0; i--) {
+        const p = state.passengers[i];
+        p.x += (p.tx - p.x) * Math.min(1, dt * 2.8);
+        p.y += (p.ty - p.y) * Math.min(1, dt * 2.8);
+        p.life -= dt * 0.72;
+        if (p.life <= 0) state.passengers.splice(i, 1);
+      }
+
+      // 4. Animasi interaktif Dekorasi (Derek, Pohon, Kincir Angin, Peternakan)
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          const item = state.decorGrid[r][c];
+          if (!item) continue;
+
+          if (item.shakeTimer > 0) item.shakeTimer = Math.max(0, item.shakeTimer - dt);
+          if (item.animTimer > 0) item.animTimer = Math.max(0, item.animTimer - dt);
+
+          if (item.type === 'windmill') {
+            if (item.boostTimer > 0) item.boostTimer = Math.max(0, item.boostTimer - dt);
+            const spinRate = item.boostTimer > 0 ? 5.8 : 1.15;
+            item.spinAngle = (item.spinAngle ?? (item.animPhase || 0)) + spinRate * dt;
+          }
+
+          if (item.type === 'crane' && item.craneAnim > 0) {
+            item.craneAnim = Math.max(0, item.craneAnim - dt * 0.9);
+            const prog = 1 - item.craneAnim; // 0 -> 1
+            // Ayun lengan ke arah kereta lalu kembali ke posisi awal
+            const swing = Math.sin(prog * Math.PI);
+            item.armAngle = (item.targetArmAngle ?? Math.PI * 0.5) * swing;
+            if (!item.craneDidToggle && prog >= 0.48) {
+              item.craneDidToggle = true;
+              if (item.targetTrain) {
+                item.targetTrain.hasLoad = !item.targetTrain.hasLoad;
+                item.carryingLog = !item.targetTrain.hasLoad;
+                SoundFX.playMagnetClack();
+                const cx = state.boardX + (c + 0.5) * cs;
+                const cy = state.boardY + (r + 0.5) * cs;
+                spawnFloatingNote(cx, cy - cs * 0.25, item.targetTrain.hasLoad ? '🪵⬇️' : '🪵⬆️');
+                showToast(item.targetTrain.hasLoad ? '🏗️ Derek memuat kayu gelondongan ke gerbong!' : '🏗️ Derek menurunkan kayu gelondongan dari gerbong!');
+              } else {
+                SoundFX.playMagnetClack();
+              }
+            }
+          }
+        }
+      }
+
+      // 5. Update ikon mengambang interaksi dekorasi
+      for (let i = state.floatingNotes.length - 1; i >= 0; i--) {
+        const n = state.floatingNotes[i];
+        n.y -= 28 * dt;
+        n.x += Math.sin(n.life * 8) * 8 * dt;
+        n.life -= dt * 0.85;
+        if (n.life <= 0) state.floatingNotes.splice(i, 1);
+      }
+    }
+
+    function spawnFloatingNote(x, y, icon) {
+      state.floatingNotes.push({ x, y, icon, life: 1.15 });
+    }
+
+    // Update partikel Cuaca & Musim (Hujan / Salju)
+    function updateWeather(dt) {
+      if (state.weather === 'clear') {
+        state.weatherParticles.length = 0;
+        return;
+      }
+
+      const targetCount = state.weather === 'rain' ? 95 : 70;
+      while (state.weatherParticles.length < targetCount) {
+        state.weatherParticles.push({
+          x: Math.random() * (state.canvasW + 80),
+          y: Math.random() * state.canvasH,
+          speed: state.weather === 'rain' ? (360 + Math.random() * 190) : (26 + Math.random() * 34),
+          len: 12 + Math.random() * 10,
+          size: 2 + Math.random() * 2.6,
+          drift: (Math.random() - 0.5) * 28
+        });
+      }
+
+      for (const p of state.weatherParticles) {
+        if (state.weather === 'rain') {
+          p.y += p.speed * dt;
+          p.x -= p.speed * 0.28 * dt;
+        } else {
+          p.y += p.speed * dt;
+          p.x += (p.drift + Math.sin(state.time * 1.5 + p.y * 0.02) * 14) * dt;
+        }
+
+        if (p.y > state.canvasH + 15) {
+          p.y = -15;
+          p.x = Math.random() * (state.canvasW + 80);
+        }
+        if (p.x < -20) p.x = state.canvasW + 20;
+        if (p.x > state.canvasW + 40) p.x = -10;
+      }
+    }
+
+    // Interaksi klik langsung pada dekorasi kota, lampu sinyal, & derek kayu
+    function interactWithDecor(col, row, item) {
+      const cs = state.cellSize;
+      const cx = state.boardX + (col + 0.5) * cs;
+      const cy = state.boardY + (row + 0.5) * cs;
+
+      if (item.type === 'signal') {
+        item.signalState = item.signalState === 'red' ? 'green' : 'red';
+        SoundFX.playSwitchClick();
+        spawnFloatingNote(cx, cy - cs * 0.25, item.signalState === 'red' ? '🛑' : '🟢');
+        showToast(item.signalState === 'red' ? '🔴 Lampu Sinyal MERAH: Kereta akan berhenti!' : '🟢 Lampu Sinyal HIJAU: Jalur aman!');
+        return true;
+      }
+
+      if (item.type === 'crane') {
+        // Cari kereta yang berhenti/sangat pelan tepat di sebelah Derek
+        let nearbyTrain = null;
+        let targetAngle = Math.PI * 0.5;
+        for (const tr of state.trains) {
+          if (!tr.active) continue;
+          if (Math.abs(tr.currentSpeed) <= 0.35) {
+            for (const car of tr.cars) {
+              if (Math.hypot(car.x - cx, car.y - cy) <= cs * 1.65) {
+                nearbyTrain = tr;
+                targetAngle = Math.atan2(car.y - cy, car.x - cx) - (item.rot || 0) * (Math.PI / 2);
+                break;
+              }
+            }
+          }
+          if (nearbyTrain) break;
+        }
+
+        item.craneAnim = 1.0;
+        item.craneDidToggle = false;
+        item.targetTrain = nearbyTrain;
+        item.targetArmAngle = targetAngle;
+        item.carryingLog = nearbyTrain ? !nearbyTrain.hasLoad : true;
+        SoundFX.playSwitchClick();
+        if (!nearbyTrain) {
+          showToast('🏗️ Hentikan kereta tepat di samping Derek untuk bongkar/muat kayu!');
+        }
+        return true;
+      }
+
+      if (item.type === 'farm') {
+        item.animTimer = 1.1;
+        SoundFX.playFarmSound();
+        spawnFloatingNote(cx - 8, cy - cs * 0.22, '🎵');
+        spawnFloatingNote(cx + 12, cy - cs * 0.34, '🎶');
+        return true;
+      }
+
+      if (item.type === 'tree') {
+        item.shakeTimer = 0.85;
+        SoundFX.playLeafRustle();
+        spawnWoodBurst(col, row, '#74bd75');
+        return true;
+      }
+
+      if (item.type === 'windmill') {
+        item.boostTimer = 3.2;
+        SoundFX.playSwitchClick();
+        spawnFloatingNote(cx, cy - cs * 0.25, '💨');
+        return true;
+      }
+
+      if (item.type === 'house') {
+        SoundFX.playDoorbell();
+        spawnFloatingNote(cx, cy - cs * 0.25, '🔔');
+        return true;
+      }
+
+      if (item.type === 'station') {
+        SoundFX.playStationBell();
+        spawnFloatingNote(cx, cy - cs * 0.25, '🔔');
+        return true;
+      }
+
+      return false;
+    }
+
+    // ==================== TAHAP 3: MOBIL KAYU, KAMERA & MISI ANTAR ====================
+
+    function initRoadCars() {
+      state.roadCars = [
+        { t: 0.12, baseSpeed: 0.055, speed: 0.055, kind: 'bus', color: '#e85d4a', stroke: '#9c2f21', roof: '#fcd34d', x: 0, y: 0, angle: 0 },
+        { t: 0.48, baseSpeed: 0.068, speed: 0.068, kind: 'car', color: '#f5b841', stroke: '#a87414', roof: '#fff4cc', x: 0, y: 0, angle: 0 },
+        { t: 0.80, baseSpeed: 0.060, speed: 0.060, kind: 'car', color: '#58b38c', stroke: '#2c6e52', roof: '#d8f5e8', x: 0, y: 0, angle: 0 }
+      ];
+      state.roadCars.forEach(car => {
+        const pos = evalCarpetRoad(car.t);
+        car.x = pos.x;
+        car.y = pos.y;
+        car.angle = pos.angle;
+      });
+    }
+
+    function updateRoadCars(dt) {
+      const cs = state.cellSize;
+      // Kumpulkan posisi semua Palang Pintu yang sedang turun (menutup jalan)
+      const activeGates = [];
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          const piece = state.grid[r][c];
+          if (piece && piece.overlay === 'crossing' && (piece.gateAnim || 0) > 0.2) {
+            activeGates.push({
+              x: state.boardX + (c + 0.5) * cs,
+              y: state.boardY + (r + 0.5) * cs
+            });
+          }
+        }
+      }
+
+      for (const car of state.roadCars) {
+        let shouldStop = false;
+        const lookAheadT = (car.t + 0.055) % 1;
+        const aheadPos = evalCarpetRoad(lookAheadT);
+
+        // 1. Berhenti mengantre jika di depan ada Palang Pintu yang sedang turun
+        for (const g of activeGates) {
+          const distNow = Math.hypot(car.x - g.x, car.y - g.y);
+          const distAhead = Math.hypot(aheadPos.x - g.x, aheadPos.y - g.y);
+          if (distAhead < cs * 0.92 && distNow > cs * 0.42) {
+            shouldStop = true;
+            break;
+          }
+        }
+
+        // 2. Berhenti mengantre jika ada mobil lain yang terlalu dekat di depannya
+        if (!shouldStop) {
+          for (const other of state.roadCars) {
+            if (other === car) continue;
+            let diff = other.t - car.t;
+            if (diff < 0) diff += 1;
+            if (diff > 0 && diff < 0.085) {
+              shouldStop = true;
+              break;
+            }
+          }
+        }
+
+        const targetSpd = shouldStop ? 0 : car.baseSpeed;
+        car.speed += (targetSpd - car.speed) * Math.min(1, dt * 8);
+        car.t = (car.t + car.speed * dt) % 1;
+
+        const pos = evalCarpetRoad(car.t);
+        car.x = pos.x;
+        car.y = pos.y;
+        car.angle = pos.angle;
+      }
+    }
+
+    function updateCamera(dt) {
+      let targetZoom = 1;
+      let targetX = state.canvasW * 0.5;
+      let targetY = state.canvasH * 0.5;
+
+      if (state.camera.active) {
+        const tr = getActiveTrain();
+        if (tr && tr.active) {
+          targetZoom = 1.82;
+          targetX = tr.cars[0].x;
+          targetY = tr.cars[0].y;
+        }
+      }
+
+      const smooth = Math.min(1, dt * 5.2);
+      state.camera.zoom += (targetZoom - state.camera.zoom) * smooth;
+      state.camera.x += (targetX - state.camera.x) * smooth;
+      state.camera.y += (targetY - state.camera.y) * smooth;
+    }
+
+    function pickNextMissionTarget() {
+      const stations = [];
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          if (state.decorGrid[r][c]?.type === 'station') {
+            stations.push({ col: c, row: r });
+          }
+        }
+      }
+
+      if (stations.length === 0) {
+        state.mission.targetCol = -1;
+        state.mission.targetRow = -1;
+        return false;
+      }
+
+      let pool = stations;
+      if (stations.length > 1) {
+        pool = stations.filter(s => s.col !== state.mission.targetCol || s.row !== state.mission.targetRow);
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.mission.targetCol = chosen.col;
+      state.mission.targetRow = chosen.row;
+      state.mission.icon = Math.random() < 0.5 ? '📦' : '🧳';
+      return true;
+    }
+
+    function spawnConfetti(x, y) {
+      const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#a855f7'];
+      for (let i = 0; i < 28; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 110;
+        state.confetti.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 55,
+          size: 5 + Math.random() * 4,
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 10,
+          life: 1.15 + Math.random() * 0.5,
+          color: colors[i % colors.length]
+        });
+      }
+    }
+
+    function updateMission(dt) {
+      // Update partikel konfeti
+      for (let i = state.confetti.length - 1; i >= 0; i--) {
+        const cf = state.confetti[i];
+        cf.x += cf.vx * dt;
+        cf.y += cf.vy * dt;
+        cf.vy += 155 * dt;
+        cf.rot += cf.vrot * dt;
+        cf.life -= dt * 0.72;
+        if (cf.life <= 0) state.confetti.splice(i, 1);
+      }
+
+      const m = state.mission;
+      if (!m.active) return;
+
+      if (m.cooldown > 0) {
+        m.cooldown -= dt;
+        if (m.cooldown <= 0) pickNextMissionTarget();
+        return;
+      }
+
+      // Pastikan stasiun target masih ada di grid
+      if (m.targetCol < 0 || state.decorGrid[m.targetRow]?.[m.targetCol]?.type !== 'station') {
+        if (!pickNextMissionTarget()) return;
+      }
+
+      const cs = state.cellSize;
+      const sx = state.boardX + (m.targetCol + 0.5) * cs;
+      const sy = state.boardY + (m.targetRow + 0.5) * cs;
+
+      for (const tr of state.trains) {
+        if (!tr.active) continue;
+        // Selesai jika kereta melambat atau berhenti di dekat stasiun target
+        if (Math.abs(tr.currentSpeed) <= 0.92) {
+          const loco = tr.cars[0];
+          if (Math.hypot(loco.x - sx, loco.y - sy) <= cs * 1.48) {
+            m.stars += 1;
+            m.cooldown = 2.0;
+            m.targetCol = -1;
+            m.targetRow = -1;
+            document.getElementById('missionStarsBadge').textContent = `⭐ ${m.stars}`;
+            SoundFX.playMissionSuccess();
+            spawnConfetti(sx, sy);
+            spawnStationPassengers(sx, sy, loco.x, loco.y);
+            showToast(`🎉 Pengantaran Berhasil! +1 Bintang (Total ⭐ ${m.stars})`);
+            break;
+          }
+        }
+      }
+    }
+
+    function downloadSnapshotPNG() {
+      try {
+        render();
+        const dataUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = `kereta-kayu-mini-${Date.now()}.png`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        SoundFX.playCameraShutter();
+        showToast('📷 Foto kota kereta berhasil diunduh (PNG)!');
+      } catch (e) {
+        showToast('⚠️ Gagal mengunduh gambar kota.');
+      }
+    }
+
+    function spawnStationPassengers(sx, sy, tx, ty) {
+      const colors = ['#ef4444', '#3b82f6', '#f59e0b', '#10b981', '#ec4899'];
+      for (let i = 0; i < 4; i++) {
+        const boarding = i % 2 === 0;
+        const jx = (Math.random() - 0.5) * 14;
+        const jy = (Math.random() - 0.5) * 14;
+        state.passengers.push({
+          x: (boarding ? sx : tx) + jx,
+          y: (boarding ? sy : ty) + jy,
+          tx: (boarding ? tx : sx) + jx * 0.5,
+          ty: (boarding ? ty : sy) + jy * 0.5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1.35 + Math.random() * 0.4
+        });
+      }
+    }
+
+    function spawnSmokePuff(tr) {
+      const loco = tr.cars[0];
+      const cs = state.cellSize;
+      const stackOffset = cs * 0.18;
+      const sx = loco.x + Math.cos(loco.angle) * stackOffset;
+      const sy = loco.y + Math.sin(loco.angle) * stackOffset;
+
+      state.particles.push({
+        x: sx + (Math.random() - 0.5) * 4,
+        y: sy + (Math.random() - 0.5) * 4,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -16 - Math.random() * 12,
+        size: Math.max(4, cs * 0.08),
+        grow: cs * 0.18,
+        life: 0.95,
+        decay: 0.72,
+        color: '#ffffff'
+      });
+    }
+
+    // Percikan partikel lembut saat memasang/menghapus rel
+    function spawnWoodBurst(col, row, color) {
+      const cx = state.boardX + (col + 0.5) * state.cellSize;
+      const cy = state.boardY + (row + 0.5) * state.cellSize;
+      for (let i = 0; i < 7; i++) {
+        const ang = (Math.PI * 2 * i) / 7 + Math.random() * 0.5;
+        const spd = 28 + Math.random() * 35;
+        state.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 3.5 + Math.random() * 2.5,
+          grow: -2,
+          life: 0.7,
+          decay: 1.5,
+          color
+        });
+      }
+    }
+
+    // Memicu efek peluit kereta (suara + gelombang visual)
+    function triggerWhistle() {
+      const tr = getActiveTrain();
+      SoundFX.playWhistle(tr && tr.style === 'express');
+      const loco = tr && tr.active
+        ? tr.cars[0]
+        : { x: state.canvasW * 0.5, y: state.canvasH * 0.5 };
+
+      state.whistleWaves.push({
+        x: loco.x,
+        y: loco.y - state.cellSize * 0.18,
+        radius: state.cellSize * 0.25,
+        life: 1.0,
+        label: tr && tr.style === 'express' ? 'Tiiit-Tiiit!' : 'Tut-Tuut!'
+      });
+    }
+
+    function reverseTrainDirection() {
+      const tr = getActiveTrain();
+      if (!tr || !tr.active) {
+        showToast('Pasang rel terlebih dahulu agar kereta bisa melaju!');
+        return;
+      }
+
+      const totalLen = getTotalSegmentsLength(tr);
+      const newSegs = [];
+      for (let i = tr.segments.length - 1; i >= 0; i--) {
+        const s = tr.segments[i];
+        newSegs.push({
+          col: s.col,
+          row: s.row,
+          fromPort: s.toPort,
+          toPort: s.fromPort,
+          length: s.length
+        });
+      }
+
+      const oldTailDist = tr.headDist - CONFIG.CAR_SPACING * (tr.cars.length - 1);
+      tr.segments = newSegs;
+      tr.headDist = totalLen - oldTailDist;
+      tr.currentSpeed = -tr.currentSpeed;
+
+      if (tr.speedLevel <= 0) tr.speedLevel = 2;
+      syncTrainUI();
+      updateCarTransforms(tr);
+      SoundFX.playSwitchClick();
+      showToast(`⇄ Arah Kereta ${tr.id} dibalik!`);
+    }
+
+    // Update animasi partikel & gelombang peluit
+    function updateEffects(dt) {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.size = Math.max(1, p.size + p.grow * dt);
+        p.life -= p.decay * dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.whistleWaves.length - 1; i >= 0; i--) {
+        const w = state.whistleWaves[i];
+        w.radius += state.cellSize * 0.95 * dt;
+        w.life -= 0.9 * dt;
+        if (w.life <= 0) state.whistleWaves.splice(i, 1);
+      }
+    }
+
+    // ==================== INTERAKSI PAPAN & UI ====================
+
+    function getCellFromPointer(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      // Balikkan transformasi kamera (zoom & pan) agar klik selalu presisi saat Follow Cam aktif
+      const wx = (sx - state.canvasW * 0.5) / state.camera.zoom + state.camera.x;
+      const wy = (sy - state.canvasH * 0.5) / state.camera.zoom + state.camera.y;
+      const col = Math.floor((wx - state.boardX) / state.cellSize);
+      const row = Math.floor((wy - state.boardY) / state.cellSize);
+      if (col < 0 || col >= CONFIG.COLS || row < 0 || row >= CONFIG.ROWS) {
+        return null;
+      }
+      return { col, row };
+    }
+
+    function applyCellAction(col, row, isInitialClick) {
+      const key = `${col},${row}`;
+      if (!isInitialClick && state.lastPaintedKey === key) return;
+      state.lastPaintedKey = key;
+
+      const existing = state.grid[row][col];
+      const existingDecor = state.decorGrid[row][col];
+
+      // Mode Hapus (hapus dekorasi kota, overlay rel, atau rel)
+      if (state.selectedTool === 'erase') {
+        if (existingDecor) {
+          state.decorGrid[row][col] = null;
+          SoundFX.playWoodRemove();
+          spawnWoodBurst(col, row, '#d99a52');
+        } else if (existing && existing.overlay) {
+          existing.overlay = null;
+          SoundFX.playWoodRemove();
+          spawnWoodBurst(col, row, '#d99a52');
+        } else if (existing) {
+          state.grid[row][col] = null;
+          SoundFX.playWoodRemove();
+          spawnWoodBurst(col, row, '#d99a52');
+          validateAllTrainsTrack();
+        }
+        return;
+      }
+
+      // Item Overlay Rel Lurus: Palang Pintu, Terowongan, & Jembatan Sungai
+      if (state.selectedTool === 'crossing' || state.selectedTool === 'tunnel' || state.selectedTool === 'bridge') {
+        if (existing && existing.type !== 'straight') {
+          if (isInitialClick) showToast('⚠️ Palang pintu, terowongan & jembatan hanya bisa dipasang di rel lurus!');
+          return;
+        }
+        state.decorGrid[row][col] = null;
+        if (!existing) {
+          state.grid[row][col] = {
+            type: 'straight',
+            rot: state.previewRot,
+            switchState: 0,
+            leverAnim: 0,
+            overlay: state.selectedTool,
+            gateAnim: 0,
+            bellTimer: 0
+          };
+        } else {
+          existing.overlay = state.selectedTool;
+          existing.gateAnim = 0;
+          existing.bellTimer = 0;
+        }
+        SoundFX.playWoodPlace();
+        spawnWoodBurst(col, row, '#f5d293');
+        validateAllTrainsTrack();
+        trySpawnTrainAnywhere(state.trains[0]);
+        return;
+      }
+
+      // Item Dekorasi Kota & Sinyal Rel: Stasiun, Rumah, Cemara, Kincir, Sinyal, Derek, Peternakan
+      if (['station', 'house', 'tree', 'windmill', 'signal', 'crane', 'farm'].includes(state.selectedTool)) {
+        if (existing) {
+          if (isInitialClick) showToast('⚠️ Taruh bangunan, sinyal, derek & dekorasi di samping rel (kotak kosong)!');
+          return;
+        }
+        if (isInitialClick && existingDecor) {
+          interactWithDecor(col, row, existingDecor);
+          return;
+        }
+        state.decorGrid[row][col] = {
+          type: state.selectedTool,
+          rot: state.previewRot,
+          colorIdx: state.houseColorCounter++,
+          bellCooldown: 0,
+          animPhase: Math.random() * 6,
+          signalState: 'green',
+          armAngle: 0,
+          craneAnim: 0
+        };
+        SoundFX.playWoodPlace();
+        spawnWoodBurst(col, row, state.selectedTool === 'signal' ? '#22c55e' : '#95c989');
+        return;
+      }
+
+      // Klik langsung pada dekorasi / sinyal / derek yang sudah terpasang (meski sedang memilih tool rel)
+      if (isInitialClick && existingDecor) {
+        interactWithDecor(col, row, existingDecor);
+        return;
+      }
+
+      // Klik langsung pada Rel Wesel yang sudah terpasang -> pindahkan tuas jalur!
+      if (isInitialClick && existing && existing.type === 'switch') {
+        existing.switchState = existing.switchState === 0 ? 1 : 0;
+        SoundFX.playSwitchClick();
+        spawnWoodBurst(col, row, existing.switchState === 1 ? '#ef4444' : '#22c55e');
+        return;
+      }
+
+      // Klik ulang pada potongan rel tipe sama -> putar 90°
+      if (isInitialClick && existing && existing.type === state.selectedTool && existing.type !== 'cross') {
+        existing.rot = (existing.rot + 1) % 4;
+        state.previewRot = existing.rot;
+        updateRotateIcon();
+        SoundFX.playWoodPlace();
+        validateAllTrainsTrack();
+        return;
+      }
+
+      // Pasang potongan rel baru (bersihkan dekorasi di sel itu jika ada)
+      state.decorGrid[row][col] = null;
+      state.grid[row][col] = {
+        type: state.selectedTool,
+        rot: state.previewRot,
+        switchState: 0,
+        leverAnim: 0,
+        overlay: null
+      };
+      SoundFX.playWoodPlace();
+      spawnWoodBurst(col, row, '#f5d293');
+      validateAllTrainsTrack();
+      trySpawnTrainAnywhere(state.trains[0]);
+    }
+
+    // Event Pointer (Mouse & Sentuh) di Canvas
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button === 2) return;
+      SoundFX.init();
+      state.isPointerDown = true;
+      state.lastPaintedKey = '';
+      const cell = getCellFromPointer(e.clientX, e.clientY);
+      state.hoverCell = cell;
+      if (cell) applyCellAction(cell.col, cell.row, true);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const cell = getCellFromPointer(e.clientX, e.clientY);
+      state.hoverCell = cell;
+      if (state.isPointerDown && cell) {
+        applyCellAction(cell.col, cell.row, false);
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      state.isPointerDown = false;
+      state.lastPaintedKey = '';
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      state.hoverCell = null;
+    });
+
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      SoundFX.init();
+      rotateSelectedTrack();
+    });
+
+    // Pilihan Alat di Dock Bawah (Rel, Kota & Dekorasi, Hapus)
+    const toolButtons = document.querySelectorAll('.tool-btn');
+    toolButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        SoundFX.init();
+        state.selectedTool = btn.dataset.tool;
+        toolButtons.forEach((b) => b.classList.remove('active-tool'));
+        btn.classList.add('active-tool');
+        SoundFX.playSwitchClick();
+      });
+    });
+
+    function updateRotateIcon() {
+      const wrap = document.getElementById('rotateIconWrap');
+      if (wrap) wrap.style.transform = `rotate(${state.previewRot * 90}deg)`;
+    }
+
+    document.getElementById('btnRotate').addEventListener('click', () => {
+      SoundFX.init();
+      rotateSelectedTrack();
+    });
+
+    // Tab Switching Dock Bawah ("Rel Kereta" vs "Kota & Dekorasi")
+    const tabTrack = document.getElementById('tabTrack');
+    const tabCity = document.getElementById('tabCity');
+    const dockTrackItems = document.getElementById('dockTrackItems');
+    const dockCityItems = document.getElementById('dockCityItems');
+
+    function switchDockTab(tab) {
+      state.activeTab = tab;
+      if (tab === 'track') {
+        tabTrack.classList.add('active-tab');
+        tabCity.classList.remove('active-tab');
+        dockTrackItems.classList.remove('hidden');
+        dockTrackItems.classList.add('flex');
+        dockCityItems.classList.add('hidden');
+        dockCityItems.classList.remove('flex');
+        document.querySelector('[data-tool="straight"]').click();
+      } else {
+        tabCity.classList.add('active-tab');
+        tabTrack.classList.remove('active-tab');
+        dockCityItems.classList.remove('hidden');
+        dockCityItems.classList.add('flex');
+        dockTrackItems.classList.add('hidden');
+        dockTrackItems.classList.remove('flex');
+        document.querySelector('[data-tool="crossing"]').click();
+      }
+    }
+    tabTrack.addEventListener('click', () => { SoundFX.init(); switchDockTab('track'); });
+    tabCity.addEventListener('click', () => { SoundFX.init(); switchDockTab('city'); });
+
+    // Multi-Kereta UI & Logika Tambah/Pilih Kereta
+    const btnSelectTrain1 = document.getElementById('btnSelectTrain1');
+    const btnSelectTrain2 = document.getElementById('btnSelectTrain2');
+    const btnToggleTrain2 = document.getElementById('btnToggleTrain2');
+    const toggleTrain2Text = document.getElementById('toggleTrain2Text');
+
+    function syncTrainUI() {
+      const hasSecond = state.trains.length > 1;
+      btnSelectTrain2.classList.toggle('hidden', !hasSecond);
+      toggleTrain2Text.textContent = hasSecond ? '✖️ Hapus Kereta 2' : '➕ Tambah Kereta';
+
+      btnSelectTrain1.classList.toggle('active-train', state.activeTrainIndex === 0);
+      btnSelectTrain2.classList.toggle('active-train-2', state.activeTrainIndex === 1);
+
+      const active = getActiveTrain();
+      if (active) {
+        highlightSpeedButton(active.speedLevel);
+        const csStyle = CAR_STYLES[(active.carStyleIdx || 0) % CAR_STYLES.length];
+        document.getElementById('carStyleIcon').textContent = csStyle.icon;
+        document.getElementById('carStyleLabel').textContent = csStyle.label;
+      }
+    }
+
+    // Tombol ganti tipe gerbong kereta aktif (Penumpang / Kayu Log / Tangki / Batu Bara)
+    document.getElementById('btnCarStyle').addEventListener('click', () => {
+      SoundFX.init();
+      const tr = getActiveTrain();
+      if (!tr) return;
+      tr.carStyleIdx = ((tr.carStyleIdx || 0) + 1) % CAR_STYLES.length;
+      const chosen = CAR_STYLES[tr.carStyleIdx];
+      tr.cars[1].type = chosen.id;
+      tr.cars[2].type = chosen.id;
+      tr.hasLoad = true;
+      syncTrainUI();
+      SoundFX.playWoodPlace();
+      showToast(`${chosen.icon} Gerbong Kereta ${tr.id} diganti ke: ${chosen.label}`);
+    });
+
+    btnSelectTrain1.addEventListener('click', () => {
+      SoundFX.init();
+      state.activeTrainIndex = 0;
+      syncTrainUI();
+      SoundFX.playSwitchClick();
+    });
+
+    btnSelectTrain2.addEventListener('click', () => {
+      SoundFX.init();
+      if (state.trains.length > 1) {
+        state.activeTrainIndex = 1;
+        syncTrainUI();
+        SoundFX.playSwitchClick();
+      }
+    });
+
+    btnToggleTrain2.addEventListener('click', () => {
+      SoundFX.init();
+      if (state.trains.length < 2) {
+        const t2 = createTrainObject(2, 'express');
+        state.trains.push(t2);
+        const ok = trySpawnTrainAnywhere(t2);
+        if (!ok) {
+          state.trains.pop();
+          showToast('⚠️ Tambahkan lebih banyak rel agar Kereta 2 punya ruang!');
+          return;
+        }
+        state.activeTrainIndex = 1;
+        syncTrainUI();
+        SoundFX.playWhistle(true);
+        showToast('🚄 Kereta 2 (Ekspres Modern) meluncur ke lintasan!');
+      } else {
+        state.trains.pop();
+        state.activeTrainIndex = 0;
+        syncTrainUI();
+        SoundFX.playWoodRemove();
+        showToast('🚄 Kereta 2 dikembalikan ke kotak mainan.');
+      }
+    });
+
+    // Putar Rel / Dekorasi (R)
+    function rotateSelectedTrack() {
+      state.previewRot = (state.previewRot + 1) % 4;
+      updateRotateIcon();
+
+      if (state.hoverCell && state.selectedTool !== 'erase') {
+        const piece = state.grid[state.hoverCell.row]?.[state.hoverCell.col];
+        const decor = state.decorGrid[state.hoverCell.row]?.[state.hoverCell.col];
+        if (piece && piece.type !== 'cross') {
+          piece.rot = (piece.rot + 1) % 4;
+          validateAllTrainsTrack();
+        } else if (decor) {
+          decor.rot = (decor.rot + 1) % 4;
+        }
+      }
+      SoundFX.playSwitchClick();
+    }
+    // Kontrol Kecepatan Masinis (mengatur kereta yang sedang dipilih)
+    const speedButtons = document.querySelectorAll('.speed-btn');
+    function highlightSpeedButton(level) {
+      speedButtons.forEach(btn => {
+        btn.classList.remove('active-speed', 'active-stop', 'active-rev');
+        const val = Number(btn.dataset.speed);
+        if (val === level) {
+          if (val === 0) btn.classList.add('active-stop');
+          else if (val < 0) btn.classList.add('active-rev');
+          else btn.classList.add('active-speed');
+        }
+      });
+    }
+
+    function setSpeedLevel(level) {
+      const tr = getActiveTrain();
+      if (tr) tr.speedLevel = level;
+      highlightSpeedButton(level);
+    }
+
+    speedButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        SoundFX.init();
+        setSpeedLevel(Number(btn.dataset.speed));
+        SoundFX.playSwitchClick();
+      });
+    });
+
+    document.getElementById('btnReverse').addEventListener('click', () => {
+      SoundFX.init();
+      reverseTrainDirection();
+    });
+
+    document.getElementById('btnWhistle').addEventListener('click', () => {
+      SoundFX.init();
+      triggerWhistle();
+    });
+
+    document.getElementById('btnPreset').addEventListener('click', () => {
+      SoundFX.init();
+      state.presetIndex = (state.presetIndex + 1) % 2;
+      loadPreset(state.presetIndex);
+      if (state.mission.active) pickNextMissionTarget();
+    });
+
+    // Tombol Kamera Ikuti Kereta (Follow Cam)
+    const btnFollowCam = document.getElementById('btnFollowCam');
+    const followCamText = document.getElementById('followCamText');
+    btnFollowCam.addEventListener('click', () => {
+      SoundFX.init();
+      state.camera.active = !state.camera.active;
+      btnFollowCam.classList.toggle('active-tool', state.camera.active);
+      followCamText.textContent = state.camera.active ? 'Tampilan Penuh' : 'Ikuti Kereta';
+      SoundFX.playSwitchClick();
+      showToast(state.camera.active ? '🎥 Kamera mengikuti kereta aktif!' : '🗺️ Kembali ke tampilan penuh papan.');
+    });
+
+    // Tombol Foto Kota PNG
+    document.getElementById('btnSnapshot').addEventListener('click', () => {
+      SoundFX.init();
+      downloadSnapshotPNG();
+    });
+
+    // Tombol Misi Antar Paket Opsional
+    const btnMission = document.getElementById('btnMission');
+    const missionStarsBadge = document.getElementById('missionStarsBadge');
+    btnMission.addEventListener('click', () => {
+      SoundFX.init();
+      state.mission.active = !state.mission.active;
+      btnMission.classList.toggle('active-tool', state.mission.active);
+      missionStarsBadge.classList.toggle('hidden', !state.mission.active);
+
+      if (state.mission.active) {
+        state.mission.cooldown = 0;
+        if (pickNextMissionTarget()) {
+          SoundFX.playStationBell();
+          showToast('📦 Misi Antar aktif! Arahkan & perlambat kereta di Stasiun berikon balon.');
+        } else {
+          showToast('⚠️ Pasang minimal 1 Stasiun dari tab Kota & Dekorasi untuk memulai misi!');
+        }
+      } else {
+        state.mission.targetCol = -1;
+        state.mission.targetRow = -1;
+        SoundFX.playSwitchClick();
+        showToast('🛤️ Misi Antar dimatikan. Kembali ke Mode Bebas.');
+      }
+    });
+
+    // Toggle Mode Malam (Cozy Night Mode)
+    function applyNightModeUI() {
+      document.body.classList.toggle('night-mode', state.nightMode);
+      document.getElementById('nightIcon').textContent = state.nightMode ? '☀️' : '🌙';
+      document.getElementById('nightLabel').textContent = state.nightMode ? 'Siang' : 'Malam';
+    }
+
+    document.getElementById('btnNight').addEventListener('click', () => {
+      SoundFX.init();
+      state.nightMode = !state.nightMode;
+      applyNightModeUI();
+      SoundFX.playSwitchClick();
+      showToast(state.nightMode ? '🌙 Mode Malam aktif! Lampu kereta & rumah menyala.' : '☀️ Mode Siang aktif!');
+    });
+
+    // Tombol Cycle Cuaca & Musim (Cerah -> Hujan -> Salju)
+    function applyWeatherUI() {
+      const iconEl = document.getElementById('weatherIcon');
+      const labelEl = document.getElementById('weatherLabel');
+      if (state.weather === 'rain') {
+        iconEl.textContent = '🌧️';
+        labelEl.textContent = 'Hujan';
+      } else if (state.weather === 'snow') {
+        iconEl.textContent = '❄️';
+        labelEl.textContent = 'Salju';
+      } else {
+        iconEl.textContent = '☀️';
+        labelEl.textContent = 'Cerah';
+      }
+      SoundFX.updateRainAudio(state.weather === 'rain');
+    }
+
+    document.getElementById('btnWeather').addEventListener('click', () => {
+      SoundFX.init();
+      const idx = WEATHER_MODES.indexOf(state.weather);
+      state.weather = WEATHER_MODES[(idx + 1) % WEATHER_MODES.length];
+      state.weatherParticles = [];
+      applyWeatherUI();
+      SoundFX.playSwitchClick();
+      const msg = state.weather === 'rain'
+        ? '🌧️ Cuaca Hujan! Dengar suara rintik hujan lembut.'
+        : state.weather === 'snow'
+          ? '❄️ Musim Salju! Atap rumah & pohon mulai tertutup salju.'
+          : '☀️ Cuaca kembali Cerah!';
+      showToast(msg);
+    });
+
+    // Simpan & Muat Kota (localStorage)
+    document.getElementById('btnSave').addEventListener('click', () => {
+      SoundFX.init();
+      try {
+        const payload = {
+          grid: state.grid,
+          decorGrid: state.decorGrid,
+          nightMode: state.nightMode,
+          weather: state.weather,
+          trainCount: state.trains.length
+        };
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+        SoundFX.playStationBell();
+        showToast('💾 Kota mini & jalur rel berhasil disimpan!');
+      } catch (e) {
+        showToast('⚠️ Gagal menyimpan ke penyimpanan browser.');
+      }
+    });
+
+    document.getElementById('btnLoad').addEventListener('click', () => {
+      SoundFX.init();
+      try {
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        if (!raw) {
+          showToast('📂 Belum ada kota tersimpan. Klik "Simpan" dulu ya!');
+          return;
+        }
+        const data = JSON.parse(raw);
+        state.grid = data.grid || createEmptyGrid();
+        state.decorGrid = data.decorGrid || createEmptyGrid();
+        state.nightMode = Boolean(data.nightMode);
+        state.weather = WEATHER_MODES.includes(data.weather) ? data.weather : 'clear';
+        applyNightModeUI();
+        applyWeatherUI();
+
+        state.trains = [createTrainObject(1, 'steam')];
+        if (data.trainCount > 1) {
+          state.trains.push(createTrainObject(2, 'express'));
+        }
+        state.activeTrainIndex = 0;
+        state.trains.forEach(tr => trySpawnTrainAnywhere(tr));
+        syncTrainUI();
+        if (state.mission.active) pickNextMissionTarget();
+        SoundFX.playStationBell();
+        showToast('📂 Kota mini tersimpan berhasil dimuat!');
+      } catch (e) {
+        showToast('⚠️ Gagal memuat kota tersimpan.');
+      }
+    });
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+      SoundFX.init();
+      const now = Date.now();
+      if (now - state.clearConfirmTimer > 3000) {
+        state.clearConfirmTimer = now;
+        showToast('🧹 Klik "Bersihkan" sekali lagi untuk mengosongkan seluruh papan.');
+        return;
+      }
+      state.clearConfirmTimer = 0;
+      state.grid = createEmptyGrid();
+      state.decorGrid = createEmptyGrid();
+      state.passengers = [];
+      state.trains.forEach(tr => { tr.active = false; tr.segments = []; });
+      SoundFX.playWoodRemove();
+      showToast('🧹 Papan bersih! Silakan susun jalur rel baru.');
+    });
+
+    document.getElementById('btnMute').addEventListener('click', () => {
+      SoundFX.setMuted(!SoundFX.muted);
+      document.getElementById('muteIcon').textContent = SoundFX.muted ? '🔇' : '🔊';
+      document.getElementById('muteLabel').textContent = SoundFX.muted ? 'Bisu' : 'Suara';
+      showToast(SoundFX.muted ? '🔇 Suara dimatikan' : '🔊 Suara dinyalakan');
+    });
+
+    // Shortcut Keyboard
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'r' || e.key === 'R') {
+        SoundFX.init();
+        rotateSelectedTrack();
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        SoundFX.init();
+        triggerWhistle();
+      } else if (e.key === '1') {
+        document.querySelector('[data-tool="straight"]').click();
+      } else if (e.key === '2') {
+        document.querySelector('[data-tool="curve"]').click();
+      } else if (e.key === '3') {
+        document.querySelector('[data-tool="switch"]').click();
+      } else if (e.key === '4') {
+        document.querySelector('[data-tool="cross"]').click();
+      } else if (e.key === '5') {
+        document.querySelector('[data-tool="bridge"]').click();
+      } else if (e.key === 'e' || e.key === 'E' || e.key === 'Backspace') {
+        document.querySelector('[data-tool="erase"]').click();
+      }
+    });
+
+    // Notifikasi Toast
+    let toastTimeout = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const txt = document.getElementById('toastText');
+      txt.textContent = msg;
+      box.classList.remove('hidden', 'toast-anim');
+      void box.offsetWidth; // trigger reflow
+      box.classList.add('toast-anim');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2450);
+    }
+
+    // Penyesuaian ukuran kanvas responsif
+    function resizeCanvas() {
+      const parent = canvas.parentElement;
+      const rect = parent.getBoundingClientRect();
+      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.canvasW = Math.max(300, rect.width);
+      state.canvasH = Math.max(220, rect.height);
+
+      canvas.width = Math.floor(state.canvasW * state.dpr);
+      canvas.height = Math.floor(state.canvasH * state.dpr);
+
+      // Hitung ukuran sel agar seluruh grid 12x8 pas dengan margin karpet yang manis
+      const padX = Math.max(12, state.canvasW * 0.03);
+      const padY = Math.max(10, state.canvasH * 0.03);
+      state.cellSize = Math.floor(
+        Math.min(
+          (state.canvasW - padX * 2) / CONFIG.COLS,
+          (state.canvasH - padY * 2) / CONFIG.ROWS
+        )
+      );
+
+      state.boardX = Math.floor((state.canvasW - state.cellSize * CONFIG.COLS) * 0.5);
+      state.boardY = Math.floor((state.canvasH - state.cellSize * CONFIG.ROWS) * 0.5);
+
+      if (!state.camera.active) {
+        state.camera.x = state.canvasW * 0.5;
+        state.camera.y = state.canvasH * 0.5;
+      }
+
+      buildCarpetCache();
+      state.trains.forEach(tr => {
+        if (tr.active) updateCarTransforms(tr);
+      });
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Loop utama 60fps
+    let lastTime = 0;
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      lastTime = timestamp;
+      state.time += dt;
+
+      updateAllTrains(dt);
+      updateCityElements(dt);
+      updateRoadCars(dt);
+      updateMission(dt);
+      updateWeather(dt);
+      updateEffects(dt);
+      updateCamera(dt);
+      render();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Mulai game setelah halaman termuat penuh
+    window.onload = function () {
+      try {
+        resizeCanvas();
+        loadPreset(0);
+        initRoadCars();
+        setSpeedLevel(2);
+        syncTrainUI();
+        requestAnimationFrame(gameLoop);
+      } catch (err) {
+        console.error('Terjadi kesalahan saat memulai game:', err);
+      }
+    };
+  </script>
+</body>
+</html>
