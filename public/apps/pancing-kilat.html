@@ -1,0 +1,2487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pancing Kilat - Fase 4 (Audio Prosedural &amp; Polesan Visual)</title>
+    <style>
+        /* =========================================
+           RESET & LAYOUT DASAR RESPONSIF
+           ========================================= */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at top, #0f2947 0%, #061324 100%);
+            font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        #game-canvas {
+            display: block;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(125, 211, 252, 0.22);
+            background: #87ceeb;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        @media (max-width: 640px) {
+            #game-container {
+                padding: 0;
+            }
+            #game-canvas {
+                border-radius: 0;
+                box-shadow: none;
+            }
+        }
+
+        /* =========================================
+           UI OVERLAY (START, TOKO UPGRADE, GAME OVER)
+           ========================================= */
+        #ui-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(7, 25, 47, 0.62);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 10;
+            transition: opacity 0.25s ease;
+        }
+
+        #ui-overlay.hidden {
+            display: none;
+            pointer-events: none;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 520px;
+            background: linear-gradient(180deg, #0f3557 0%, #09223a 100%);
+            border: 2px solid rgba(125, 211, 252, 0.35);
+            border-radius: 20px;
+            padding: 24px 22px;
+            color: #f8fafc;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+            max-height: 92vh;
+            overflow-y: auto;
+            animation: modalPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes modalPopIn {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-title {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            color: #fde047;
+            margin-bottom: 6px;
+            text-shadow: 0 2px 10px rgba(250, 204, 21, 0.3);
+        }
+
+        .modal-subtitle {
+            font-size: 14px;
+            color: #cbd5e1;
+            line-height: 1.45;
+            margin-bottom: 16px;
+        }
+
+        .badge-record {
+            display: inline-block;
+            background: linear-gradient(90deg, #f59e0b, #fde047);
+            color: #1e293b;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 12px;
+            letter-spacing: 0.6px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .stat-box {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 12px;
+            padding: 10px 8px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #94a3b8;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 19px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .stat-value.gold {
+            color: #fde047;
+        }
+
+        .stat-value.cyan {
+            color: #38bdf8;
+        }
+
+        .hint-list {
+            text-align: left;
+            background: rgba(15, 23, 42, 0.45);
+            border: 1px solid rgba(125, 211, 252, 0.18);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            font-size: 13px;
+            color: #e2e8f0;
+            line-height: 1.55;
+        }
+
+        .hint-list div {
+            margin-bottom: 4px;
+        }
+
+        .hint-list div:last-child {
+            margin-bottom: 0;
+        }
+
+        .coins-banner {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(250, 204, 21, 0.14);
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            color: #fde047;
+            font-weight: 800;
+            font-size: 15px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .shop-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .shop-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: rgba(15, 23, 42, 0.58);
+            border: 1px solid rgba(125, 211, 252, 0.22);
+            border-radius: 14px;
+            padding: 11px 13px;
+        }
+
+        .shop-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .shop-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: #f8fafc;
+            margin-bottom: 2px;
+        }
+
+        .shop-lvl {
+            font-size: 11px;
+            font-weight: 700;
+            color: #38bdf8;
+            margin-left: 6px;
+        }
+
+        .shop-desc {
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.35;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 13px 18px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(2, 132, 199, 0.4);
+            transition: transform 0.12s ease, filter 0.15s ease;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.08);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+
+        .btn-buy {
+            flex-shrink: 0;
+            padding: 8px 13px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            min-width: 88px;
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+
+        .btn-buy:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+
+        .btn-buy:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        .btn-buy:disabled {
+            background: #334155;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        /* Tombol Mute/Unmute mengambang */
+        #btn-mute {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 20;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1.5px solid rgba(125, 211, 252, 0.4);
+            background: rgba(7, 25, 47, 0.82);
+            color: #f8fafc;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+            transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+        }
+
+        #btn-mute:hover {
+            background: rgba(15, 53, 87, 0.92);
+            border-color: rgba(250, 204, 21, 0.65);
+        }
+
+        #btn-mute:active {
+            transform: scale(0.94);
+        }
+
+        #btn-mute.is-muted {
+            color: #94a3b8;
+            border-color: rgba(148, 163, 184, 0.35);
+        }
+
+        @media (max-width: 640px) {
+            #btn-mute {
+                top: 10px;
+                right: 10px;
+                padding: 7px 10px;
+                font-size: 12px;
+            }
+            .modal-card {
+                padding: 18px 16px;
+            }
+            .modal-title {
+                font-size: 24px;
+            }
+        }
+    </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas" aria-label="Area Permainan Pancing Kilat"></canvas>
+        <button id="btn-mute" type="button" aria-label="Matikan atau nyalakan suara" title="Toggle Suara (M)">🔊 Suara</button>
+        <div id="ui-overlay" role="dialog" aria-modal="true"></div>
+    </div>
+
+    <script>
+        (() => {
+            'use strict';
+
+            /* =====================================================================
+               1. CONFIG: Konstanta Global, Level, Upgrade & Definisi Entitas
+               ===================================================================== */
+            const CONFIG = {
+                WIDTH: 800,
+                HEIGHT: 600,
+                WATER_LEVEL: 145,
+                SEABED_Y: 562,
+                STORAGE_KEY: 'pancing_kilat_highscore_v1',
+                MUTE_STORAGE_KEY: 'pancing_kilat_muted_v1',
+
+                HOOK: {
+                    ORIGIN_X: 400,
+                    ORIGIN_Y: 106,
+                    BASE_LENGTH: 44,
+                    SWING_SPEED: 1.85,
+                    MAX_ANGLE: 1.24,
+                    EXTEND_SPEED: 490,
+                    BASE_RETRACT_SPEED: 380,
+                    RETRACT_EMPTY_SPEED: 540
+                },
+
+                LEVEL: {
+                    BASE_TIME: 45,
+                    TIME_PER_LEVEL: 3,
+                    BASE_TARGET: 220,
+                    TARGET_STEP: 180
+                },
+
+                UPGRADES: {
+                    reelSpeed: {
+                        name: 'Katrol Turbo',
+                        desc: 'Kecepatan tarik kail +22% per level.',
+                        maxLevel: 5,
+                        baseCost: 110,
+                        costStep: 95
+                    },
+                    extraTime: {
+                        name: 'Jam Pasir',
+                        desc: 'Tambahan waktu ronde +6 detik per level.',
+                        maxLevel: 5,
+                        baseCost: 95,
+                        costStep: 85
+                    },
+                    luckyBait: {
+                        name: 'Umpan Emas',
+                        desc: 'Meningkatkan peluang Ikan Emas langka & Peti Harta.',
+                        maxLevel: 5,
+                        baseCost: 130,
+                        costStep: 110
+                    }
+                },
+
+                TYPES: {
+                    smallFish: {
+                        category: 'fish',
+                        name: 'Ikan Kecil',
+                        points: 20,
+                        weight: 1.0,
+                        radius: 16,
+                        speedMin: 68,
+                        speedMax: 112,
+                        yMin: 185,
+                        yMax: 330,
+                        bodyColor: '#fb923c',
+                        finColor: '#ea580c'
+                    },
+                    mediumFish: {
+                        category: 'fish',
+                        name: 'Ikan Sedang',
+                        points: 45,
+                        weight: 1.65,
+                        radius: 22,
+                        speedMin: 48,
+                        speedMax: 84,
+                        yMin: 260,
+                        yMax: 445,
+                        bodyColor: '#38bdf8',
+                        finColor: '#0284c7'
+                    },
+                    largeFish: {
+                        category: 'fish',
+                        name: 'Ikan Besar',
+                        points: 90,
+                        weight: 2.6,
+                        radius: 30,
+                        speedMin: 30,
+                        speedMax: 56,
+                        yMin: 365,
+                        yMax: 515,
+                        bodyColor: '#a855f7',
+                        finColor: '#7e22ce'
+                    },
+                    goldenFish: {
+                        category: 'fish',
+                        isRare: true,
+                        name: 'Ikan Emas',
+                        points: 160,
+                        weight: 1.5,
+                        radius: 20,
+                        speedMin: 95,
+                        speedMax: 140,
+                        yMin: 230,
+                        yMax: 470,
+                        bodyColor: '#facc15',
+                        finColor: '#f59e0b'
+                    },
+                    treasure: {
+                        category: 'treasure',
+                        name: 'Peti Harta',
+                        points: 120,
+                        weight: 3.2,
+                        radius: 25,
+                        speedMin: 0,
+                        speedMax: 0,
+                        yMin: 525,
+                        yMax: 544
+                    },
+                    trashBoot: {
+                        category: 'trash',
+                        trashKind: 'boot',
+                        name: 'Sepatu Tua',
+                        points: 5,
+                        weight: 2.5,
+                        radius: 19,
+                        speedMin: 14,
+                        speedMax: 28,
+                        yMin: 230,
+                        yMax: 495
+                    },
+                    trashCan: {
+                        category: 'trash',
+                        trashKind: 'can',
+                        name: 'Kaleng Karat',
+                        points: 5,
+                        weight: 2.1,
+                        radius: 16,
+                        speedMin: 18,
+                        speedMax: 34,
+                        yMin: 210,
+                        yMax: 460
+                    },
+                    jellyfish: {
+                        category: 'hazard',
+                        hazardType: 'shock',
+                        name: 'Ubur-ubur',
+                        penalty: 15,
+                        timePenalty: 3,
+                        radius: 20,
+                        speedMin: 22,
+                        speedMax: 40,
+                        yMin: 235,
+                        yMax: 465
+                    },
+                    bomb: {
+                        category: 'hazard',
+                        hazardType: 'explosion',
+                        name: 'Ranjau Laut',
+                        penalty: 30,
+                        timePenalty: 5,
+                        radius: 22,
+                        speedMin: 10,
+                        speedMax: 22,
+                        yMin: 310,
+                        yMax: 510
+                    }
+                }
+            };
+
+            /* =====================================================================
+               2. STATE: Seluruh Status Permainan Terpusat
+               ===================================================================== */
+            const STATE = {
+                phase: 'START', // 'START' | 'PLAYING' | 'SHOP' | 'GAMEOVER'
+                level: 1,
+                score: 0,
+                coins: 0,
+                levelTarget: CONFIG.LEVEL.BASE_TARGET,
+                timeLeft: CONFIG.LEVEL.BASE_TIME,
+                maxTime: CONFIG.LEVEL.BASE_TIME,
+                highScore: 0,
+                isNewHighScore: false,
+
+                combo: 0,
+                maxCombo: 0,
+                comboPopTimer: 0,
+
+                upgrades: {
+                    reelSpeed: 0,
+                    extraTime: 0,
+                    luckyBait: 0
+                },
+
+                time: 0,
+                shockAnimTimer: 0,
+                blinkTimer: 2.4,
+                isBlinking: false,
+
+                hook: null,
+                entities: [],
+                clouds: [],
+                bubbles: [],
+                seaweeds: [],
+
+                effects: [],
+                particles: [],
+                popups: [],
+
+                shake: { time: 0, duration: 0, intensity: 0 },
+                flash: { alpha: 0, color: '#ffffff' },
+
+                lastTickSecond: -1,
+                reelSoundTimer: 0
+            };
+
+            /* =====================================================================
+               2B. STORAGE: Penyimpanan High Score di localStorage
+               ===================================================================== */
+            const STORAGE = {
+                loadHighScore() {
+                    try {
+                        const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+                        const val = parseInt(raw, 10);
+                        return Number.isFinite(val) && val > 0 ? val : 0;
+                    } catch (e) {
+                        return 0;
+                    }
+                },
+
+                saveHighScore(score) {
+                    try {
+                        localStorage.setItem(CONFIG.STORAGE_KEY, String(Math.floor(score)));
+                    } catch (e) {
+                        // Abaikan jika localStorage tidak tersedia
+                    }
+                },
+
+                checkAndUpdate(currentScore) {
+                    if (currentScore > STATE.highScore) {
+                        STATE.highScore = currentScore;
+                        STATE.isNewHighScore = true;
+                        this.saveHighScore(STATE.highScore);
+                    }
+                }
+            };
+
+            /* =====================================================================
+               2C. AUDIO: Sintesis Suara Prosedural via Web Audio API + Mute/Unmute
+               ===================================================================== */
+            const AUDIO = {
+                ctx: null,
+                muted: false,
+                btnEl: null,
+
+                init() {
+                    this.btnEl = document.getElementById('btn-mute');
+                    try {
+                        this.muted = localStorage.getItem(CONFIG.MUTE_STORAGE_KEY) === '1';
+                    } catch (e) {
+                        this.muted = false;
+                    }
+                    this.updateButtonUI();
+
+                    if (this.btnEl) {
+                        this.btnEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+                        this.btnEl.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            this.toggleMute();
+                        });
+                    }
+                },
+
+                ensureContext() {
+                    if (this.muted) return null;
+                    try {
+                        if (!this.ctx) {
+                            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                            if (!AudioCtx) return null;
+                            this.ctx = new AudioCtx();
+                        }
+                        if (this.ctx.state === 'suspended') {
+                            this.ctx.resume();
+                        }
+                        return this.ctx;
+                    } catch (e) {
+                        return null;
+                    }
+                },
+
+                toggleMute() {
+                    this.muted = !this.muted;
+                    try {
+                        localStorage.setItem(CONFIG.MUTE_STORAGE_KEY, this.muted ? '1' : '0');
+                    } catch (e) {
+                        // Abaikan jika storage diblokir
+                    }
+                    this.updateButtonUI();
+                    if (!this.muted) {
+                        this.ensureContext();
+                        this.playTone(620, 0.08, 'sine', 0.08);
+                    }
+                },
+
+                updateButtonUI() {
+                    if (!this.btnEl) return;
+                    if (this.muted) {
+                        this.btnEl.textContent = '🔇 Bisu';
+                        this.btnEl.classList.add('is-muted');
+                    } else {
+                        this.btnEl.textContent = '🔊 Suara';
+                        this.btnEl.classList.remove('is-muted');
+                    }
+                },
+
+                playTone(freq, duration, type = 'sine', volume = 0.12, endFreq = null, delay = 0) {
+                    const ctx = this.ensureContext();
+                    if (!ctx) return;
+                    const now = ctx.currentTime + delay;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (endFreq !== null) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+                    }
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration + 0.02);
+                },
+
+                playNoise(duration, filterType = 'bandpass', startFreq = 1000, endFreq = 400, volume = 0.14) {
+                    const ctx = this.ensureContext();
+                    if (!ctx) return;
+                    const now = ctx.currentTime;
+                    const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+                    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < sampleCount; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+
+                    const src = ctx.createBufferSource();
+                    src.buffer = buffer;
+
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = filterType;
+                    filter.frequency.setValueAtTime(startFreq, now);
+                    filter.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+
+                    const gain = ctx.createGain();
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                    src.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+                    src.start(now);
+                    src.stop(now + duration + 0.02);
+                },
+
+                playCast() {
+                    this.playNoise(0.14, 'bandpass', 1400, 420, 0.1);
+                    this.playTone(460, 0.12, 'triangle', 0.07, 220);
+                },
+
+                playSplash(isHeavy = false) {
+                    const dur = isHeavy ? 0.24 : 0.15;
+                    const vol = isHeavy ? 0.17 : 0.11;
+                    this.playNoise(dur, 'bandpass', isHeavy ? 900 : 1300, 280, vol);
+                    this.playTone(isHeavy ? 180 : 260, 0.1, 'sine', 0.07, 90);
+                },
+
+                playReelClick(isHeavy = false) {
+                    this.playTone(isHeavy ? 420 : 680, 0.028, 'triangle', 0.032, isHeavy ? 320 : 520);
+                },
+
+                playCatch(isSpecial = false, combo = 1) {
+                    const semitoneBoost = Math.min(10, Math.max(0, combo - 1));
+                    const base = 523.25 * Math.pow(2, semitoneBoost / 12);
+                    this.playTone(base, 0.13, 'triangle', 0.13, null, 0);
+                    this.playTone(base * 1.25, 0.16, 'triangle', 0.13, null, 0.07);
+                    if (isSpecial) {
+                        this.playTone(base * 1.5, 0.2, 'sine', 0.14, null, 0.14);
+                        this.playTone(base * 2, 0.26, 'sine', 0.12, null, 0.21);
+                    }
+                },
+
+                playTrash() {
+                    this.playTone(170, 0.14, 'sawtooth', 0.08, 95);
+                    this.playTone(125, 0.16, 'triangle', 0.09, 70, 0.06);
+                },
+
+                playShock() {
+                    this.playTone(860, 0.07, 'sawtooth', 0.1, 320, 0);
+                    this.playTone(740, 0.07, 'square', 0.09, 260, 0.05);
+                    this.playTone(980, 0.09, 'sawtooth', 0.09, 220, 0.1);
+                },
+
+                playExplosion() {
+                    this.playNoise(0.38, 'lowpass', 650, 75, 0.24);
+                    this.playTone(135, 0.34, 'sine', 0.22, 32);
+                },
+
+                playBuy() {
+                    this.playTone(880, 0.09, 'sine', 0.12, null, 0);
+                    this.playTone(1174.66, 0.16, 'sine', 0.13, null, 0.07);
+                },
+
+                playLevelClear() {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((n, idx) => {
+                        this.playTone(n, 0.2, 'triangle', 0.12, null, idx * 0.09);
+                    });
+                },
+
+                playGameOver() {
+                    const notes = [392.0, 349.23, 311.13, 261.63];
+                    notes.forEach((n, idx) => {
+                        this.playTone(n, 0.24, 'triangle', 0.11, null, idx * 0.13);
+                    });
+                },
+
+                playTick() {
+                    this.playTone(920, 0.04, 'sine', 0.06, 700);
+                }
+            };
+
+            /* =====================================================================
+               3. COMBO: Pengelola Rangkaian Tangkapan & Pengali Skor
+               ===================================================================== */
+            const COMBO = {
+                getMultiplier(comboCount) {
+                    if (comboCount >= 7) return 3.0;
+                    if (comboCount >= 5) return 2.0;
+                    if (comboCount >= 3) return 1.5;
+                    return 1.0;
+                },
+
+                add() {
+                    STATE.combo += 1;
+                    if (STATE.combo > STATE.maxCombo) {
+                        STATE.maxCombo = STATE.combo;
+                    }
+                    STATE.comboPopTimer = 0.32;
+                    return this.getMultiplier(STATE.combo);
+                },
+
+                reset(isHazard = false) {
+                    if (STATE.combo >= 2) {
+                        const msg = isHazard ? 'COMBO PUTUS!' : 'Combo Reset';
+                        EFFECTS.spawnPopup(CONFIG.HOOK.ORIGIN_X, CONFIG.WATER_LEVEL - 52, msg, '#fca5a5', 15);
+                    }
+                    STATE.combo = 0;
+                    STATE.comboPopTimer = 0;
+                }
+            };
+
+            /* =====================================================================
+               4. EFFECTS: Floating Text, Efek Ring, Partikel & Screen Shake
+               ===================================================================== */
+            const EFFECTS = {
+                spawnPopup(x, y, text, color = '#ffffff', size = 20) {
+                    STATE.popups.push({
+                        x,
+                        y,
+                        text,
+                        color,
+                        size,
+                        life: 1.05,
+                        maxLife: 1.05,
+                        vy: -48
+                    });
+                },
+
+                spawnRing(x, y, type = 'explosion') {
+                    STATE.effects.push({
+                        x,
+                        y,
+                        type,
+                        radius: 10,
+                        maxRadius: type === 'explosion' ? 68 : 54,
+                        life: 0.45,
+                        maxLife: 0.45
+                    });
+                },
+
+                spawnSplash(x, y, count = 10, strength = 1) {
+                    for (let i = 0; i < count; i++) {
+                        const angle = -Math.PI * (0.15 + Math.random() * 0.7);
+                        const speed = (75 + Math.random() * 115) * strength;
+                        STATE.particles.push({
+                            x: x + (Math.random() - 0.5) * 14,
+                            y,
+                            vx: Math.cos(angle) * speed,
+                            vy: Math.sin(angle) * speed,
+                            gravity: 420,
+                            radius: 2 + Math.random() * 2.8,
+                            color: Math.random() < 0.4 ? '#ffffff' : '#bae6fd',
+                            life: 0.35 + Math.random() * 0.25,
+                            maxLife: 0.6,
+                            kind: 'droplet'
+                        });
+                    }
+                },
+
+                spawnBubbleTrail(x, y) {
+                    STATE.particles.push({
+                        x: x + (Math.random() - 0.5) * 6,
+                        y: y + (Math.random() - 0.5) * 6,
+                        vx: (Math.random() - 0.5) * 18,
+                        vy: -25 - Math.random() * 25,
+                        gravity: -15,
+                        radius: 1.5 + Math.random() * 2.2,
+                        color: 'rgba(224, 242, 254, 0.75)',
+                        life: 0.4 + Math.random() * 0.3,
+                        maxLife: 0.7,
+                        kind: 'bubble'
+                    });
+                },
+
+                spawnSparkles(x, y, color = '#fde047', count = 14) {
+                    for (let i = 0; i < count; i++) {
+                        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+                        const speed = 55 + Math.random() * 110;
+                        STATE.particles.push({
+                            x,
+                            y,
+                            vx: Math.cos(angle) * speed,
+                            vy: Math.sin(angle) * speed - 35,
+                            gravity: 160,
+                            radius: 2.2 + Math.random() * 2.6,
+                            color: i % 2 === 0 ? color : '#ffffff',
+                            life: 0.42 + Math.random() * 0.28,
+                            maxLife: 0.7,
+                            kind: 'sparkle'
+                        });
+                    }
+                },
+
+                spawnHazardParticles(x, y, type = 'explosion') {
+                    const isExp = type === 'explosion';
+                    const count = isExp ? 22 : 16;
+                    for (let i = 0; i < count; i++) {
+                        const angle = Math.random() * Math.PI * 2;
+                        const speed = (isExp ? 80 : 65) + Math.random() * (isExp ? 170 : 120);
+                        STATE.particles.push({
+                            x,
+                            y,
+                            vx: Math.cos(angle) * speed,
+                            vy: Math.sin(angle) * speed,
+                            gravity: isExp ? 90 : 0,
+                            radius: isExp ? 3 + Math.random() * 4 : 2 + Math.random() * 2.5,
+                            color: isExp
+                                ? (i % 3 === 0 ? '#facc15' : (i % 3 === 1 ? '#ff595e' : '#475569'))
+                                : (i % 2 === 0 ? '#38bdf8' : '#e0f2fe'),
+                            life: 0.32 + Math.random() * 0.3,
+                            maxLife: 0.62,
+                            kind: isExp ? 'spark' : 'electric'
+                        });
+                    }
+                },
+
+                triggerShake(intensity = 6, duration = 0.25) {
+                    if (intensity >= STATE.shake.intensity || STATE.shake.time <= 0) {
+                        STATE.shake.intensity = intensity;
+                        STATE.shake.duration = duration;
+                        STATE.shake.time = duration;
+                    }
+                },
+
+                triggerFlash(color = '#ffffff', alpha = 0.25) {
+                    STATE.flash.color = color;
+                    STATE.flash.alpha = Math.max(STATE.flash.alpha, alpha);
+                }
+            };
+
+            /* =====================================================================
+               5. ENTITIES: Pembuatan Kail, Lingkungan Laut & Populasi Target
+               ===================================================================== */
+            const ENTITIES = {
+                createHook() {
+                    return {
+                        angle: 0,
+                        swingDir: 1,
+                        length: CONFIG.HOOK.BASE_LENGTH,
+                        x: CONFIG.HOOK.ORIGIN_X,
+                        y: CONFIG.HOOK.ORIGIN_Y + CONFIG.HOOK.BASE_LENGTH,
+                        state: 'SWINGING', // 'SWINGING' | 'EXTENDING' | 'RETRACTING'
+                        caughtEntity: null,
+                        missedShot: false,
+                        reelAngle: 0
+                    };
+                },
+
+                initEnvironment() {
+                    STATE.clouds = [
+                        { x: 110, y: 46, scale: 0.9, speed: 9 },
+                        { x: 370, y: 34, scale: 1.15, speed: 6 },
+                        { x: 640, y: 54, scale: 0.8, speed: 11 }
+                    ];
+
+                    STATE.bubbles = [];
+                    for (let i = 0; i < 20; i++) {
+                        STATE.bubbles.push({
+                            x: Math.random() * CONFIG.WIDTH,
+                            y: CONFIG.WATER_LEVEL + 20 + Math.random() * (CONFIG.HEIGHT - CONFIG.WATER_LEVEL - 40),
+                            radius: 2 + Math.random() * 4.5,
+                            speed: 14 + Math.random() * 26,
+                            wobblePhase: Math.random() * Math.PI * 2
+                        });
+                    }
+
+                    STATE.seaweeds = [];
+                    for (let i = 0; i < 12; i++) {
+                        STATE.seaweeds.push({
+                            x: 35 + i * 68 + (Math.random() - 0.5) * 28,
+                            height: 40 + Math.random() * 48,
+                            phase: Math.random() * Math.PI * 2,
+                            color: i % 2 === 0 ? '#0d6e6e' : '#115e59'
+                        });
+                    }
+                },
+
+                spawnEntity(typeKey, fromEdge = false) {
+                    const spec = CONFIG.TYPES[typeKey];
+                    const dir = Math.random() < 0.5 ? 1 : -1;
+                    const speed = spec.speedMin + Math.random() * (spec.speedMax - spec.speedMin);
+                    const y = spec.yMin + Math.random() * (spec.yMax - spec.yMin);
+
+                    let x;
+                    if (spec.category === 'treasure') {
+                        x = 90 + Math.random() * (CONFIG.WIDTH - 180);
+                    } else if (fromEdge) {
+                        x = dir === 1 ? -spec.radius - 15 : CONFIG.WIDTH + spec.radius + 15;
+                    } else {
+                        x = 70 + Math.random() * (CONFIG.WIDTH - 140);
+                    }
+
+                    return {
+                        typeKey,
+                        category: spec.category,
+                        isRare: Boolean(spec.isRare),
+                        trashKind: spec.trashKind || null,
+                        hazardType: spec.hazardType || null,
+                        points: spec.points || 0,
+                        penalty: spec.penalty || 0,
+                        timePenalty: spec.timePenalty || 0,
+                        weight: spec.weight || 1,
+                        radius: spec.radius,
+                        bodyColor: spec.bodyColor || '#ffffff',
+                        finColor: spec.finColor || '#ffffff',
+                        x,
+                        y,
+                        baseY: y,
+                        dir,
+                        speed,
+                        phase: Math.random() * Math.PI * 2
+                    };
+                },
+
+                initPopulation() {
+                    STATE.entities = [];
+                    const lucky = STATE.upgrades.luckyBait;
+                    const lvl = STATE.level;
+
+                    const counts = {
+                        smallFish: 5,
+                        mediumFish: 4,
+                        largeFish: 2,
+                        goldenFish: lucky > 0 ? Math.min(3, 1 + Math.floor(lucky / 2)) : (Math.random() < 0.35 ? 1 : 0),
+                        treasure: Math.min(3, 1 + Math.floor((lucky + 1) / 2)),
+                        trashBoot: 1 + (lvl >= 3 ? 1 : 0),
+                        trashCan: 1,
+                        jellyfish: Math.min(3, 1 + Math.floor(lvl / 2)),
+                        bomb: Math.min(3, 1 + Math.floor((lvl - 1) / 2))
+                    };
+
+                    for (const [key, count] of Object.entries(counts)) {
+                        for (let i = 0; i < count; i++) {
+                            STATE.entities.push(this.spawnEntity(key, false));
+                        }
+                    }
+                },
+
+                maintainPopulation() {
+                    const targetTotal = 16 + Math.min(5, STATE.level);
+                    if (STATE.entities.length >= targetTotal) return;
+
+                    const lucky = STATE.upgrades.luckyBait;
+                    const roll = Math.random();
+                    const rareChance = 0.04 + lucky * 0.045;
+                    const treasureChance = 0.07 + lucky * 0.025;
+
+                    let key = 'smallFish';
+                    if (roll < rareChance) {
+                        key = 'goldenFish';
+                    } else if (roll < rareChance + treasureChance) {
+                        const existingTreasures = STATE.entities.filter(e => e.category === 'treasure').length;
+                        key = existingTreasures < 3 ? 'treasure' : 'largeFish';
+                    } else if (roll < 0.36) {
+                        key = 'smallFish';
+                    } else if (roll < 0.58) {
+                        key = 'mediumFish';
+                    } else if (roll < 0.72) {
+                        key = 'largeFish';
+                    } else if (roll < 0.82) {
+                        key = Math.random() < 0.5 ? 'trashBoot' : 'trashCan';
+                    } else if (roll < 0.91) {
+                        key = 'jellyfish';
+                    } else {
+                        key = 'bomb';
+                    }
+
+                    STATE.entities.push(this.spawnEntity(key, true));
+                }
+            };
+
+            /* =====================================================================
+               6. GAME: Alur Ronde, Toko Upgrade, Layar Overlay & High Score
+               ===================================================================== */
+            const GAME = {
+                overlayEl: null,
+
+                init() {
+                    this.overlayEl = document.getElementById('ui-overlay');
+                    STATE.highScore = STORAGE.loadHighScore();
+                    this.showStartScreen();
+                },
+
+                getUpgradeCost(key) {
+                    const spec = CONFIG.UPGRADES[key];
+                    return spec.baseCost + STATE.upgrades[key] * spec.costStep;
+                },
+
+                startNewGame() {
+                    AUDIO.ensureContext();
+                    STATE.level = 1;
+                    STATE.score = 0;
+                    STATE.coins = 0;
+                    STATE.maxCombo = 0;
+                    STATE.isNewHighScore = false;
+                    STATE.upgrades = { reelSpeed: 0, extraTime: 0, luckyBait: 0 };
+                    this.startLevel(1);
+                },
+
+                startLevel(levelNum) {
+                    STATE.level = levelNum;
+                    STATE.phase = 'PLAYING';
+
+                    const baseDuration = CONFIG.LEVEL.BASE_TIME + (levelNum - 1) * CONFIG.LEVEL.TIME_PER_LEVEL;
+                    STATE.maxTime = baseDuration + STATE.upgrades.extraTime * 6;
+                    STATE.timeLeft = STATE.maxTime;
+
+                    // Target skor kumulatif yang meningkat tiap level
+                    const increment = CONFIG.LEVEL.BASE_TARGET + (levelNum - 1) * CONFIG.LEVEL.TARGET_STEP;
+                    STATE.levelTarget = levelNum === 1 ? CONFIG.LEVEL.BASE_TARGET : STATE.score + increment;
+
+                    STATE.combo = 0;
+                    STATE.comboPopTimer = 0;
+                    STATE.effects = [];
+                    STATE.particles = [];
+                    STATE.popups = [];
+                    STATE.shake = { time: 0, duration: 0, intensity: 0 };
+                    STATE.flash = { alpha: 0, color: '#ffffff' };
+                    STATE.lastTickSecond = -1;
+                    STATE.hook = ENTITIES.createHook();
+                    ENTITIES.initPopulation();
+                    this.hideOverlay();
+                },
+
+                finishLevel() {
+                    STORAGE.checkAndUpdate(STATE.score);
+
+                    if (STATE.score >= STATE.levelTarget) {
+                        AUDIO.playLevelClear();
+                        STATE.phase = 'SHOP';
+                        this.showShopScreen();
+                    } else {
+                        AUDIO.playGameOver();
+                        STATE.phase = 'GAMEOVER';
+                        this.showGameOverScreen();
+                    }
+                },
+
+                buyUpgrade(key) {
+                    const spec = CONFIG.UPGRADES[key];
+                    const curLvl = STATE.upgrades[key];
+                    if (curLvl >= spec.maxLevel) return;
+
+                    const cost = this.getUpgradeCost(key);
+                    if (STATE.coins < cost) return;
+
+                    STATE.coins -= cost;
+                    STATE.upgrades[key] += 1;
+                    AUDIO.playBuy();
+                    this.showShopScreen();
+                },
+
+                hideOverlay() {
+                    if (this.overlayEl) {
+                        this.overlayEl.classList.add('hidden');
+                        this.overlayEl.innerHTML = '';
+                    }
+                },
+
+                showStartScreen() {
+                    STATE.phase = 'START';
+                    this.overlayEl.classList.remove('hidden');
+                    this.overlayEl.innerHTML = `
+                        <div class="modal-card">
+                            <div class="modal-title">⚓ Pancing Kilat</div>
+                            <div class="modal-subtitle">
+                                Tembakkan kail tepat sasaran, bangun combo tinggi, dan capai target skor sebelum waktu habis!
+                            </div>
+                            <div class="stats-grid">
+                                <div class="stat-box">
+                                    <div class="stat-label">Rekor Tertinggi</div>
+                                    <div class="stat-value gold">${STATE.highScore}</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Kontrol</div>
+                                    <div class="stat-value cyan">1 Tombol</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Target Lv 1</div>
+                                    <div class="stat-value">${CONFIG.LEVEL.BASE_TARGET}</div>
+                                </div>
+                            </div>
+                            <div class="hint-list">
+                                <div>🎯 <strong>Spasi / Klik / Tap</strong> untuk menembakkan kail.</div>
+                                <div>🐟 Tangkap ikan &amp; peti harta beruntun untuk pengali <strong>Combo hingga x3</strong>.</div>
+                                <div>⚠️ Hindari <strong>Ubur-ubur (-3s)</strong>, <strong>Ranjau (-5s)</strong>, dan sampah berat.</div>
+                                <div>🛒 Belanjakan koin di <strong>Toko Pelabuhan</strong> setelah lulus level!</div>
+                            </div>
+                            <button class="btn-primary" id="btn-start-game">Mulai Memancing</button>
+                        </div>
+                    `;
+                    document.getElementById('btn-start-game').addEventListener('click', () => this.startNewGame());
+                },
+
+                showShopScreen() {
+                    this.overlayEl.classList.remove('hidden');
+                    const nextLevel = STATE.level + 1;
+                    let shopItemsHTML = '';
+
+                    for (const [key, spec] of Object.entries(CONFIG.UPGRADES)) {
+                        const lvl = STATE.upgrades[key];
+                        const isMax = lvl >= spec.maxLevel;
+                        const cost = this.getUpgradeCost(key);
+                        const canAfford = STATE.coins >= cost && !isMax;
+
+                        shopItemsHTML += `
+                            <div class="shop-item">
+                                <div class="shop-info">
+                                    <div class="shop-name">
+                                        ${spec.name}
+                                        <span class="shop-lvl">Lv ${lvl}/${spec.maxLevel}</span>
+                                    </div>
+                                    <div class="shop-desc">${spec.desc}</div>
+                                </div>
+                                <button class="btn-buy" data-upgrade="${key}" ${canAfford ? '' : 'disabled'}>
+                                    ${isMax ? 'MAX' : `🪙 ${cost}`}
+                                </button>
+                            </div>
+                        `;
+                    }
+
+                    this.overlayEl.innerHTML = `
+                        <div class="modal-card">
+                            ${STATE.isNewHighScore ? '<div class="badge-record">🏆 REKOR BARU!</div>' : ''}
+                            <div class="modal-title">Level ${STATE.level} Selesai!</div>
+                            <div class="modal-subtitle">
+                                Skor saat ini: <strong>${STATE.score}</strong> &bull; Rekor: <strong>${STATE.highScore}</strong>
+                            </div>
+                            <div class="coins-banner">🪙 Koin Tersedia: ${STATE.coins}</div>
+                            <div class="shop-list">${shopItemsHTML}</div>
+                            <button class="btn-primary" id="btn-next-level">Lanjut ke Level ${nextLevel} ➔</button>
+                        </div>
+                    `;
+
+                    this.overlayEl.querySelectorAll('.btn-buy').forEach(btn => {
+                        btn.addEventListener('click', () => this.buyUpgrade(btn.dataset.upgrade));
+                    });
+                    document.getElementById('btn-next-level').addEventListener('click', () => this.startLevel(nextLevel));
+                },
+
+                showGameOverScreen() {
+                    this.overlayEl.classList.remove('hidden');
+                    this.overlayEl.innerHTML = `
+                        <div class="modal-card">
+                            ${STATE.isNewHighScore ? '<div class="badge-record">🏆 REKOR BARU!</div>' : ''}
+                            <div class="modal-title">Waktu Habis!</div>
+                            <div class="modal-subtitle">
+                                Target Level ${STATE.level} (${STATE.levelTarget} poin) belum tercapai.
+                            </div>
+                            <div class="stats-grid">
+                                <div class="stat-box">
+                                    <div class="stat-label">Skor Akhir</div>
+                                    <div class="stat-value cyan">${STATE.score}</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">High Score</div>
+                                    <div class="stat-value gold">${STATE.highScore}</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Max Combo</div>
+                                    <div class="stat-value">x${STATE.maxCombo}</div>
+                                </div>
+                            </div>
+                            <button class="btn-primary" id="btn-restart-game">Main Lagi</button>
+                        </div>
+                    `;
+                    document.getElementById('btn-restart-game').addEventListener('click', () => this.startNewGame());
+                }
+            };
+
+            /* =====================================================================
+               7. INPUT: Kontrol 1 Tombol (Spasi / Klik / Tap) + Shortcut Mute (M)
+               ===================================================================== */
+            const INPUT = {
+                init(canvas) {
+                    const triggerFire = () => {
+                        if (STATE.phase !== 'PLAYING') return;
+                        AUDIO.ensureContext();
+                        const hook = STATE.hook;
+                        if (hook && hook.state === 'SWINGING') {
+                            hook.state = 'EXTENDING';
+                            hook.missedShot = false;
+                            AUDIO.playCast();
+                        }
+                    };
+
+                    window.addEventListener('keydown', (e) => {
+                        if (e.code === 'KeyM') {
+                            AUDIO.toggleMute();
+                            return;
+                        }
+                        if (STATE.phase !== 'PLAYING') return;
+                        if (e.code === 'Space' || e.code === 'ArrowDown') {
+                            e.preventDefault();
+                            triggerFire();
+                        }
+                    });
+
+                    canvas.addEventListener('pointerdown', (e) => {
+                        if (e.button !== 0 && e.pointerType === 'mouse') return;
+                        e.preventDefault();
+                        triggerFire();
+                    });
+                }
+            };
+
+            /* =====================================================================
+               8. UPDATE: Logika Fisika, Pergerakan, Tabrakan & Partikel
+               ===================================================================== */
+            const UPDATE = {
+                update(dt) {
+                    STATE.time += dt;
+
+                    // Animasi kedip mata pemancing
+                    STATE.blinkTimer -= dt;
+                    if (STATE.blinkTimer <= 0) {
+                        if (STATE.isBlinking) {
+                            STATE.isBlinking = false;
+                            STATE.blinkTimer = 2.2 + Math.random() * 2.8;
+                        } else {
+                            STATE.isBlinking = true;
+                            STATE.blinkTimer = 0.13;
+                        }
+                    }
+
+                    if (STATE.shockAnimTimer > 0) {
+                        STATE.shockAnimTimer = Math.max(0, STATE.shockAnimTimer - dt);
+                    }
+                    if (STATE.comboPopTimer > 0) {
+                        STATE.comboPopTimer = Math.max(0, STATE.comboPopTimer - dt);
+                    }
+
+                    this.updateEnvironment(dt);
+                    this.updateEntities(dt);
+
+                    if (STATE.phase === 'PLAYING') {
+                        STATE.timeLeft = Math.max(0, STATE.timeLeft - dt);
+
+                        // Suara detik peringatan pada 5 detik terakhir
+                        const ceilSec = Math.ceil(STATE.timeLeft);
+                        if (ceilSec <= 5 && ceilSec > 0 && ceilSec !== STATE.lastTickSecond) {
+                            STATE.lastTickSecond = ceilSec;
+                            AUDIO.playTick();
+                        }
+
+                        this.updateHook(dt);
+                        this.checkCollisions();
+                        ENTITIES.maintainPopulation();
+
+                        if (STATE.timeLeft <= 0) {
+                            GAME.finishLevel();
+                        }
+                    }
+
+                    this.updateShakeAndFlash(dt);
+                    this.updateParticles(dt);
+                    this.updateEffects(dt);
+                    this.updatePopups(dt);
+                },
+
+                updateEnvironment(dt) {
+                    for (const c of STATE.clouds) {
+                        c.x += c.speed * dt;
+                        if (c.x > CONFIG.WIDTH + 90) {
+                            c.x = -90;
+                        }
+                    }
+
+                    for (const b of STATE.bubbles) {
+                        b.y -= b.speed * dt;
+                        b.x += Math.sin(STATE.time * 2 + b.wobblePhase) * 10 * dt;
+                        if (b.y < CONFIG.WATER_LEVEL + 6) {
+                            b.y = CONFIG.SEABED_Y - 10;
+                            b.x = Math.random() * CONFIG.WIDTH;
+                        }
+                    }
+                },
+
+                updateEntities(dt) {
+                    for (const ent of STATE.entities) {
+                        if (ent.category === 'treasure') continue;
+
+                        ent.x += ent.dir * ent.speed * dt;
+
+                        if (ent.category === 'hazard' && ent.hazardType === 'shock') {
+                            ent.y = ent.baseY + Math.sin(STATE.time * 2.6 + ent.phase) * 14;
+                        } else if (ent.category === 'hazard' && ent.hazardType === 'explosion') {
+                            ent.y = ent.baseY + Math.sin(STATE.time * 1.5 + ent.phase) * 6;
+                        } else {
+                            ent.y = ent.baseY + Math.sin(STATE.time * 2.2 + ent.phase) * 5;
+                        }
+
+                        // Pantulkan di tepi layar
+                        if (ent.dir === 1 && ent.x > CONFIG.WIDTH + ent.radius + 30) {
+                            ent.dir = -1;
+                        } else if (ent.dir === -1 && ent.x < -ent.radius - 30) {
+                            ent.dir = 1;
+                        }
+                    }
+                },
+
+                updateHook(dt) {
+                    const hook = STATE.hook;
+                    const prevY = hook.y;
+
+                    if (hook.state === 'SWINGING') {
+                        hook.angle += hook.swingDir * CONFIG.HOOK.SWING_SPEED * dt;
+                        if (hook.angle > CONFIG.HOOK.MAX_ANGLE) {
+                            hook.angle = CONFIG.HOOK.MAX_ANGLE;
+                            hook.swingDir = -1;
+                        } else if (hook.angle < -CONFIG.HOOK.MAX_ANGLE) {
+                            hook.angle = -CONFIG.HOOK.MAX_ANGLE;
+                            hook.swingDir = 1;
+                        }
+                    } else if (hook.state === 'EXTENDING') {
+                        hook.length += CONFIG.HOOK.EXTEND_SPEED * dt;
+                    } else if (hook.state === 'RETRACTING') {
+                        const speedMult = 1 + STATE.upgrades.reelSpeed * 0.22;
+                        let retractSpeed = CONFIG.HOOK.RETRACT_EMPTY_SPEED * (1 + STATE.upgrades.reelSpeed * 0.08);
+                        if (hook.caughtEntity) {
+                            retractSpeed = (CONFIG.HOOK.BASE_RETRACT_SPEED * speedMult) / hook.caughtEntity.weight;
+                        }
+                        hook.length -= retractSpeed * dt;
+                        hook.reelAngle += (retractSpeed * 0.04) * dt;
+
+                        // Efek suara klik katrol halus saat menarik
+                        STATE.reelSoundTimer -= dt;
+                        if (STATE.reelSoundTimer <= 0) {
+                            const isHeavy = Boolean(hook.caughtEntity && hook.caughtEntity.weight >= 2.2);
+                            AUDIO.playReelClick(isHeavy);
+                            STATE.reelSoundTimer = isHeavy ? 0.14 : 0.095;
+                        }
+
+                        if (hook.length <= CONFIG.HOOK.BASE_LENGTH) {
+                            hook.length = CONFIG.HOOK.BASE_LENGTH;
+                            hook.state = 'SWINGING';
+
+                            if (hook.caughtEntity) {
+                                this.resolveCatch(hook.caughtEntity);
+                                hook.caughtEntity = null;
+                            } else if (hook.missedShot) {
+                                COMBO.reset(false);
+                            }
+                            hook.missedShot = false;
+                        }
+                    }
+
+                    // Hitung koordinat ujung kail dari pivot ujung joran
+                    hook.x = CONFIG.HOOK.ORIGIN_X + Math.sin(hook.angle) * hook.length;
+                    hook.y = CONFIG.HOOK.ORIGIN_Y + Math.cos(hook.angle) * hook.length;
+
+                    // Deteksi menembus permukaan air -> percikan air & suara splash
+                    if (prevY <= CONFIG.WATER_LEVEL && hook.y > CONFIG.WATER_LEVEL && hook.state === 'EXTENDING') {
+                        EFFECTS.spawnSplash(hook.x, CONFIG.WATER_LEVEL, 9, 0.9);
+                        AUDIO.playSplash(false);
+                    } else if (prevY > CONFIG.WATER_LEVEL && hook.y <= CONFIG.WATER_LEVEL && hook.state === 'RETRACTING') {
+                        const hasCatch = Boolean(hook.caughtEntity);
+                        EFFECTS.spawnSplash(hook.x, CONFIG.WATER_LEVEL, hasCatch ? 15 : 8, hasCatch ? 1.2 : 0.8);
+                        AUDIO.playSplash(hasCatch);
+                    }
+
+                    // Jejak gelembung halus saat kail melaju di dalam laut
+                    if (hook.y > CONFIG.WATER_LEVEL + 12 && hook.state !== 'SWINGING') {
+                        if (Math.random() < (hook.state === 'EXTENDING' ? 0.45 : 0.25)) {
+                            EFFECTS.spawnBubbleTrail(hook.x, hook.y);
+                        }
+                    }
+
+                    // Jika menembak keluar batas layar atau dasar laut, tarik kembali (miss)
+                    if (hook.state === 'EXTENDING') {
+                        if (hook.x < 16 || hook.x > CONFIG.WIDTH - 16 || hook.y > CONFIG.SEABED_Y) {
+                            hook.state = 'RETRACTING';
+                            hook.missedShot = true;
+                        }
+                    }
+                },
+
+                checkCollisions() {
+                    const hook = STATE.hook;
+                    if (hook.state !== 'EXTENDING' || hook.caughtEntity) return;
+
+                    for (let i = STATE.entities.length - 1; i >= 0; i--) {
+                        const ent = STATE.entities[i];
+                        const dx = hook.x - ent.x;
+                        const dy = hook.y - ent.y;
+                        const hitRadius = ent.radius + 9;
+
+                        if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+                            STATE.entities.splice(i, 1);
+
+                            if (ent.category === 'hazard') {
+                                this.triggerHazard(ent);
+                                hook.state = 'RETRACTING';
+                                hook.missedShot = false;
+                            } else {
+                                hook.caughtEntity = ent;
+                                hook.state = 'RETRACTING';
+                                hook.missedShot = false;
+                                EFFECTS.spawnBubbleTrail(ent.x, ent.y);
+                                EFFECTS.spawnBubbleTrail(ent.x, ent.y);
+                            }
+                            break;
+                        }
+                    }
+                },
+
+                resolveCatch(entity) {
+                    const popupX = CONFIG.HOOK.ORIGIN_X;
+                    const popupY = CONFIG.WATER_LEVEL - 28;
+
+                    if (entity.category === 'trash') {
+                        STATE.score += entity.points;
+                        STATE.coins += entity.points;
+                        COMBO.reset(false);
+                        AUDIO.playTrash();
+                        EFFECTS.spawnPopup(popupX, popupY, `+${entity.points} Sampah!`, '#cbd5e1', 18);
+                    } else {
+                        const mult = COMBO.add();
+                        const gained = Math.round(entity.points * mult);
+                        STATE.score += gained;
+                        STATE.coins += gained;
+
+                        const isSpecial = entity.category === 'treasure' || entity.isRare;
+                        const color = isSpecial ? '#fde047' : '#86efac';
+                        const multText = mult > 1 ? ` (x${mult})` : '';
+                        const prefix = entity.isRare ? '★ ' : '';
+                        AUDIO.playCatch(isSpecial, STATE.combo);
+                        EFFECTS.spawnSparkles(popupX, CONFIG.HOOK.ORIGIN_Y + 6, color, isSpecial ? 18 : 11);
+                        if (isSpecial) {
+                            EFFECTS.triggerShake(3.8, 0.16);
+                            EFFECTS.triggerFlash('#fde047', 0.14);
+                        }
+                        EFFECTS.spawnPopup(popupX, popupY, `${prefix}+${gained}${multText}`, color, isSpecial ? 24 : 20);
+                    }
+
+                    STORAGE.checkAndUpdate(STATE.score);
+                },
+
+                triggerHazard(hazard) {
+                    STATE.score = Math.max(0, STATE.score - hazard.penalty);
+                    STATE.timeLeft = Math.max(0, STATE.timeLeft - hazard.timePenalty);
+                    STATE.shockAnimTimer = 0.65;
+                    COMBO.reset(true);
+
+                    const isExplosion = hazard.hazardType === 'explosion';
+                    if (isExplosion) {
+                        AUDIO.playExplosion();
+                        EFFECTS.triggerShake(11, 0.38);
+                        EFFECTS.triggerFlash('#ef4444', 0.28);
+                    } else {
+                        AUDIO.playShock();
+                        EFFECTS.triggerShake(6.5, 0.26);
+                        EFFECTS.triggerFlash('#38bdf8', 0.22);
+                    }
+
+                    EFFECTS.spawnHazardParticles(hazard.x, hazard.y, hazard.hazardType);
+                    EFFECTS.spawnRing(hazard.x, hazard.y, hazard.hazardType);
+                    EFFECTS.spawnPopup(
+                        hazard.x,
+                        hazard.y - 12,
+                        `-${hazard.penalty}  -${hazard.timePenalty}s`,
+                        isExplosion ? '#fca5a5' : '#7dd3fc',
+                        20
+                    );
+                },
+
+                updateShakeAndFlash(dt) {
+                    if (STATE.shake.time > 0) {
+                        STATE.shake.time = Math.max(0, STATE.shake.time - dt);
+                    }
+                    if (STATE.flash.alpha > 0) {
+                        STATE.flash.alpha = Math.max(0, STATE.flash.alpha - dt * 1.1);
+                    }
+                },
+
+                updateParticles(dt) {
+                    for (const pt of STATE.particles) {
+                        pt.life -= dt;
+                        pt.vy += pt.gravity * dt;
+                        pt.x += pt.vx * dt;
+                        pt.y += pt.vy * dt;
+                    }
+                    STATE.particles = STATE.particles.filter(pt => pt.life > 0);
+                },
+
+                updateEffects(dt) {
+                    for (const ef of STATE.effects) {
+                        ef.life -= dt;
+                        const progress = 1 - ef.life / ef.maxLife;
+                        ef.radius = 10 + (ef.maxRadius - 10) * progress;
+                    }
+                    STATE.effects = STATE.effects.filter(ef => ef.life > 0);
+                },
+
+                updatePopups(dt) {
+                    for (const p of STATE.popups) {
+                        p.life -= dt;
+                        p.y += p.vy * dt;
+                        p.vy *= 0.96;
+                    }
+                    STATE.popups = STATE.popups.filter(p => p.life > 0);
+                }
+            };
+
+            /* =====================================================================
+               9. RENDER: Menggambar Seluruh Visual Flat Minimalis, Karakter & HUD
+               ===================================================================== */
+            const RENDER = {
+                render(ctx) {
+                    ctx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+                    // Terapkan Screen Shake hanya pada dunia game agar HUD tetap tajam
+                    ctx.save();
+                    if (STATE.shake.time > 0 && STATE.shake.duration > 0) {
+                        const progress = STATE.shake.time / STATE.shake.duration;
+                        const mag = STATE.shake.intensity * progress;
+                        const sx = (Math.random() - 0.5) * 2 * mag;
+                        const sy = (Math.random() - 0.5) * 2 * mag;
+                        ctx.translate(sx, sy);
+                    }
+
+                    this.drawSky(ctx);
+                    this.drawClouds(ctx);
+                    this.drawOcean(ctx);
+                    this.drawSeabed(ctx);
+                    this.drawBubbles(ctx);
+                    this.drawEntities(ctx);
+                    this.drawWaterSurface(ctx);
+                    this.drawBoatAndFisherman(ctx);
+                    this.drawHookAndLine(ctx);
+                    this.drawParticles(ctx);
+                    this.drawEffects(ctx);
+                    this.drawPopups(ctx);
+                    ctx.restore();
+
+                    // Kilatan layar lembut (flash) saat ledakan/sengatan/harta karun
+                    if (STATE.flash.alpha > 0.01) {
+                        ctx.save();
+                        ctx.globalAlpha = STATE.flash.alpha;
+                        ctx.fillStyle = STATE.flash.color;
+                        ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+                        ctx.restore();
+                    }
+
+                    this.renderHUD(ctx);
+                },
+
+                drawSky(ctx) {
+                    const skyGrad = ctx.createLinearGradient(0, 0, 0, CONFIG.WATER_LEVEL);
+                    skyGrad.addColorStop(0, '#7dd3fc');
+                    skyGrad.addColorStop(0.65, '#bae6fd');
+                    skyGrad.addColorStop(1, '#e0f2fe');
+                    ctx.fillStyle = skyGrad;
+                    ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.WATER_LEVEL);
+
+                    // Matahari lembut
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+                    ctx.beginPath();
+                    ctx.arc(695, 58, 40, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.arc(695, 58, 25, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                },
+
+                drawClouds(ctx) {
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                    for (const c of STATE.clouds) {
+                        ctx.save();
+                        ctx.translate(c.x, c.y);
+                        ctx.scale(c.scale, c.scale);
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+                        ctx.arc(18, -5, 22, 0, Math.PI * 2);
+                        ctx.arc(40, 0, 17, 0, Math.PI * 2);
+                        ctx.arc(19, 8, 16, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                    ctx.restore();
+                },
+
+                drawOcean(ctx) {
+                    const seaGrad = ctx.createLinearGradient(0, CONFIG.WATER_LEVEL, 0, CONFIG.HEIGHT);
+                    seaGrad.addColorStop(0, '#14b8a6');
+                    seaGrad.addColorStop(0.28, '#0284c7');
+                    seaGrad.addColorStop(0.7, '#0c4a6e');
+                    seaGrad.addColorStop(1, '#082f49');
+                    ctx.fillStyle = seaGrad;
+                    ctx.fillRect(0, CONFIG.WATER_LEVEL, CONFIG.WIDTH, CONFIG.HEIGHT - CONFIG.WATER_LEVEL);
+
+                    // Sinar cahaya matahari menembus air
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(186, 230, 253, 0.06)';
+                    for (let i = 0; i < 4; i++) {
+                        const baseX = 120 + i * 195 + Math.sin(STATE.time * 0.5 + i) * 14;
+                        ctx.beginPath();
+                        ctx.moveTo(baseX, CONFIG.WATER_LEVEL);
+                        ctx.lineTo(baseX + 55, CONFIG.WATER_LEVEL);
+                        ctx.lineTo(baseX + 135, CONFIG.SEABED_Y);
+                        ctx.lineTo(baseX - 25, CONFIG.SEABED_Y);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                },
+
+                drawSeabed(ctx) {
+                    // Rumput laut bergoyang
+                    ctx.save();
+                    for (const sw of STATE.seaweeds) {
+                        const sway = Math.sin(STATE.time * 2.1 + sw.phase) * 10;
+                        ctx.strokeStyle = sw.color;
+                        ctx.lineWidth = 7;
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(sw.x, CONFIG.SEABED_Y + 6);
+                        ctx.quadraticCurveTo(
+                            sw.x + sway,
+                            CONFIG.SEABED_Y - sw.height * 0.5,
+                            sw.x + sway * 1.4,
+                            CONFIG.SEABED_Y - sw.height
+                        );
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+
+                    // Kontur pasir dasar laut
+                    ctx.save();
+                    ctx.fillStyle = '#0a2540';
+                    ctx.beginPath();
+                    ctx.moveTo(0, CONFIG.HEIGHT);
+                    ctx.lineTo(0, CONFIG.SEABED_Y);
+                    for (let x = 0; x <= CONFIG.WIDTH; x += 80) {
+                        const hill = Math.sin(x * 0.015) * 9;
+                        ctx.lineTo(x, CONFIG.SEABED_Y + hill);
+                    }
+                    ctx.lineTo(CONFIG.WIDTH, CONFIG.HEIGHT);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                },
+
+                drawBubbles(ctx) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+                    ctx.lineWidth = 1.2;
+                    for (const b of STATE.bubbles) {
+                        ctx.beginPath();
+                        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                },
+
+                drawWaterSurface(ctx) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(0, CONFIG.WATER_LEVEL);
+                    for (let x = 0; x <= CONFIG.WIDTH; x += 16) {
+                        const wave = Math.sin(x * 0.03 + STATE.time * 3.2) * 3.2;
+                        ctx.lineTo(x, CONFIG.WATER_LEVEL + wave);
+                    }
+                    ctx.strokeStyle = 'rgba(224, 242, 254, 0.78)';
+                    ctx.lineWidth = 3.5;
+                    ctx.stroke();
+                    ctx.restore();
+                },
+
+                drawBoatAndFisherman(ctx) {
+                    const hook = STATE.hook;
+                    const bobY = Math.sin(STATE.time * 2.5) * 2.2;
+                    const isHeavyPull = Boolean(hook && hook.state === 'RETRACTING' && hook.caughtEntity && hook.caughtEntity.weight >= 2.0);
+                    const isRetracting = Boolean(hook && hook.state === 'RETRACTING');
+                    const isShocked = STATE.shockAnimTimer > 0;
+                    const tilt = isHeavyPull ? 0.045 : (isShocked ? Math.sin(STATE.time * 40) * 0.04 : Math.sin(STATE.time * 1.8) * 0.014);
+
+                    ctx.save();
+                    ctx.translate(338, CONFIG.WATER_LEVEL - 4 + bobY);
+                    ctx.rotate(tilt);
+
+                    // Bayangan perahu di bawah permukaan air
+                    ctx.fillStyle = 'rgba(6, 30, 52, 0.25)';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 12, 54, 7, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // --- PEMANCING (duduk menyatu di dalam perahu, menghadap kanan) ---
+                    ctx.save();
+                    const leanBack = isHeavyPull ? -0.14 : 0;
+                    ctx.translate(-14, -12);
+                    ctx.rotate(leanBack);
+
+                    // Badan / Kaos bergaris & Rompi pancing
+                    ctx.fillStyle = '#f8fafc';
+                    this.roundRect(ctx, -11, -24, 22, 24, 8);
+                    ctx.fill();
+                    // Garis kaos biru laut
+                    ctx.fillStyle = '#0284c7';
+                    ctx.fillRect(-10, -18, 20, 3);
+                    ctx.fillRect(-10, -11, 20, 3);
+
+                    // Rompi pancing oranye-terakota
+                    ctx.fillStyle = '#ea580c';
+                    ctx.beginPath();
+                    ctx.roundRect(-11, -24, 9, 24, [7, 2, 2, 4]);
+                    ctx.roundRect(3, -24, 8, 24, [2, 7, 4, 2]);
+                    ctx.fill();
+
+                    // Kepala
+                    ctx.fillStyle = '#fcd3a1';
+                    ctx.beginPath();
+                    ctx.arc(0, -34, 11.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Pipi merona
+                    ctx.fillStyle = 'rgba(244, 114, 182, 0.35)';
+                    ctx.beginPath();
+                    ctx.arc(5, -31.5, 2.3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Mata (berkedip / kaget)
+                    ctx.fillStyle = '#1e293b';
+                    if (isShocked) {
+                        ctx.beginPath();
+                        ctx.arc(4.5, -35, 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(4.8, -35.5, 1, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (STATE.isBlinking) {
+                        ctx.strokeStyle = '#1e293b';
+                        ctx.lineWidth = 1.6;
+                        ctx.beginPath();
+                        ctx.moveTo(2.5, -35);
+                        ctx.lineTo(6.8, -35);
+                        ctx.stroke();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(4.8, -35, 1.8, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Mulut ekspresif (senyum / ngeden / kaget)
+                    ctx.strokeStyle = '#7c2d12';
+                    ctx.lineWidth = 1.6;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    if (isShocked) {
+                        ctx.fillStyle = '#7c2d12';
+                        ctx.arc(4.5, -28.5, 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (isHeavyPull) {
+                        ctx.moveTo(2.5, -29);
+                        ctx.lineTo(7, -29.5);
+                        ctx.stroke();
+                    } else {
+                        ctx.arc(4, -31, 3.2, 0.25, Math.PI * 0.72);
+                        ctx.stroke();
+                    }
+
+                    // Topi nelayan (Bucket Hat) dengan pita
+                    ctx.fillStyle = '#334155';
+                    ctx.beginPath();
+                    ctx.arc(0, -40, 11, Math.PI, 0);
+                    ctx.closePath();
+                    ctx.fill();
+                    // Pita topi kuning
+                    ctx.fillStyle = '#facc15';
+                    ctx.fillRect(-10.5, -42, 21, 2.8);
+                    // Pinggiran topi melengkung
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.ellipse(0, -39.5, 15.5, 3.2, -0.05, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Lengan memegang gagang joran
+                    ctx.strokeStyle = '#fcd3a1';
+                    ctx.lineWidth = 4.5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(4, -17);
+                    ctx.lineTo(15, -13);
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                    // --- PERAHU (Lambung melengkung proporsional) ---
+                    // Bangku dalam perahu
+                    ctx.fillStyle = '#b45309';
+                    ctx.fillRect(-34, -11, 68, 5);
+
+                    // Lambung putih melengkung
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.beginPath();
+                    ctx.moveTo(-58, -10);
+                    ctx.lineTo(58, -10);
+                    ctx.quadraticCurveTo(50, 10, 34, 11);
+                    ctx.lineTo(-34, 11);
+                    ctx.quadraticCurveTo(-50, 10, -58, -10);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Garis aksen merah maritim di lambung
+                    ctx.save();
+                    ctx.clip();
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(-60, -3, 120, 6);
+                    // Bayangan bawah lambung
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
+                    ctx.fillRect(-60, 6, 120, 8);
+                    ctx.restore();
+
+                    // Bibir perahu kayu hangat (gunwale)
+                    ctx.strokeStyle = '#92400e';
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(-59, -10);
+                    ctx.lineTo(59, -10);
+                    ctx.stroke();
+
+                    // Riak air kecil di sisi perahu
+                    ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-46, 11);
+                    ctx.lineTo(-24, 11);
+                    ctx.moveTo(22, 11);
+                    ctx.lineTo(48, 11);
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                    // --- JORAN PANCING & REEL (Tersambung tepat ke pivot ORIGIN_X, ORIGIN_Y) ---
+                    ctx.save();
+                    const gripX = 340;
+                    const gripY = CONFIG.WATER_LEVEL - 28 + bobY;
+                    const tipX = CONFIG.HOOK.ORIGIN_X;
+                    const tipY = CONFIG.HOOK.ORIGIN_Y;
+                    const flex = isHeavyPull ? 16 : (isRetracting ? 6 : 2);
+
+                    // Gagang gabus joran
+                    ctx.strokeStyle = '#92400e';
+                    ctx.lineWidth = 5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(gripX - 6, gripY + 3);
+                    ctx.lineTo(gripX + 7, gripY - 3);
+                    ctx.stroke();
+
+                    // Batang joran melengkung halus ke titik pivot
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = 3.2;
+                    ctx.beginPath();
+                    ctx.moveTo(gripX + 6, gripY - 2);
+                    ctx.quadraticCurveTo(
+                        (gripX + tipX) * 0.5 + 4,
+                        Math.min(gripY, tipY) - 18 + flex,
+                        tipX,
+                        tipY
+                    );
+                    ctx.stroke();
+
+                    // Cincin ujung joran
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.arc(tipX, tipY, 3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Reel pancing dengan engkol berputar
+                    const reelX = gripX + 10;
+                    const reelY = gripY - 1;
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.beginPath();
+                    ctx.arc(reelX, reelY, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#475569';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    const crankAngle = hook ? hook.reelAngle : 0;
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(reelX, reelY);
+                    ctx.lineTo(reelX + Math.cos(crankAngle) * 6, reelY + Math.sin(crankAngle) * 6);
+                    ctx.stroke();
+
+                    ctx.restore();
+                },
+
+                drawHookAndLine(ctx) {
+                    const hook = STATE.hook;
+                    if (!hook) return;
+
+                    // Tali pancing tegang
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(CONFIG.HOOK.ORIGIN_X, CONFIG.HOOK.ORIGIN_Y);
+                    ctx.lineTo(hook.x, hook.y);
+                    ctx.stroke();
+
+                    // Jika ada objek tertangkap, gambar menempel di ujung kail
+                    if (hook.caughtEntity) {
+                        const caught = hook.caughtEntity;
+                        caught.x = hook.x;
+                        caught.y = hook.y + 8;
+                        this.drawSingleEntity(ctx, caught);
+                    }
+
+                    // Kail J metalik tajam + pelampung kecil merah-putih
+                    ctx.translate(hook.x, hook.y);
+                    ctx.rotate(-hook.angle);
+
+                    // Pelampung mini
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.arc(0, -10, 4, Math.PI, 0);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(0, -10, 4, 0, Math.PI);
+                    ctx.fill();
+
+                    // Batang & lengkungan kail J
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 2.6;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(0, -6);
+                    ctx.lineTo(0, 6);
+                    ctx.arc(-5, 6, 5, 0, Math.PI, false);
+                    ctx.lineTo(-10, 2);
+                    ctx.stroke();
+
+                    // Mata kait tajam
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.beginPath();
+                    ctx.moveTo(-10, 1);
+                    ctx.lineTo(-7, 4.5);
+                    ctx.lineTo(-11.5, 4);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.restore();
+                },
+
+                drawEntities(ctx) {
+                    for (const ent of STATE.entities) {
+                        this.drawSingleEntity(ctx, ent);
+                    }
+                },
+
+                drawSingleEntity(ctx, ent) {
+                    ctx.save();
+                    ctx.translate(ent.x, ent.y);
+
+                    if (ent.category === 'fish') {
+                        const facing = ent.dir === 1 ? 1 : -1;
+                        ctx.scale(facing, 1);
+
+                        const r = ent.radius;
+                        const tailWag = Math.sin(STATE.time * 10 + ent.phase) * 4;
+
+                        // Efek aura kilau untuk Ikan Emas langka
+                        if (ent.isRare) {
+                            ctx.save();
+                            ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+                            ctx.beginPath();
+                            ctx.arc(0, 0, r * 1.45 + Math.sin(STATE.time * 8) * 3, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        }
+
+                        // Ekor
+                        ctx.fillStyle = ent.finColor;
+                        ctx.beginPath();
+                        ctx.moveTo(-r * 0.75, 0);
+                        ctx.lineTo(-r * 1.45, -r * 0.55 + tailWag);
+                        ctx.lineTo(-r * 1.45, r * 0.55 + tailWag);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Sirip punggung
+                        ctx.beginPath();
+                        ctx.moveTo(-r * 0.2, -r * 0.62);
+                        ctx.quadraticCurveTo(r * 0.1, -r * 1.1, r * 0.4, -r * 0.52);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Badan ikan
+                        ctx.fillStyle = ent.bodyColor;
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, r, r * 0.64, 0, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Garis perut terang
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+                        ctx.beginPath();
+                        ctx.ellipse(r * 0.08, r * 0.18, r * 0.68, r * 0.28, 0, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Mata
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(r * 0.45, -r * 0.14, r * 0.2, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#0f172a';
+                        ctx.beginPath();
+                        ctx.arc(r * 0.51, -r * 0.14, r * 0.1, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (ent.category === 'treasure') {
+                        // Peti Harta Karun
+                        const glow = 0.22 + Math.sin(STATE.time * 4 + ent.phase) * 0.1;
+                        ctx.fillStyle = `rgba(250, 204, 21, ${glow})`;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Badan peti kayu
+                        ctx.fillStyle = '#92400e';
+                        this.roundRect(ctx, -22, -14, 44, 30, 5);
+                        ctx.fill();
+
+                        // Tutup atas peti
+                        ctx.fillStyle = '#b45309';
+                        this.roundRect(ctx, -24, -18, 48, 12, 5);
+                        ctx.fill();
+
+                        // Bingkai emas & kunci
+                        ctx.strokeStyle = '#facc15';
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(-21, -13, 42, 28);
+                        ctx.fillStyle = '#fde047';
+                        ctx.fillRect(-5, -9, 10, 10);
+                        ctx.fillStyle = '#78350f';
+                        ctx.beginPath();
+                        ctx.arc(0, -4, 2.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (ent.category === 'trash') {
+                        ctx.rotate(Math.sin(STATE.time * 1.6 + ent.phase) * 0.25);
+                        if (ent.trashKind === 'boot') {
+                            ctx.fillStyle = '#64748b';
+                            ctx.beginPath();
+                            ctx.roundRect(-10, -16, 15, 22, 4);
+                            ctx.roundRect(-10, 0, 26, 12, 5);
+                            ctx.fill();
+                            ctx.fillStyle = '#334155';
+                            ctx.fillRect(-10, 9, 26, 4);
+                        } else {
+                            // Kaleng bekas
+                            ctx.fillStyle = '#94a3b8';
+                            this.roundRect(ctx, -11, -14, 22, 28, 4);
+                            ctx.fill();
+                            ctx.fillStyle = '#ef4444';
+                            ctx.fillRect(-11, -5, 22, 10);
+                            ctx.fillStyle = '#cbd5e1';
+                            ctx.beginPath();
+                            ctx.ellipse(0, -14, 11, 3.5, 0, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    } else if (ent.category === 'hazard' && ent.hazardType === 'shock') {
+                        // Ubur-ubur bercahaya
+                        const pulse = Math.sin(STATE.time * 5 + ent.phase) * 2.5;
+                        ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
+                        ctx.lineWidth = 2.2;
+                        for (let i = -2; i <= 2; i++) {
+                            ctx.beginPath();
+                            ctx.moveTo(i * 5, 4);
+                            ctx.quadraticCurveTo(
+                                i * 6 + Math.sin(STATE.time * 6 + i) * 4,
+                                15,
+                                i * 5,
+                                24 + (i % 2 === 0 ? 4 : 0)
+                            );
+                            ctx.stroke();
+                        }
+
+                        ctx.fillStyle = 'rgba(232, 121, 249, 0.85)';
+                        ctx.beginPath();
+                        ctx.arc(0, 2, 16 + pulse * 0.4, Math.PI, 0);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+                        ctx.beginPath();
+                        ctx.arc(-5, -5, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (ent.category === 'hazard' && ent.hazardType === 'explosion') {
+                        // Ranjau Laut (Bom)
+                        ctx.fillStyle = '#1e293b';
+                        for (let i = 0; i < 8; i++) {
+                            const a = (Math.PI * 2 * i) / 8 + STATE.time * 0.4;
+                            ctx.beginPath();
+                            ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+                            ctx.lineTo(Math.cos(a) * 23, Math.sin(a) * 23);
+                            ctx.strokeStyle = '#334155';
+                            ctx.lineWidth = 4;
+                            ctx.stroke();
+                        }
+
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Lampu peringatan merah berkedip
+                        const blink = Math.sin(STATE.time * 8 + ent.phase) > 0;
+                        ctx.fillStyle = blink ? '#ef4444' : '#7f1d1d';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    ctx.restore();
+                },
+
+                drawEffects(ctx) {
+                    for (const ef of STATE.effects) {
+                        const alpha = Math.max(0, ef.life / ef.maxLife);
+                        ctx.save();
+                        ctx.strokeStyle = ef.type === 'explosion'
+                            ? `rgba(255, 89, 94, ${alpha})`
+                            : `rgba(56, 189, 248, ${alpha})`;
+                        ctx.lineWidth = 5 * alpha + 1;
+                        ctx.beginPath();
+                        ctx.arc(ef.x, ef.y, ef.radius, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                },
+
+                drawParticles(ctx) {
+                    ctx.save();
+                    for (const pt of STATE.particles) {
+                        const alpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+                        ctx.globalAlpha = alpha;
+                        if (pt.kind === 'bubble') {
+                            ctx.strokeStyle = pt.color;
+                            ctx.lineWidth = 1.2;
+                            ctx.beginPath();
+                            ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+                            ctx.stroke();
+                        } else if (pt.kind === 'sparkle') {
+                            ctx.fillStyle = pt.color;
+                            ctx.beginPath();
+                            ctx.arc(pt.x, pt.y, pt.radius * (0.5 + 0.5 * alpha), 0, Math.PI * 2);
+                            ctx.fill();
+                        } else {
+                            ctx.fillStyle = pt.color;
+                            ctx.beginPath();
+                            ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                    ctx.restore();
+                },
+
+                drawPopups(ctx) {
+                    ctx.save();
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    for (const p of STATE.popups) {
+                        const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+                        ctx.globalAlpha = alpha;
+                        ctx.font = `800 ${p.size}px "Segoe UI", system-ui, sans-serif`;
+                        ctx.lineWidth = 4;
+                        ctx.strokeStyle = 'rgba(15, 23, 42, 0.78)';
+                        ctx.strokeText(p.text, p.x, p.y);
+                        ctx.fillStyle = p.color;
+                        ctx.fillText(p.text, p.x, p.y);
+                    }
+                    ctx.restore();
+                },
+
+                renderHUD(ctx) {
+                    ctx.save();
+
+                    // Panel Kiri Atas: Level, Skor, Target & Koin
+                    ctx.fillStyle = 'rgba(7, 25, 47, 0.72)';
+                    this.roundRect(ctx, 14, 12, 238, 72, 14);
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(125, 211, 252, 0.3)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`LEVEL ${STATE.level}`, 26, 31);
+
+                    ctx.fillStyle = '#fde047';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`🪙 ${STATE.coins}`, 240, 31);
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 19px "Segoe UI", system-ui, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`${STATE.score}`, 26, 55);
+
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`Target: ${STATE.levelTarget}`, 240, 54);
+
+                    // Progress bar target skor
+                    const progress = Math.min(1, STATE.score / Math.max(1, STATE.levelTarget));
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                    this.roundRect(ctx, 26, 65, 214, 9, 5);
+                    ctx.fill();
+                    ctx.fillStyle = progress >= 1 ? '#4ade80' : '#38bdf8';
+                    if (progress > 0) {
+                        this.roundRect(ctx, 26, 65, Math.max(9, 214 * progress), 9, 5);
+                        ctx.fill();
+                    }
+
+                    // Panel Tengah Atas: Timer
+                    const isLowTime = STATE.timeLeft <= 10 && STATE.phase === 'PLAYING';
+                    const pulseScale = isLowTime ? 1 + Math.sin(STATE.time * 12) * 0.05 : 1;
+
+                    ctx.save();
+                    ctx.translate(CONFIG.WIDTH / 2, 36);
+                    ctx.scale(pulseScale, pulseScale);
+                    ctx.fillStyle = isLowTime ? 'rgba(127, 29, 29, 0.88)' : 'rgba(7, 25, 47, 0.72)';
+                    this.roundRect(ctx, -56, -24, 112, 46, 14);
+                    ctx.fill();
+                    ctx.strokeStyle = isLowTime ? '#f87171' : 'rgba(125, 211, 252, 0.3)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    ctx.fillStyle = isLowTime ? '#fecaca' : '#ffffff';
+                    ctx.font = '800 22px "Segoe UI", system-ui, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(`⏱ ${Math.ceil(STATE.timeLeft)}s`, 0, 0);
+                    ctx.restore();
+
+                    // Lencana Combo (muncul jika combo >= 2)
+                    if (STATE.combo >= 2) {
+                        const mult = COMBO.getMultiplier(STATE.combo);
+                        const pop = 1 + (STATE.comboPopTimer / 0.32) * 0.2;
+                        ctx.save();
+                        ctx.translate(CONFIG.WIDTH - 102, 74);
+                        ctx.scale(pop, pop);
+                        ctx.fillStyle = 'rgba(234, 88, 12, 0.9)';
+                        this.roundRect(ctx, -64, -18, 128, 34, 12);
+                        ctx.fill();
+                        ctx.fillStyle = '#fef08a';
+                        ctx.font = '800 14px "Segoe UI", system-ui, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(`🔥 COMBO ${STATE.combo} (x${mult})`, 0, -1);
+                        ctx.restore();
+                    }
+
+                    // Bar Legenda Ringkas di Bawah
+                    ctx.fillStyle = 'rgba(7, 25, 47, 0.68)';
+                    ctx.fillRect(0, CONFIG.HEIGHT - 28, CONFIG.WIDTH, 28);
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(
+                        'Spasi / Klik / Tap: Tembak Kail  •  🐟 Ikan & Peti: +Skor & Combo  •  ⚡ Ubur-ubur (-3s)  •  💣 Ranjau (-5s)  •  M: Suara',
+                        CONFIG.WIDTH / 2,
+                        CONFIG.HEIGHT - 14
+                    );
+
+                    ctx.restore();
+                },
+
+                roundRect(ctx, x, y, w, h, r) {
+                    const radius = Math.min(r, w / 2, h / 2);
+                    ctx.beginPath();
+                    ctx.moveTo(x + radius, y);
+                    ctx.arcTo(x + w, y, x + w, y + h, radius);
+                    ctx.arcTo(x + w, y + h, x, y + h, radius);
+                    ctx.arcTo(x, y + h, x, y, radius);
+                    ctx.arcTo(x, y, x + w, y, radius);
+                    ctx.closePath();
+                }
+            };
+
+            /* =====================================================================
+               10. ENGINE: Inisialisasi Canvas Responsif & Main Loop
+               ===================================================================== */
+            const ENGINE = {
+                canvas: null,
+                ctx: null,
+                lastTimestamp: 0,
+
+                init() {
+                    try {
+                        this.canvas = document.getElementById('game-canvas');
+                        this.ctx = this.canvas.getContext('2d');
+
+                        this.resize();
+                        window.addEventListener('resize', () => this.resize());
+
+                        STATE.hook = ENTITIES.createHook();
+                        ENTITIES.initEnvironment();
+                        ENTITIES.initPopulation();
+                        AUDIO.init();
+                        INPUT.init(this.canvas);
+                        GAME.init();
+
+                        this.lastTimestamp = performance.now();
+                        requestAnimationFrame((ts) => this.loop(ts));
+                    } catch (err) {
+                        console.error('Gagal menginisialisasi Pancing Kilat:', err);
+                    }
+                },
+
+                resize() {
+                    const container = document.getElementById('game-container');
+                    const maxW = container.clientWidth || window.innerWidth;
+                    const maxH = container.clientHeight || window.innerHeight;
+                    const aspect = CONFIG.WIDTH / CONFIG.HEIGHT;
+
+                    let displayW = maxW;
+                    let displayH = displayW / aspect;
+                    if (displayH > maxH) {
+                        displayH = maxH;
+                        displayW = displayH * aspect;
+                    }
+
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    this.canvas.style.width = `${Math.floor(displayW)}px`;
+                    this.canvas.style.height = `${Math.floor(displayH)}px`;
+                    this.canvas.width = Math.floor(CONFIG.WIDTH * dpr);
+                    this.canvas.height = Math.floor(CONFIG.HEIGHT * dpr);
+                    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                },
+
+                loop(timestamp) {
+                    const rawDt = (timestamp - this.lastTimestamp) / 1000;
+                    this.lastTimestamp = timestamp;
+                    const dt = Math.min(0.05, Math.max(0, rawDt));
+
+                    UPDATE.update(dt);
+                    RENDER.render(this.ctx);
+
+                    requestAnimationFrame((ts) => this.loop(ts));
+                }
+            };
+
+            window.addEventListener('load', () => ENGINE.init());
+        })();
+    </script>
+</body>
+</html>

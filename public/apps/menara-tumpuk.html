@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Menara Tumpuk</title>
+    <!-- Tailwind CSS untuk tata letak UI overlay yang bersih dan responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans untuk tipografi modern yang tajam -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Reset dan pengaturan layar penuh bebas scroll */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #0f172a;
+            touch-action: manipulation;
+        }
+
+        /* Canvas mengisi penuh viewport secara responsif */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* Animasi halus untuk elemen UI */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 255, 255, 0.25); }
+            50% { box-shadow: 0 0 32px rgba(255, 255, 255, 0.55); }
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.9) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .btn-glow {
+            animation: pulseGlow 2.4s ease-in-out infinite;
+        }
+
+        /* Efek glassmorphism lembut untuk panel & tombol */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.42);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-btn:hover {
+            background: rgba(255, 255, 255, 0.26);
+            transform: translateY(-1px);
+        }
+
+        .glass-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Transisi angka skor saat bertambah */
+        #scoreDisplay {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+        }
+
+        .score-bump {
+            transform: scale(1.18);
+        }
+
+        /* Aura tepi layar keemasan saat Fever Mode aktif */
+        @keyframes feverPulse {
+            0%, 100% { box-shadow: inset 0 0 55px rgba(253, 224, 71, 0.25); }
+            50% { box-shadow: inset 0 0 95px rgba(251, 146, 60, 0.45); }
+        }
+
+        .fever-active {
+            opacity: 1 !important;
+            animation: feverPulse 1.6s ease-in-out infinite;
+        }
+    </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+    <!-- Canvas Utama Game -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Overlay Aura Fever Mode (Tepi Layar Berdenyut) -->
+    <div id="feverVignette" class="pointer-events-none fixed inset-0 z-10 opacity-0 transition-opacity duration-500"></div>
+
+    <!-- HUD Atas (Selalu tampil minimal & bersih) -->
+    <div id="topHud" class="pointer-events-none fixed top-0 left-0 right-0 z-20 flex items-start justify-between p-4 sm:p-6">
+        <!-- Kiri: High Score, Zona & Pangkat -->
+        <div class="flex flex-col gap-1.5">
+            <div class="glass-panel rounded-2xl px-3.5 py-2 text-white flex items-center gap-2 shadow-lg">
+                <svg class="w-4 h-4 text-amber-300 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                <span class="text-xs uppercase tracking-wider text-white/75 font-semibold">Rekor</span>
+                <span id="bestScoreHud" class="text-sm sm:text-base font-extrabold tabular-nums">0</span>
+            </div>
+            <div id="zoneBadge" class="hidden glass-panel rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide text-white/85 w-fit">
+                Pagi Cerah
+            </div>
+            <div id="rankBadge" class="glass-panel rounded-full px-3 py-1 text-[11px] font-bold tracking-wide text-amber-200 w-fit flex items-center gap-1.5">
+                <span>◆</span> <span id="rankText">Arsitek Pemula</span>
+            </div>
+        </div>
+
+        <!-- Kanan: Tombol Audio & Tema -->
+        <div class="pointer-events-auto flex items-center gap-2">
+            <!-- Tombol Pilih Tema -->
+            <button id="themeToggleBtn" aria-label="Pilih Tema Warna" title="Pilih Tema Warna"
+                class="glass-btn rounded-2xl p-2.5 sm:p-3 text-white shadow-lg flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                </svg>
+            </button>
+
+            <!-- Tombol Suara -->
+            <button id="soundToggleBtn" aria-label="Toggle Suara" title="Suara Hidup/Mati"
+                class="glass-btn rounded-2xl p-2.5 sm:p-3 text-white shadow-lg cursor-pointer">
+                <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <svg id="soundOffIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Skor Utama di Tengah Atas (Saat Bermain) -->
+    <div id="scoreContainer" class="pointer-events-none fixed top-14 sm:top-12 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center opacity-0 transition-opacity duration-300">
+        <div id="scoreDisplay" class="text-6xl sm:text-7xl font-extrabold text-white tracking-tight tabular-nums leading-none">
+            0
+        </div>
+        <!-- Indikator Combo Streak & Fever Mode -->
+        <div id="comboIndicator" class="mt-2 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold tracking-wider uppercase text-white bg-white/15 backdrop-blur-md border border-white/25 opacity-0 scale-90 transition-all duration-200 flex items-center gap-1.5">
+            <span id="comboDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+            <span id="comboText">COMBO x2</span>
+        </div>
+    </div>
+
+    <!-- Layar Awal (Start Overlay) -->
+    <div id="startOverlay" class="pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-between py-20 sm:py-24 px-6">
+        <div class="text-center animate-pop mt-4">
+            <p class="text-xs sm:text-sm font-bold uppercase tracking-[0.28em] text-white/75 mb-2">
+                Presisi &bull; Ritme &bull; Ketinggian
+            </p>
+            <h1 class="text-4xl sm:text-6xl font-extrabold text-white tracking-tight drop-shadow-lg">
+                Menara Tumpuk
+            </h1>
+        </div>
+
+        <div class="pointer-events-auto flex flex-col items-center gap-4 mb-4 animate-pop">
+            <!-- Kartu Misi Aktif di Menu -->
+            <div id="menuMissionCard" class="glass-panel rounded-2xl px-4 py-2.5 text-center text-white max-w-xs w-full shadow-lg">
+                <p class="text-[10px] uppercase tracking-[0.2em] text-amber-300 font-bold">Misi Berikutnya</p>
+                <p id="menuMissionText" class="text-xs sm:text-sm font-semibold text-white/95 mt-0.5">Capai Lantai 10 dalam 1 ronde</p>
+            </div>
+
+            <button id="startBtn"
+                class="btn-glow cursor-pointer px-10 py-4 rounded-full bg-white text-slate-900 font-extrabold text-base sm:text-lg tracking-wide shadow-2xl hover:bg-slate-50 active:scale-95 transition-all">
+                Mulai Bermain
+            </button>
+            <p class="text-xs sm:text-sm text-white/80 font-medium animate-float">
+                Ketuk layar atau tekan <span class="px-2 py-0.5 rounded-md bg-white/20 font-bold text-white">Spasi</span> untuk menumpuk
+            </p>
+        </div>
+    </div>
+
+    <!-- Layar Game Over (Ringkas & Zero-Friction Restart) -->
+    <div id="gameOverOverlay" class="hidden pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-between py-16 sm:py-20 px-6">
+        <!-- Kartu Ringkasan di Atas -->
+        <div class="glass-panel rounded-3xl p-6 sm:p-7 w-full max-w-xs sm:max-w-sm text-center text-white shadow-2xl animate-pop mt-4">
+            <div id="newRecordBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/25 border border-amber-300/50 text-amber-200 text-xs font-extrabold uppercase tracking-wider mb-3">
+                <span>★</span> Rekor Baru Tercapai!
+            </div>
+            <p class="text-xs uppercase tracking-[0.22em] text-white/70 font-semibold">Menara Selesai</p>
+            <div id="finalScore" class="text-5xl sm:text-6xl font-extrabold my-1 tabular-nums">0</div>
+
+            <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/15">
+                <div>
+                    <p class="text-[11px] text-white/65 uppercase font-semibold">Lantai</p>
+                    <p id="finalFloors" class="text-lg font-extrabold tabular-nums">0</p>
+                </div>
+                <div class="border-x border-white/15">
+                    <p class="text-[11px] text-white/65 uppercase font-semibold">Max Combo</p>
+                    <p id="finalMaxCombo" class="text-lg font-extrabold text-amber-300 tabular-nums">0</p>
+                </div>
+                <div>
+                    <p class="text-[11px] text-white/65 uppercase font-semibold">Rekor</p>
+                    <p id="finalBest" class="text-lg font-extrabold tabular-nums">0</p>
+                </div>
+            </div>
+
+            <!-- Info Misi di Layar Game Over -->
+            <div class="mt-4 pt-3 border-t border-white/15 text-left flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Misi Aktif</p>
+                    <p id="gameOverMissionText" class="text-xs text-white/90 font-medium truncate">Capai Lantai 10</p>
+                </div>
+                <span id="gameOverMissionStatus" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/15 text-white">0/10</span>
+            </div>
+        </div>
+
+        <!-- Tombol Restart Cepat & Salin Skor di Bawah -->
+        <div class="pointer-events-auto flex flex-col items-center gap-3 animate-pop">
+            <div class="flex items-center gap-2.5">
+                <button id="restartBtn"
+                    class="btn-glow cursor-pointer px-8 sm:px-10 py-4 rounded-full bg-white text-slate-900 font-extrabold text-base sm:text-lg tracking-wide shadow-2xl hover:bg-slate-50 active:scale-95 transition-all flex items-center gap-2.5">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    Main Lagi
+                </button>
+                <button id="shareBtn" title="Salin Ringkasan Skor" aria-label="Salin Ringkasan Skor"
+                    class="glass-btn cursor-pointer p-4 rounded-full text-white shadow-xl flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-white/75 font-medium">
+                Tekan <span class="px-1.5 py-0.5 rounded bg-white/20 font-bold text-white">Spasi</span> atau ketuk di mana saja
+            </p>
+        </div>
+    </div>
+
+    <!-- Modal Pemilih Tema (Unlockable Themes) -->
+    <div id="themeModal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-6 w-full max-w-sm text-white shadow-2xl animate-pop">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-lg font-extrabold">Tema Palet Blok</h2>
+                    <p class="text-xs text-white/70">Buka tema baru dengan menaikkan Rekor</p>
+                </div>
+                <button id="closeThemeBtn" class="glass-btn rounded-xl p-2 text-white cursor-pointer" aria-label="Tutup">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="themeList" class="flex flex-col gap-2.5">
+                <!-- Daftar tema diisi otomatis via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifikasi Toast Ringan (Pengganti alert) -->
+    <div id="toastBox" class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-2xl glass-panel text-white text-xs sm:text-sm font-semibold shadow-xl opacity-0 translate-y-4 transition-all duration-300">
+        Pesan notifikasi
+    </div>
+
+    <script>
+        /**
+         * ====================================================================
+         * MENARA TUMPUK - HTML5 Canvas Hyper-Casual Game
+         * Arsitektur:
+         * 1. AudioEngine  : Sintesis nada pentatonik & efek suara Web Audio API
+         * 2. ThemeManager : Palet warna blok & bioma langit berbasis ketinggian
+         * 3. GameEngine   : Loop utama, fisika potongan, kamera, partikel & UI
+         * ====================================================================
+         */
+
+        // --- KONSTANTA LOGIKA DUNIA (Independent dari resolusi layar) ---
+        const WORLD_WIDTH = 420;          // Lebar area logis horizontal
+        const BASE_BLOCK_WIDTH = 200;     // Lebar awal blok dasar
+        const BLOCK_HEIGHT = 30;          // Tinggi setiap lapisan blok
+        const BLOCK_BEVEL = 6;            // Ketebalan efek 2.5D di sisi atas
+        const PERFECT_TOLERANCE = 6.5;    // Toleransi piksel logis untuk "Perfect!"
+        const WIDEN_COMBO_START = 5;      // Combo minimal untuk mulai melebar & Fever Mode
+        const WIDEN_AMOUNT = 12;          // Penambahan lebar saat bonus combo
+        const MOVE_BOUNDS = 165;          // Batas gerak bolak-balik horizontal
+        const GRAVITY = 1450;             // Gravitasi potongan blok jatuh (unit/detik^2)
+
+        // Kunci penyimpanan localStorage
+        const STORAGE_KEYS = {
+            HIGH_SCORE: 'menara_tumpuk_highscore_v1',
+            HIGH_FLOOR: 'menara_tumpuk_highfloor_v1',
+            THEME: 'menara_tumpuk_theme_v1',
+            MUTED: 'menara_tumpuk_muted_v1',
+            MISSION_IDX: 'menara_tumpuk_mission_idx_v1'
+        };
+
+        // --- DAFTAR MISI PROGRESIF & PANGKAT ARSITEK ---
+        const MISSIONS = [
+            { title: 'Capai Lantai 10 dalam 1 ronde', type: 'floor', target: 10 },
+            { title: 'Raih Combo Perfect 3x beruntun', type: 'combo', target: 3 },
+            { title: 'Kumpulkan 5x Perfect dalam 1 ronde', type: 'perfectCount', target: 5 },
+            { title: 'Aktifkan Fever Mode (Combo 5x)', type: 'combo', target: 5 },
+            { title: 'Capai Lantai 20 dalam 1 ronde', type: 'floor', target: 20 },
+            { title: 'Tembus Skor 30 dalam 1 ronde', type: 'score', target: 30 },
+            { title: 'Kumpulkan 12x Perfect dalam 1 ronde', type: 'perfectCount', target: 12 },
+            { title: 'Capai Lantai 35 (Malam Berbintang)', type: 'floor', target: 35 },
+            { title: 'Raih Combo Perfect 8x beruntun', type: 'combo', target: 8 },
+            { title: 'Tembus Lantai 50 (Luar Angkasa)', type: 'floor', target: 50 }
+        ];
+
+        const ARCHITECT_RANKS = [
+            'Arsitek Pemula',
+            'Perancang Muda',
+            'Ahli Presisi',
+            'Insinyur Menara',
+            'Master Keseimbangan',
+            'Arsitek Langit',
+            'Legenda Awan',
+            'Penjelajah Kosmik'
+        ];
+
+        // --- DEFINISI TEMA WARNA BLOK (UNLOCKABLE) ---
+        const BLOCK_THEMES = [
+            {
+                id: 'pastel',
+                name: 'Pastel Harmoni',
+                unlockScore: 0,
+                preview: 'linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8)',
+                getColor: (index, offset) => {
+                    const hue = (offset + index * 11) % 360;
+                    return {
+                        main: `hsl(${hue}, 78%, 64%)`,
+                        light: `hsl(${hue}, 85%, 76%)`,
+                        dark: `hsl(${hue}, 70%, 50%)`,
+                        glow: `hsla(${hue}, 90%, 75%, 0.7)`
+                    };
+                }
+            },
+            {
+                id: 'sunset',
+                name: 'Senja Tropis',
+                unlockScore: 15,
+                preview: 'linear-gradient(90deg, #fb7185, #fb923c, #facc15)',
+                getColor: (index) => {
+                    const cycle = (Math.sin(index * 0.22) + 1) / 2;
+                    const hue = 335 + cycle * 70;
+                    const h = hue % 360;
+                    return {
+                        main: `hsl(${h}, 84%, 62%)`,
+                        light: `hsl(${h}, 92%, 75%)`,
+                        dark: `hsl(${h}, 76%, 48%)`,
+                        glow: `hsla(${h}, 95%, 72%, 0.75)`
+                    };
+                }
+            },
+            {
+                id: 'cyber',
+                name: 'Neon Siber',
+                unlockScore: 30,
+                preview: 'linear-gradient(90deg, #06b6d4, #8b5cf6, #ec4899)',
+                getColor: (index) => {
+                    const palette = [185, 200, 225, 265, 295, 325, 295, 265, 225, 200];
+                    const h = palette[index % palette.length];
+                    return {
+                        main: `hsl(${h}, 92%, 58%)`,
+                        light: `hsl(${h}, 96%, 72%)`,
+                        dark: `hsl(${h}, 85%, 44%)`,
+                        glow: `hsla(${h}, 100%, 70%, 0.85)`
+                    };
+                }
+            },
+            {
+                id: 'zen',
+                name: 'Monokrom Emas',
+                unlockScore: 50,
+                preview: 'linear-gradient(90deg, #e2e8f0, #94a3b8, #f59e0b)',
+                getColor: (index) => {
+                    const isGold = index % 5 === 0 && index > 0;
+                    if (isGold) {
+                        return {
+                            main: 'hsl(42, 90%, 58%)',
+                            light: 'hsl(45, 95%, 74%)',
+                            dark: 'hsl(38, 82%, 44%)',
+                            glow: 'hsla(44, 95%, 70%, 0.85)'
+                        };
+                    }
+                    const l = 48 + Math.sin(index * 0.35) * 18;
+                    return {
+                        main: `hsl(215, 20%, ${l}%)`,
+                        light: `hsl(215, 24%, ${l + 14}%)`,
+                        dark: `hsl(215, 22%, ${l - 12}%)`,
+                        glow: `hsla(215, 40%, 85%, 0.65)`
+                    };
+                }
+            }
+        ];
+
+        // --- BIOMA LANGIT BERBASIS KETINGGIAN (ALTITUDE BIOMES) ---
+        const SKY_BIOMES = [
+            { floor: 0,  name: 'Pagi Cerah',       top: [56, 130, 214], bottom: [152, 212, 246], stars: 0.0 },
+            { floor: 12, name: 'Awan Siang',       top: [42, 98, 194],  bottom: [115, 185, 238], stars: 0.0 },
+            { floor: 24, name: 'Langit Senja',     top: [92, 54, 134],  bottom: [242, 132, 118], stars: 0.15 },
+            { floor: 36, name: 'Malam Berbintang', top: [18, 24, 62],   bottom: [58, 52, 116],   stars: 0.85 },
+            { floor: 52, name: 'Luar Angkasa',     top: [7, 10, 28],    bottom: [22, 34, 72],    stars: 1.0 },
+            { floor: 70, name: 'Aurora Kosmik',    top: [9, 28, 44],    bottom: [34, 94, 102],   stars: 1.0 }
+        ];
+
+        /**
+         * ====================================================================
+         * 1. AUDIO ENGINE (Web Audio API Murni - Tanpa File Eksternal)
+         * ====================================================================
+         */
+        class AudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = localStorage.getItem(STORAGE_KEYS.MUTED) === 'true';
+                // Frekuensi tangga nada Pentatonik Mayor (C4 hingga G6) agar selalu harmonis
+                this.pentatonicScale = [
+                    261.63, 293.66, 329.63, 392.00, 440.00, // Oktaf 4
+                    523.25, 587.33, 659.25, 783.99, 880.00, // Oktaf 5
+                    1046.50, 1174.66, 1318.51, 1567.98      // Oktaf 6
+                ];
+            }
+
+            // Inisialisasi AudioContext saat interaksi pertama pengguna
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            this.ctx = new AudioCtx();
+                        }
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (err) {
+                    console.warn('Web Audio API tidak tersedia:', err);
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                localStorage.setItem(STORAGE_KEYS.MUTED, String(this.muted));
+                return this.muted;
+            }
+
+            // Nada ascending harmonis saat berhasil Perfect!
+            playPerfect(combo) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const noteIndex = Math.min(combo - 1, this.pentatonicScale.length - 1);
+                const freq = this.pentatonicScale[noteIndex];
+
+                // Nada utama (hangat & jernih)
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.24, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.48);
+
+                // Harmoni oktaf atas lembut untuk efek "kilau"
+                const osc2 = this.ctx.createOscillator();
+                const gain2 = this.ctx.createGain();
+                osc2.type = 'triangle';
+                osc2.frequency.setValueAtTime(freq * 2, now);
+
+                gain2.gain.setValueAtTime(0.001, now);
+                gain2.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+                gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+                osc2.connect(gain2);
+                gain2.connect(this.ctx.destination);
+                osc2.start(now);
+                osc2.stop(now + 0.32);
+            }
+
+            // Suara lembut mendarat + potongan jatuh saat tidak presisi
+            playSlice() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+
+                // 1. Bunyi thud kayu/marimba pendek
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.exponentialRampToValueAtTime(85, now + 0.12);
+
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+
+                // 2. Efek gesekan/jatuhan potongan blok
+                const dropOsc = this.ctx.createOscillator();
+                const dropGain = this.ctx.createGain();
+                dropOsc.type = 'sine';
+                dropOsc.frequency.setValueAtTime(320, now + 0.03);
+                dropOsc.frequency.exponentialRampToValueAtTime(110, now + 0.22);
+
+                dropGain.gain.setValueAtTime(0.08, now + 0.03);
+                dropGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+
+                dropOsc.connect(dropGain);
+                dropGain.connect(this.ctx.destination);
+                dropOsc.start(now + 0.03);
+                dropOsc.stop(now + 0.24);
+            }
+
+            // Arpeggio ceria saat blok melebar (Fever) atau tembus Rekor Baru
+            playCelebration() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 - E5 - G5 - C6
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const t = now + i * 0.055;
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, t);
+
+                    gain.gain.setValueAtTime(0.001, t);
+                    gain.gain.exponentialRampToValueAtTime(0.14, t + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.38);
+                });
+            }
+
+            // Nada turun halus saat Game Over
+            playGameOver() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const notes = [329.63, 261.63, 196.00]; // E4 -> C4 -> G3
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const t = now + i * 0.11;
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, t);
+
+                    gain.gain.setValueAtTime(0.001, t);
+                    gain.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.4);
+                });
+            }
+        }
+
+        /**
+         * ====================================================================
+         * 2. FUNGSI HELPER MATEMATIKA & WARNA
+         * ====================================================================
+         */
+        function lerp(a, b, t) {
+            return a + (b - a) * t;
+        }
+
+        function clamp(val, min, max) {
+            return Math.max(min, Math.min(max, val));
+        }
+
+        // Interpolasi warna langit berdasarkan lantai saat ini
+        function getSkyColors(floorHeight) {
+            let prev = SKY_BIOMES[0];
+            let next = SKY_BIOMES[SKY_BIOMES.length - 1];
+
+            for (let i = 0; i < SKY_BIOMES.length - 1; i++) {
+                if (floorHeight >= SKY_BIOMES[i].floor && floorHeight <= SKY_BIOMES[i + 1].floor) {
+                    prev = SKY_BIOMES[i];
+                    next = SKY_BIOMES[i + 1];
+                    break;
+                }
+            }
+            if (floorHeight >= SKY_BIOMES[SKY_BIOMES.length - 1].floor) {
+                prev = SKY_BIOMES[SKY_BIOMES.length - 1];
+                next = prev;
+            }
+
+            const span = Math.max(1, next.floor - prev.floor);
+            const t = clamp((floorHeight - prev.floor) / span, 0, 1);
+
+            const top = [
+                Math.round(lerp(prev.top[0], next.top[0], t)),
+                Math.round(lerp(prev.top[1], next.top[1], t)),
+                Math.round(lerp(prev.top[2], next.top[2], t))
+            ];
+            const bottom = [
+                Math.round(lerp(prev.bottom[0], next.bottom[0], t)),
+                Math.round(lerp(prev.bottom[1], next.bottom[1], t)),
+                Math.round(lerp(prev.bottom[2], next.bottom[2], t))
+            ];
+            const stars = lerp(prev.stars, next.stars, t);
+            const zoneName = t < 0.5 ? prev.name : next.name;
+
+            return {
+                topCss: `rgb(${top[0]}, ${top[1]}, ${top[2]})`,
+                bottomCss: `rgb(${bottom[0]}, ${bottom[1]}, ${bottom[2]})`,
+                stars,
+                zoneName
+            };
+        }
+
+        /**
+         * ====================================================================
+         * 3. GAME ENGINE UTAMA
+         * ====================================================================
+         */
+        class MenaraTumpukGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.audio = new AudioEngine();
+
+                // Referensi elemen DOM
+                this.ui = {
+                    bestScoreHud: document.getElementById('bestScoreHud'),
+                    zoneBadge: document.getElementById('zoneBadge'),
+                    rankText: document.getElementById('rankText'),
+                    feverVignette: document.getElementById('feverVignette'),
+                    menuMissionText: document.getElementById('menuMissionText'),
+                    gameOverMissionText: document.getElementById('gameOverMissionText'),
+                    gameOverMissionStatus: document.getElementById('gameOverMissionStatus'),
+                    scoreContainer: document.getElementById('scoreContainer'),
+                    scoreDisplay: document.getElementById('scoreDisplay'),
+                    comboIndicator: document.getElementById('comboIndicator'),
+                    comboText: document.getElementById('comboText'),
+                    comboDot: document.getElementById('comboDot'),
+                    startOverlay: document.getElementById('startOverlay'),
+                    gameOverOverlay: document.getElementById('gameOverOverlay'),
+                    finalScore: document.getElementById('finalScore'),
+                    finalFloors: document.getElementById('finalFloors'),
+                    finalMaxCombo: document.getElementById('finalMaxCombo'),
+                    finalBest: document.getElementById('finalBest'),
+                    newRecordBadge: document.getElementById('newRecordBadge'),
+                    startBtn: document.getElementById('startBtn'),
+                    restartBtn: document.getElementById('restartBtn'),
+                    shareBtn: document.getElementById('shareBtn'),
+                    soundToggleBtn: document.getElementById('soundToggleBtn'),
+                    soundOnIcon: document.getElementById('soundOnIcon'),
+                    soundOffIcon: document.getElementById('soundOffIcon'),
+                    themeToggleBtn: document.getElementById('themeToggleBtn'),
+                    themeModal: document.getElementById('themeModal'),
+                    closeThemeBtn: document.getElementById('closeThemeBtn'),
+                    themeList: document.getElementById('themeList'),
+                    toastBox: document.getElementById('toastBox')
+                };
+
+                // Status persisten
+                this.highScore = parseInt(localStorage.getItem(STORAGE_KEYS.HIGH_SCORE) || '0', 10);
+                this.highFloor = parseInt(localStorage.getItem(STORAGE_KEYS.HIGH_FLOOR) || '0', 10);
+                this.currentThemeId = localStorage.getItem(STORAGE_KEYS.THEME) || 'pastel';
+                this.missionIndex = parseInt(localStorage.getItem(STORAGE_KEYS.MISSION_IDX) || '0', 10);
+
+                // Status permainan
+                this.state = 'MENU'; // 'MENU' | 'PLAYING' | 'GAMEOVER'
+                this.score = 0;
+                this.combo = 0;
+                this.maxCombo = 0;
+                this.perfectCountThisRun = 0;
+                this.recordBrokenThisRun = false;
+                this.gameOverTimestamp = 0;
+                this.hueOffset = Math.floor(Math.random() * 360);
+
+                // Entitas dunia
+                this.stack = [];          // Blok yang sudah tertumpuk
+                this.movingBlock = null;  // Blok yang sedang bergerak bolak-balik
+                this.fallingPieces = [];  // Potongan blok yang jatuh kena gravitasi
+                this.ripples = [];        // Efek gelombang cahaya Perfect!
+                this.particles = [];      // Partikel kilau & serpihan
+                this.floatingTexts = [];  // Teks melayang ("PERFECT!", "MELEBAR!")
+                this.shootingStars = [];  // Bintang jatuh di ketinggian malam/angkasa
+                this.nextShootingStarTimer = 2.5;
+
+                // Dekorasi latar (bintang & awan lembut)
+                this.stars = this.generateStars(75);
+                this.clouds = this.generateClouds(7);
+
+                // Kamera & transformasi layar
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+                this.cameraY = 0;
+                this.targetCameraY = 0;
+                this.cameraZoom = 1;
+                this.targetCameraZoom = 1;
+                this.shakeTime = 0;
+                this.shakeIntensity = 0;
+
+                // Waktu delta frame
+                this.lastTime = performance.now();
+                this.elapsedTime = 0;
+                this.toastTimeout = null;
+
+                this.initUI();
+                this.resize();
+                this.setupDemoTower();
+                this.bindEvents();
+            }
+
+            // Membuat bintang acak di koordinat ternormalisasi (0..1)
+            generateStars(count) {
+                const list = [];
+                for (let i = 0; i < count; i++) {
+                    list.push({
+                        x: Math.random(),
+                        y: Math.random() * 0.85,
+                        r: 0.8 + Math.random() * 1.8,
+                        phase: Math.random() * Math.PI * 2,
+                        speed: 1 + Math.random() * 2.5
+                    });
+                }
+                return list;
+            }
+
+            // Membuat awan minimalis melayang di ketinggian rendah
+            generateClouds(count) {
+                const list = [];
+                for (let i = 0; i < count; i++) {
+                    list.push({
+                        x: Math.random() * 1.2 - 0.1,
+                        y: 0.12 + Math.random() * 0.55,
+                        w: 90 + Math.random() * 120,
+                        h: 22 + Math.random() * 18,
+                        speed: 0.004 + Math.random() * 0.008,
+                        opacity: 0.08 + Math.random() * 0.12
+                    });
+                }
+                return list;
+            }
+
+            initUI() {
+                this.ui.bestScoreHud.textContent = this.highScore;
+                this.updateSoundIcons();
+                this.renderThemeList();
+                this.updateMissionAndRankUI();
+            }
+
+            // Mengambil misi aktif (jika semua misi awal selesai, buat misi dinamis tanpa batas)
+            getCurrentMission() {
+                if (this.missionIndex < MISSIONS.length) {
+                    return MISSIONS[this.missionIndex];
+                }
+                const extra = this.missionIndex - MISSIONS.length + 1;
+                return {
+                    title: `Capai Lantai ${50 + extra * 10} dalam 1 ronde`,
+                    type: 'floor',
+                    target: 50 + extra * 10
+                };
+            }
+
+            getArchitectRank() {
+                const idx = Math.min(Math.floor(this.missionIndex / 1.5), ARCHITECT_RANKS.length - 1);
+                return ARCHITECT_RANKS[idx];
+            }
+
+            updateMissionAndRankUI() {
+                const mission = this.getCurrentMission();
+                this.ui.rankText.textContent = this.getArchitectRank();
+                this.ui.menuMissionText.textContent = mission.title;
+                this.ui.gameOverMissionText.textContent = mission.title;
+
+                const floors = Math.max(0, this.stack.length - 1);
+                let progress = 0;
+                if (mission.type === 'floor') progress = floors;
+                else if (mission.type === 'combo') progress = this.maxCombo;
+                else if (mission.type === 'perfectCount') progress = this.perfectCountThisRun;
+                else if (mission.type === 'score') progress = this.score;
+
+                this.ui.gameOverMissionStatus.textContent = `${Math.min(progress, mission.target)}/${mission.target}`;
+            }
+
+            // Cek apakah misi aktif selesai di tengah ronde
+            checkMissionProgress() {
+                const mission = this.getCurrentMission();
+                const floors = Math.max(0, this.stack.length - 1);
+                let achieved = false;
+
+                if (mission.type === 'floor' && floors >= mission.target) achieved = true;
+                else if (mission.type === 'combo' && this.combo >= mission.target) achieved = true;
+                else if (mission.type === 'perfectCount' && this.perfectCountThisRun >= mission.target) achieved = true;
+                else if (mission.type === 'score' && this.score >= mission.target) achieved = true;
+
+                if (achieved) {
+                    this.missionIndex++;
+                    localStorage.setItem(STORAGE_KEYS.MISSION_IDX, String(this.missionIndex));
+                    this.audio.playCelebration();
+                    this.vibrate([20, 40, 25]);
+                    this.showToast(`✓ Misi Selesai! Pangkat: ${this.getArchitectRank()}`);
+                    this.updateMissionAndRankUI();
+                }
+            }
+
+            // Getaran taktil halus untuk perangkat mobile yang mendukung
+            vibrate(pattern) {
+                try {
+                    if (navigator && typeof navigator.vibrate === 'function') {
+                        navigator.vibrate(pattern);
+                    }
+                } catch (e) {
+                    // Abaikan jika browser membatasi Vibration API
+                }
+            }
+
+            // Salin ringkasan skor ke clipboard (kompatibel iFrame via execCommand)
+            copyScoreSummary() {
+                const floors = Math.max(0, this.stack.length - 1);
+                const text = `🏗️ Menara Tumpuk\nSkor: ${this.score} | Lantai: ${floors} | Max Combo: ${this.maxCombo}x\nPangkat: ${this.getArchitectRank()} (Rekor: ${this.highScore})`;
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    this.showToast('Ringkasan skor berhasil disalin!');
+                } catch (err) {
+                    this.showToast('Gagal menyalin skor');
+                }
+            }
+
+            updateSoundIcons() {
+                if (this.audio.muted) {
+                    this.ui.soundOnIcon.classList.add('hidden');
+                    this.ui.soundOffIcon.classList.remove('hidden');
+                } else {
+                    this.ui.soundOnIcon.classList.remove('hidden');
+                    this.ui.soundOffIcon.classList.add('hidden');
+                }
+            }
+
+            showToast(message) {
+                this.ui.toastBox.textContent = message;
+                this.ui.toastBox.classList.remove('opacity-0', 'translate-y-4');
+                clearTimeout(this.toastTimeout);
+                this.toastTimeout = setTimeout(() => {
+                    this.ui.toastBox.classList.add('opacity-0', 'translate-y-4');
+                }, 2400);
+            }
+
+            getActiveTheme() {
+                return BLOCK_THEMES.find(t => t.id === this.currentThemeId) || BLOCK_THEMES[0];
+            }
+
+            renderThemeList() {
+                this.ui.themeList.innerHTML = '';
+                BLOCK_THEMES.forEach(theme => {
+                    const unlocked = this.highScore >= theme.unlockScore;
+                    const active = this.currentThemeId === theme.id;
+
+                    const btn = document.createElement('button');
+                    btn.className = `w-full flex items-center justify-between p-3 rounded-2xl border transition-all text-left cursor-pointer ${
+                        active
+                            ? 'bg-white/20 border-white/60 shadow-md'
+                            : unlocked
+                                ? 'bg-white/5 border-white/15 hover:bg-white/15'
+                                : 'bg-slate-900/40 border-white/10 opacity-65'
+                    }`;
+
+                    btn.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="w-9 h-9 rounded-xl shadow-inner border border-white/25 shrink-0" style="background: ${theme.preview}"></span>
+                            <div>
+                                <div class="text-sm font-bold text-white">${theme.name}</div>
+                                <div class="text-[11px] text-white/70">
+                                    ${unlocked ? (active ? 'Sedang digunakan' : 'Ketuk untuk pakai') : `Buka di Rekor ${theme.unlockScore}`}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-xs font-bold px-2.5 py-1 rounded-full ${
+                            active ? 'bg-white text-slate-900' : unlocked ? 'bg-white/15 text-white' : 'bg-white/10 text-white/60'
+                        }">
+                            ${active ? 'Aktif' : unlocked ? 'Pilih' : '🔒'}
+                        </div>
+                    `;
+
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (!unlocked) {
+                            this.showToast(`Capai Rekor ${theme.unlockScore} untuk membuka tema ${theme.name}!`);
+                            return;
+                        }
+                        this.currentThemeId = theme.id;
+                        localStorage.setItem(STORAGE_KEYS.THEME, theme.id);
+                        this.recolorCurrentTower();
+                        this.renderThemeList();
+                        this.showToast(`Tema "${theme.name}" diterapkan`);
+                    });
+
+                    this.ui.themeList.appendChild(btn);
+                });
+            }
+
+            // Terapkan warna tema baru langsung ke menara yang sedang tampil
+            recolorCurrentTower() {
+                const theme = this.getActiveTheme();
+                this.stack.forEach((b, idx) => {
+                    b.color = theme.getColor(idx, this.hueOffset);
+                });
+                if (this.movingBlock) {
+                    this.movingBlock.color = theme.getColor(this.stack.length, this.hueOffset);
+                }
+            }
+
+            // Penyesuaian ukuran canvas responsif & High-DPI
+            resize() {
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                this.canvas.width = Math.floor(this.width * this.dpr);
+                this.canvas.height = Math.floor(this.height * this.dpr);
+                this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+            }
+
+            // Menghitung skala logis-ke-layar agar menara pas di HP maupun Desktop
+            getWorldScale() {
+                const horizontalScale = this.width / WORLD_WIDTH;
+                const verticalScale = this.height / 740;
+                return Math.min(horizontalScale, verticalScale, 1.35) * this.cameraZoom;
+            }
+
+            // Menyiapkan menara awal yang estetik di layar Menu
+            setupDemoTower() {
+                this.stack = [];
+                this.fallingPieces = [];
+                this.ripples = [];
+                this.particles = [];
+                this.floatingTexts = [];
+                this.hueOffset = Math.floor(Math.random() * 360);
+                const theme = this.getActiveTheme();
+
+                // Blok pondasi dasar (indeks 0)
+                this.stack.push({
+                    x: 0,
+                    y: 0,
+                    width: BASE_BLOCK_WIDTH,
+                    height: BLOCK_HEIGHT,
+                    color: theme.getColor(0, this.hueOffset),
+                    flash: 0,
+                    squash: 0
+                });
+
+                this.movingBlock = null;
+                this.cameraY = 0;
+                this.targetCameraY = 0;
+                this.cameraZoom = 1;
+                this.targetCameraZoom = 1;
+            }
+
+            // Memulai permainan baru (Zero-Friction)
+            startGame() {
+                this.audio.init();
+                this.state = 'PLAYING';
+                this.score = 0;
+                this.combo = 0;
+                this.maxCombo = 0;
+                this.perfectCountThisRun = 0;
+                this.recordBrokenThisRun = false;
+                this.hueOffset = Math.floor(Math.random() * 360);
+
+                this.stack = [];
+                this.fallingPieces = [];
+                this.ripples = [];
+                this.particles = [];
+                this.floatingTexts = [];
+
+                const theme = this.getActiveTheme();
+                // Pondasi dasar
+                this.stack.push({
+                    x: 0,
+                    y: 0,
+                    width: BASE_BLOCK_WIDTH,
+                    height: BLOCK_HEIGHT,
+                    color: theme.getColor(0, this.hueOffset),
+                    flash: 0,
+                    squash: 0
+                });
+
+                this.cameraY = 0;
+                this.targetCameraY = 0;
+                this.cameraZoom = 1;
+                this.targetCameraZoom = 1;
+
+                // Update tampilan overlay
+                this.ui.startOverlay.classList.add('hidden');
+                this.ui.gameOverOverlay.classList.add('hidden');
+                this.ui.themeModal.classList.add('hidden');
+                this.ui.feverVignette.classList.remove('fever-active');
+                this.ui.scoreContainer.classList.remove('opacity-0');
+                this.ui.zoneBadge.classList.remove('hidden');
+                this.updateScoreUI(false);
+                this.updateComboUI();
+
+                // Munculkan blok pertama yang bergerak
+                this.spawnNextBlock();
+            }
+
+            // Menghitung kecepatan gerak dengan kurva "Gigi Gergaji" (Sawtooth)
+            // Kecepatan naik perlahan, lalu melandai sejenak di tiap kelipatan 15 lantai
+            calculateBlockSpeed(level) {
+                const zoneIndex = Math.floor((level - 1) / 15);
+                const stepInZone = (level - 1) % 15;
+                const baseSpeed = 165 + zoneIndex * 34;
+                const ramp = stepInZone * 7.5;
+                return Math.min(430, baseSpeed + ramp);
+            }
+
+            spawnNextBlock() {
+                const level = this.stack.length; // 1, 2, 3, ...
+                const prevBlock = this.stack[level - 1];
+                const theme = this.getActiveTheme();
+
+                // Arah muncul bergantian kiri / kanan agar dinamis
+                const direction = level % 2 === 1 ? 1 : -1;
+                const startX = -direction * MOVE_BOUNDS;
+
+                // Setiap kelipatan 10 lantai adalah BLOK EMAS (Bonus Poin!)
+                const isGolden = level >= 10 && level % 10 === 0;
+                const blockColor = isGolden
+                    ? {
+                        main: 'hsl(43, 96%, 56%)',
+                        light: 'hsl(48, 100%, 76%)',
+                        dark: 'hsl(36, 90%, 42%)',
+                        glow: 'hsla(45, 100%, 70%, 0.9)'
+                    }
+                    : theme.getColor(level, this.hueOffset);
+
+                this.movingBlock = {
+                    x: startX,
+                    y: level * BLOCK_HEIGHT,
+                    width: prevBlock.width,
+                    height: BLOCK_HEIGHT,
+                    direction: direction,
+                    speed: this.calculateBlockSpeed(level),
+                    color: blockColor,
+                    isGolden: isGolden,
+                    flash: 0,
+                    squash: 0
+                };
+
+                // Target kamera mengikuti tinggi menara
+                this.targetCameraY = Math.max(0, (level - 4) * BLOCK_HEIGHT);
+
+                // Perbarui nama zona langit
+                const sky = getSkyColors(level);
+                this.ui.zoneBadge.textContent = sky.zoneName;
+            }
+
+            // Aksi utama pemain: Menjatuhkan / Menghentikan blok
+            placeBlock() {
+                if (this.state !== 'PLAYING' || !this.movingBlock) return;
+
+                const current = this.movingBlock;
+                const prev = this.stack[this.stack.length - 1];
+                const delta = current.x - prev.x;
+                const absDelta = Math.abs(delta);
+
+                // KASUS 1: MELESET TOTAL -> GAME OVER
+                if (absDelta >= current.width) {
+                    this.fallingPieces.push({
+                        x: current.x,
+                        y: current.y,
+                        width: current.width,
+                        height: current.height,
+                        vx: current.direction * 45,
+                        vy: 0,
+                        angle: 0,
+                        vAngle: current.direction * 2.2,
+                        color: current.color,
+                        alpha: 1
+                    });
+                    this.movingBlock = null;
+                    this.triggerGameOver();
+                    return;
+                }
+
+                // KASUS 2: PERFECT! (Dalam batas toleransi piksel presisi)
+                if (absDelta <= PERFECT_TOLERANCE) {
+                    this.combo++;
+                    this.perfectCountThisRun++;
+                    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+
+                    let newWidth = prev.width;
+                    let didWiden = false;
+
+                    // Hadiah Combo 5x berturut-turut: blok melebar kembali!
+                    if (this.combo >= WIDEN_COMBO_START && newWidth < BASE_BLOCK_WIDTH) {
+                        newWidth = Math.min(BASE_BLOCK_WIDTH, newWidth + WIDEN_AMOUNT);
+                        didWiden = true;
+                    }
+
+                    const snappedX = prev.x;
+                    const placedBlock = {
+                        x: snappedX,
+                        y: current.y,
+                        width: newWidth,
+                        height: current.height,
+                        color: current.color,
+                        isGolden: current.isGolden,
+                        flash: 1.0, // Efek kilau putih terang
+                        squash: 1.0 // Efek pegas mendarat
+                    };
+                    this.stack.push(placedBlock);
+
+                    // Bonus skor: Blok Emas (+5), Fever Mode (+2), biasa (+1)
+                    const pointsEarned = current.isGolden ? 5 : (this.combo >= WIDEN_COMBO_START ? 2 : 1);
+                    this.score += pointsEarned;
+
+                    // Efek audio, haptic & visual Perfect
+                    this.audio.playPerfect(this.combo);
+                    this.vibrate(14);
+                    if (didWiden || current.isGolden) {
+                        this.audio.playCelebration();
+                    }
+
+                    this.spawnRipple(snappedX, current.y, newWidth, current.height, this.combo >= WIDEN_COMBO_START || current.isGolden);
+                    this.spawnSparkles(snappedX, current.y, newWidth, current.isGolden ? 34 : (this.combo >= WIDEN_COMBO_START ? 22 : 12));
+
+                    const label = current.isGolden
+                        ? `★ EMAS PERFECT! +5`
+                        : (didWiden
+                            ? `MELEBAR! x${this.combo}`
+                            : (this.combo >= WIDEN_COMBO_START ? `FEVER! +2` : `PERFECT! x${this.combo}`));
+                    this.spawnFloatingText(
+                        snappedX,
+                        current.y + BLOCK_HEIGHT + 12,
+                        label,
+                        (this.combo >= WIDEN_COMBO_START || current.isGolden) ? '#fde047' : '#ffffff'
+                    );
+
+                } else {
+                    // KASUS 3: TERPOTONG (Sebagian tumpang tindih)
+                    this.combo = 0;
+
+                    const overlapWidth = current.width - absDelta;
+                    // Titik tengah bagian yang bertahan
+                    const newCenterX = prev.x + delta / 2;
+
+                    const placedBlock = {
+                        x: newCenterX,
+                        y: current.y,
+                        width: overlapWidth,
+                        height: current.height,
+                        color: current.color,
+                        isGolden: current.isGolden,
+                        flash: 0.25,
+                        squash: 0.65
+                    };
+                    this.stack.push(placedBlock);
+
+                    // Hitung potongan sisa yang terbuang & jatuh
+                    const cutWidth = absDelta;
+                    const cutSide = delta > 0 ? 1 : -1;
+                    const cutCenterX = newCenterX + cutSide * (overlapWidth / 2 + cutWidth / 2);
+
+                    this.fallingPieces.push({
+                        x: cutCenterX,
+                        y: current.y,
+                        width: cutWidth,
+                        height: current.height,
+                        vx: cutSide * (55 + Math.random() * 35),
+                        vy: 30,
+                        angle: 0,
+                        vAngle: cutSide * (2.6 + Math.random() * 1.4),
+                        color: current.color,
+                        alpha: 1
+                    });
+
+                    this.score += 1;
+                    this.audio.playSlice();
+                    this.vibrate(25);
+                    this.triggerShake(0.14, 4.5);
+
+                    // Percikan partikel kecil di garis potongan
+                    const cutEdgeX = newCenterX + cutSide * (overlapWidth / 2);
+                    this.spawnSliceParticles(cutEdgeX, current.y, current.color);
+                }
+
+                // Perbarui UI skor, combo & progres misi
+                this.updateScoreUI(true);
+                this.updateComboUI();
+                this.checkMissionProgress();
+
+                // Cek & simpan Rekor Tertinggi (Skor & Lantai)
+                const floorsBuilt = this.stack.length - 1;
+                if (this.score > this.highScore) {
+                    const prevHigh = this.highScore;
+                    this.highScore = this.score;
+                    localStorage.setItem(STORAGE_KEYS.HIGH_SCORE, String(this.highScore));
+                    this.ui.bestScoreHud.textContent = this.highScore;
+
+                    if (!this.recordBrokenThisRun && prevHigh > 0) {
+                        this.recordBrokenThisRun = true;
+                        this.audio.playCelebration();
+                        this.spawnFloatingText(0, current.y + BLOCK_HEIGHT + 30, '★ REKOR BARU!', '#fde047');
+                    }
+
+                    // Cek apakah ada tema baru yang terbuka
+                    BLOCK_THEMES.forEach(theme => {
+                        if (prevHigh < theme.unlockScore && this.highScore >= theme.unlockScore) {
+                            this.showToast(`🎨 Tema Baru Terbuka: ${theme.name}!`);
+                        }
+                    });
+                }
+
+                if (floorsBuilt > this.highFloor) {
+                    this.highFloor = floorsBuilt;
+                    localStorage.setItem(STORAGE_KEYS.HIGH_FLOOR, String(this.highFloor));
+                }
+
+                // Munculkan blok berikutnya
+                this.spawnNextBlock();
+            }
+
+            triggerGameOver() {
+                this.state = 'GAMEOVER';
+                this.gameOverTimestamp = performance.now();
+                this.audio.playGameOver();
+                this.vibrate([40, 50, 70]);
+                this.triggerShake(0.25, 8);
+
+                // Bersihkan efek Fever & sembunyikan HUD bermain
+                this.ui.feverVignette.classList.remove('fever-active');
+                this.ui.comboIndicator.classList.add('opacity-0', 'scale-90');
+                this.ui.scoreContainer.classList.add('opacity-0');
+
+                // Zoom-out kamera untuk memamerkan seluruh menara yang dibangun
+                const floorsBuilt = Math.max(0, this.stack.length - 1);
+                const totalTowerHeight = this.stack.length * BLOCK_HEIGHT;
+                const desiredVisibleHeight = Math.max(420, totalTowerHeight + 180);
+                this.targetCameraZoom = clamp(640 / desiredVisibleHeight, 0.34, 1.0);
+                this.targetCameraY = totalTowerHeight * 0.44;
+
+                // Isi ringkasan skor di layar Game Over
+                this.ui.finalScore.textContent = this.score;
+                this.ui.finalFloors.textContent = floorsBuilt;
+                this.ui.finalMaxCombo.textContent = `${this.maxCombo}x`;
+                this.ui.finalBest.textContent = this.highScore;
+
+                if (this.recordBrokenThisRun || (this.score > 0 && this.score >= this.highScore && floorsBuilt > 0)) {
+                    this.ui.newRecordBadge.classList.remove('hidden');
+                } else {
+                    this.ui.newRecordBadge.classList.add('hidden');
+                }
+
+                this.updateMissionAndRankUI();
+                this.renderThemeList();
+                this.ui.gameOverOverlay.classList.remove('hidden');
+            }
+
+            triggerShake(duration, intensity) {
+                this.shakeTime = duration;
+                this.shakeIntensity = intensity;
+            }
+
+            updateScoreUI(animateBump) {
+                this.ui.scoreDisplay.textContent = this.score;
+                if (animateBump) {
+                    this.ui.scoreDisplay.classList.add('score-bump');
+                    setTimeout(() => {
+                        this.ui.scoreDisplay.classList.remove('score-bump');
+                    }, 120);
+                }
+            }
+
+            updateComboUI() {
+                if (this.combo >= 2 && this.state === 'PLAYING') {
+                    const isFever = this.combo >= WIDEN_COMBO_START;
+                    this.ui.comboText.textContent = isFever
+                        ? `FEVER 2X • COMBO x${this.combo}`
+                        : `COMBO x${this.combo}`;
+                    this.ui.comboIndicator.classList.remove('opacity-0', 'scale-90');
+
+                    if (isFever) {
+                        this.ui.comboIndicator.classList.add('bg-amber-400/30', 'border-amber-300/60', 'text-amber-200');
+                        this.ui.feverVignette.classList.add('fever-active');
+                    } else {
+                        this.ui.comboIndicator.classList.remove('bg-amber-400/30', 'border-amber-300/60', 'text-amber-200');
+                        this.ui.feverVignette.classList.remove('fever-active');
+                    }
+                } else {
+                    this.ui.comboIndicator.classList.add('opacity-0', 'scale-90');
+                    this.ui.feverVignette.classList.remove('fever-active');
+                }
+            }
+
+            // --- EFEK PARTIKEL & GELOMBANG CAHAYA ---
+            spawnRipple(x, y, width, height, isSpecial) {
+                this.ripples.push({
+                    x,
+                    y,
+                    width,
+                    height,
+                    expand: 0,
+                    maxExpand: isSpecial ? 42 : 26,
+                    alpha: isSpecial ? 0.9 : 0.65,
+                    color: isSpecial ? '#fde047' : '#ffffff'
+                });
+            }
+
+            spawnSparkles(x, y, width, count) {
+                for (let i = 0; i < count; i++) {
+                    const px = x + (Math.random() - 0.5) * width;
+                    const py = y + Math.random() * BLOCK_HEIGHT;
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 40 + Math.random() * 130;
+                    this.particles.push({
+                        x: px,
+                        y: py,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed + 45,
+                        r: 1.8 + Math.random() * 2.6,
+                        life: 0.45 + Math.random() * 0.35,
+                        maxLife: 0.8,
+                        color: Math.random() > 0.35 ? '#ffffff' : '#fde047',
+                        gravity: 160
+                    });
+                }
+            }
+
+            spawnSliceParticles(edgeX, y, color) {
+                for (let i = 0; i < 8; i++) {
+                    this.particles.push({
+                        x: edgeX + (Math.random() - 0.5) * 6,
+                        y: y + Math.random() * BLOCK_HEIGHT,
+                        vx: (Math.random() - 0.5) * 90,
+                        vy: 30 + Math.random() * 80,
+                        r: 1.5 + Math.random() * 2,
+                        life: 0.35 + Math.random() * 0.25,
+                        maxLife: 0.6,
+                        color: color.light,
+                        gravity: 420
+                    });
+                }
+            }
+
+            spawnFloatingText(x, y, text, color = '#ffffff') {
+                this.floatingTexts.push({
+                    x,
+                    y,
+                    vy: 42,
+                    text,
+                    color,
+                    life: 1.0
+                });
+            }
+
+            // --- EVENT LISTENERS (KEYBOARD, MOUSE & TOUCH) ---
+            bindEvents() {
+                window.addEventListener('resize', () => this.resize());
+
+                window.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
+                        // Jangan jalankan aksi game jika modal tema sedang terbuka
+                        if (!this.ui.themeModal.classList.contains('hidden')) {
+                            if (e.code === 'Space' || e.code === 'Enter') {
+                                this.ui.themeModal.classList.add('hidden');
+                            }
+                            return;
+                        }
+                        e.preventDefault();
+                        if (e.repeat) return;
+                        this.handlePrimaryAction();
+                    }
+                });
+
+                // Input sentuh/klik langsung pada canvas dengan latensi nol
+                this.canvas.addEventListener('pointerdown', (e) => {
+                    if (!this.ui.themeModal.classList.contains('hidden')) return;
+                    e.preventDefault();
+                    this.handlePrimaryAction();
+                });
+
+                this.ui.startBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.startGame();
+                });
+
+                this.ui.restartBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.startGame();
+                });
+
+                this.ui.shareBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.copyScoreSummary();
+                });
+
+                this.ui.soundToggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isMuted = this.audio.toggleMute();
+                    this.updateSoundIcons();
+                    this.showToast(isMuted ? '🔇 Suara dimatikan' : '🔊 Suara diaktifkan');
+                });
+
+                this.ui.themeToggleBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.renderThemeList();
+                    this.ui.themeModal.classList.remove('hidden');
+                });
+
+                this.ui.closeThemeBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.ui.themeModal.classList.add('hidden');
+                });
+
+                this.ui.themeModal.addEventListener('click', (e) => {
+                    if (e.target === this.ui.themeModal) {
+                        this.ui.themeModal.classList.add('hidden');
+                    }
+                });
+            }
+
+            handlePrimaryAction() {
+                if (this.state === 'MENU') {
+                    this.startGame();
+                } else if (this.state === 'PLAYING') {
+                    this.placeBlock();
+                } else if (this.state === 'GAMEOVER') {
+                    // Jeda singkat 350ms agar pemain tidak tidak sengaja restart saat baru kalah
+                    if (performance.now() - this.gameOverTimestamp > 350) {
+                        this.startGame();
+                    }
+                }
+            }
+
+            // --- UPDATE LOOP (FISIKA, KAMERA & ANIMASI) ---
+            update(dt) {
+                this.elapsedTime += dt;
+
+                // 1. Gerakan blok bolak-balik secara horizontal
+                if (this.state === 'PLAYING' && this.movingBlock) {
+                    this.movingBlock.x += this.movingBlock.direction * this.movingBlock.speed * dt;
+                    if (this.movingBlock.x > MOVE_BOUNDS) {
+                        this.movingBlock.x = MOVE_BOUNDS;
+                        this.movingBlock.direction = -1;
+                    } else if (this.movingBlock.x < -MOVE_BOUNDS) {
+                        this.movingBlock.x = -MOVE_BOUNDS;
+                        this.movingBlock.direction = 1;
+                    }
+                }
+
+                // 2. Redupkan kilau & pegas blok di tumpukan
+                for (let i = Math.max(0, this.stack.length - 8); i < this.stack.length; i++) {
+                    const b = this.stack[i];
+                    if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 2.8);
+                    if (b.squash > 0) b.squash = Math.max(0, b.squash - dt * 5.2);
+                }
+
+                // 3. Interpolasi kamera vertikal & zoom secara mulus
+                const camLerp = 1 - Math.exp(-6.5 * dt);
+                this.cameraY = lerp(this.cameraY, this.targetCameraY, camLerp);
+                this.cameraZoom = lerp(this.cameraZoom, this.targetCameraZoom, camLerp * 0.75);
+
+                // 4. Redam screen-shake
+                if (this.shakeTime > 0) {
+                    this.shakeTime = Math.max(0, this.shakeTime - dt);
+                }
+
+                // 5. Fisika potongan blok jatuh (gravitasi + rotasi)
+                for (let i = this.fallingPieces.length - 1; i >= 0; i--) {
+                    const p = this.fallingPieces[i];
+                    p.vy -= GRAVITY * dt;
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.angle += p.vAngle * dt;
+                    p.alpha -= dt * 1.15;
+                    if (p.alpha <= 0) {
+                        this.fallingPieces.splice(i, 1);
+                    }
+                }
+
+                // 6. Efek gelombang cahaya (ripples)
+                for (let i = this.ripples.length - 1; i >= 0; i--) {
+                    const r = this.ripples[i];
+                    r.expand += (r.maxExpand - r.expand) * Math.min(1, dt * 10);
+                    r.alpha -= dt * 1.65;
+                    if (r.alpha <= 0) {
+                        this.ripples.splice(i, 1);
+                    }
+                }
+
+                // 7. Partikel kilau & serpihan
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const pt = this.particles[i];
+                    pt.vy -= pt.gravity * dt;
+                    pt.x += pt.vx * dt;
+                    pt.y += pt.vy * dt;
+                    pt.life -= dt;
+                    if (pt.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+
+                // 8. Teks melayang ("PERFECT!", "FEVER!", "MELEBAR!")
+                for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+                    const ft = this.floatingTexts[i];
+                    ft.y += ft.vy * dt;
+                    ft.vy *= Math.pow(0.25, dt);
+                    ft.life -= dt * 1.1;
+                    if (ft.life <= 0) {
+                        this.floatingTexts.splice(i, 1);
+                    }
+                }
+
+                // 9. Awan latar melayang pelan
+                for (const c of this.clouds) {
+                    c.x += c.speed * dt;
+                    if (c.x > 1.2) c.x = -0.25;
+                }
+
+                // 10. Bintang jatuh di ketinggian malam & luar angkasa
+                const currentFloor = Math.max(0, this.stack.length - 1);
+                if (currentFloor >= 34) {
+                    this.nextShootingStarTimer -= dt;
+                    if (this.nextShootingStarTimer <= 0) {
+                        this.nextShootingStarTimer = 2.8 + Math.random() * 4.5;
+                        this.shootingStars.push({
+                            x: Math.random() * 0.8 + 0.1,
+                            y: Math.random() * 0.35 + 0.05,
+                            vx: -0.38 - Math.random() * 0.2,
+                            vy: 0.18 + Math.random() * 0.12,
+                            life: 1.0
+                        });
+                    }
+                }
+
+                for (let i = this.shootingStars.length - 1; i >= 0; i--) {
+                    const ss = this.shootingStars[i];
+                    ss.x += ss.vx * dt;
+                    ss.y += ss.vy * dt;
+                    ss.life -= dt * 1.4;
+                    if (ss.life <= 0) {
+                        this.shootingStars.splice(i, 1);
+                    }
+                }
+            }
+
+            // --- RENDER LOOP (VISUAL 2.5D MINIMALIS MODERN) ---
+            render() {
+                const ctx = this.ctx;
+                const w = this.width;
+                const h = this.height;
+                const currentFloor = Math.max(0, this.stack.length - 1);
+                const sky = getSkyColors(currentFloor);
+
+                // 1. Gradien langit berdasarkan ketinggian
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+                bgGrad.addColorStop(0, sky.topCss);
+                bgGrad.addColorStop(1, sky.bottomCss);
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // 2. Efek Aurora lembut di lapisan stratosfer / kosmik (lantai 55+)
+                if (currentFloor >= 55) {
+                    const auroraAlpha = clamp((currentFloor - 55) / 20, 0, 0.28);
+                    ctx.save();
+                    const wave = Math.sin(this.elapsedTime * 0.7) * 40;
+                    const auroraGrad = ctx.createLinearGradient(0, h * 0.08 + wave, w, h * 0.42 - wave);
+                    auroraGrad.addColorStop(0, `rgba(16, 185, 129, 0)`);
+                    auroraGrad.addColorStop(0.35, `rgba(52, 211, 153, ${auroraAlpha})`);
+                    auroraGrad.addColorStop(0.68, `rgba(56, 189, 248, ${auroraAlpha * 0.85})`);
+                    auroraGrad.addColorStop(1, `rgba(168, 85, 247, 0)`);
+                    ctx.fillStyle = auroraGrad;
+                    ctx.fillRect(0, 0, w, h * 0.55);
+                    ctx.restore();
+                }
+
+                // 3. Bintang berkelip di langit malam & luar angkasa
+                if (sky.stars > 0.02) {
+                    ctx.save();
+                    for (const s of this.stars) {
+                        const twinkle = 0.45 + 0.55 * Math.sin(this.elapsedTime * s.speed + s.phase);
+                        ctx.globalAlpha = sky.stars * twinkle;
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Bintang jatuh
+                    for (const ss of this.shootingStars) {
+                        const sx = ss.x * w;
+                        const sy = ss.y * h;
+                        const tailX = sx - ss.vx * 95;
+                        const tailY = sy - ss.vy * 95;
+                        const grad = ctx.createLinearGradient(sx, sy, tailX, tailY);
+                        grad.addColorStop(0, `rgba(255, 255, 255, ${ss.life})`);
+                        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                        ctx.strokeStyle = grad;
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(sx, sy);
+                        ctx.lineTo(tailX, tailY);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // 4. Awan minimalis melayang di lapisan bawah
+                if (currentFloor < 34) {
+                    const cloudFade = clamp(1 - (currentFloor - 18) / 16, 0, 1);
+                    ctx.save();
+                    for (const c of this.clouds) {
+                        ctx.globalAlpha = c.opacity * cloudFade;
+                        ctx.fillStyle = '#ffffff';
+                        const cx = c.x * w;
+                        const cy = c.y * h + (this.cameraY * 0.08) % (h * 0.4);
+                        ctx.beginPath();
+                        ctx.roundRect(cx, cy, c.w, c.h, c.h / 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                // 5. Transformasi kamera dunia ke layar
+                const scale = this.getWorldScale();
+                const centerX = w / 2;
+                const baseScreenY = h * 0.72;
+
+                let shakeX = 0;
+                let shakeY = 0;
+                if (this.shakeTime > 0) {
+                    shakeX = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+                    shakeY = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+                }
+
+                const toScreenX = (worldX) => centerX + worldX * scale;
+                const toScreenY = (worldY) => baseScreenY - (worldY - this.cameraY) * scale;
+
+                ctx.save();
+                ctx.translate(shakeX, shakeY);
+
+                // 6. Garis fisik "REKOR LANTAI" di langit (jika rekor >= 3)
+                if (this.highFloor >= 3) {
+                    const recordWorldY = this.highFloor * BLOCK_HEIGHT;
+                    const recordScreenY = toScreenY(recordWorldY);
+                    if (recordScreenY > -40 && recordScreenY < h + 40) {
+                        ctx.save();
+                        ctx.strokeStyle = 'rgba(253, 224, 71, 0.52)';
+                        ctx.lineWidth = 1.5;
+                        ctx.setLineDash([7, 7]);
+                        ctx.beginPath();
+                        ctx.moveTo(24, recordScreenY);
+                        ctx.lineTo(w - 24, recordScreenY);
+                        ctx.stroke();
+
+                        ctx.setLineDash([]);
+                        ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+                        ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+                        ctx.textAlign = 'right';
+                        ctx.fillText(`REKOR LANTAI ${this.highFloor}`, w - 28, recordScreenY - 7);
+                        ctx.restore();
+                    }
+                }
+
+                // 7. Tiang pondasi lembut di bawah blok dasar (memperkuat kesan menara tinggi)
+                if (this.stack.length > 0) {
+                    const baseBlock = this.stack[0];
+                    const bx = toScreenX(baseBlock.x - baseBlock.width / 2);
+                    const by = toScreenY(baseBlock.y);
+                    const bw = baseBlock.width * scale;
+                    if (by < h + 20) {
+                        const pillarGrad = ctx.createLinearGradient(0, by, 0, h + 40);
+                        pillarGrad.addColorStop(0, 'rgba(15, 23, 42, 0.34)');
+                        pillarGrad.addColorStop(1, 'rgba(15, 23, 42, 0.04)');
+                        ctx.fillStyle = pillarGrad;
+                        ctx.fillRect(bx, by, bw, Math.max(0, h - by + 40));
+                    }
+                }
+
+                // 8. Gambar seluruh blok yang sudah tertumpuk (culling blok di luar layar)
+                const isFeverActive = this.combo >= WIDEN_COMBO_START && this.state === 'PLAYING';
+                for (let i = 0; i < this.stack.length; i++) {
+                    const block = this.stack[i];
+                    const screenBottomY = toScreenY(block.y);
+                    const screenTopY = toScreenY(block.y + block.height);
+                    if (screenBottomY < -60 || screenTopY > h + 60) continue;
+
+                    const isTopBlock = i === this.stack.length - 1;
+                    this.drawBlock(ctx, block, toScreenX, toScreenY, scale, isFeverActive && isTopBlock, false);
+                }
+
+                // 9. Gambar blok aktif yang sedang bergerak bolak-balik
+                if (this.movingBlock && this.state === 'PLAYING') {
+                    const prev = this.stack[this.stack.length - 1];
+                    const isAligned = prev && Math.abs(this.movingBlock.x - prev.x) <= PERFECT_TOLERANCE;
+                    this.drawBlock(ctx, this.movingBlock, toScreenX, toScreenY, scale, isFeverActive, isAligned);
+                }
+
+                // 10. Gambar potongan blok yang sedang jatuh dengan gravitasi & rotasi
+                for (const piece of this.fallingPieces) {
+                    ctx.save();
+                    ctx.globalAlpha = clamp(piece.alpha, 0, 1);
+                    const px = toScreenX(piece.x);
+                    const py = toScreenY(piece.y + piece.height / 2);
+                    ctx.translate(px, py);
+                    ctx.rotate(piece.angle);
+
+                    const pw = piece.width * scale;
+                    const ph = piece.height * scale;
+                    ctx.fillStyle = piece.color.main;
+                    ctx.beginPath();
+                    ctx.roundRect(-pw / 2, -ph / 2, pw, ph, 4 * scale);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 11. Efek gelombang cahaya (ripples) & partikel kilau
+                for (const r of this.ripples) {
+                    ctx.save();
+                    ctx.globalAlpha = clamp(r.alpha, 0, 1);
+                    ctx.strokeStyle = r.color;
+                    ctx.lineWidth = 2.5 * scale;
+                    const rx = toScreenX(r.x - (r.width + r.expand) / 2);
+                    const ry = toScreenY(r.y + r.height + r.expand * 0.25);
+                    const rw = (r.width + r.expand) * scale;
+                    const rh = (r.height + r.expand * 0.5) * scale;
+                    ctx.beginPath();
+                    ctx.roundRect(rx, ry, rw, rh, 6 * scale);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                for (const pt of this.particles) {
+                    ctx.save();
+                    ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+                    ctx.fillStyle = pt.color;
+                    ctx.beginPath();
+                    ctx.arc(toScreenX(pt.x), toScreenY(pt.y), pt.r * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 12. Teks melayang ("PERFECT!", "FEVER!", "MELEBAR!")
+                for (const ft of this.floatingTexts) {
+                    ctx.save();
+                    ctx.globalAlpha = clamp(ft.life, 0, 1);
+                    ctx.font = `800 ${Math.round(15 * Math.max(0.85, scale))}px "Plus Jakarta Sans", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(15, 23, 42, 0.45)';
+                    ctx.shadowBlur = 8;
+                    ctx.fillStyle = ft.color;
+                    ctx.fillText(ft.text, toScreenX(ft.x), toScreenY(ft.y));
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            // Menggambar satu blok 2.5D dengan bevel atas, gradien, pegas mendarat, dan kilau
+            drawBlock(ctx, block, toScreenX, toScreenY, scale, isFeverGlow, isAligned = false) {
+                const squashVal = block.squash || 0;
+                const scaleX = 1 + Math.sin(squashVal * Math.PI) * 0.055;
+                const scaleY = 1 - Math.sin(squashVal * Math.PI) * 0.14;
+
+                const bw = block.width * scale * scaleX;
+                const bh = block.height * scale * scaleY;
+                const bevel = Math.min(BLOCK_BEVEL * scale, bh * 0.28);
+
+                const centerScreenX = toScreenX(block.x);
+                const bottomScreenY = toScreenY(block.y);
+                const left = centerScreenX - bw / 2;
+                const top = bottomScreenY - bh;
+                const radius = Math.min(5 * scale, bw / 4);
+
+                ctx.save();
+
+                // Aura cahaya lembut untuk Fever Mode atau Blok Emas
+                if (isFeverGlow || block.isGolden) {
+                    ctx.shadowColor = block.isGolden ? 'rgba(253, 224, 71, 0.85)' : block.color.glow;
+                    ctx.shadowBlur = (block.isGolden ? 20 : 16) * scale;
+                }
+
+                // Sisi depan blok (gradien vertikal lembut)
+                const bodyGrad = ctx.createLinearGradient(left, top, left, bottomScreenY);
+                bodyGrad.addColorStop(0, block.color.main);
+                bodyGrad.addColorStop(1, block.color.dark);
+                ctx.fillStyle = bodyGrad;
+                ctx.beginPath();
+                ctx.roundRect(left, top, bw, bh, radius);
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+
+                // Sisi bevel atas 2.5D (lebih terang agar blok tampak berdimensi)
+                ctx.fillStyle = block.color.light;
+                ctx.beginPath();
+                ctx.roundRect(left, top, bw, bevel, [radius, radius, 1, 1]);
+                ctx.fill();
+
+                // Garis tepi bercahaya saat blok aktif tepat di zona Perfect!
+                if (isAligned) {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.lineWidth = 2 * scale;
+                    ctx.beginPath();
+                    ctx.roundRect(left, top, bw, bh, radius);
+                    ctx.stroke();
+                }
+
+                // Kilau putih cepat saat blok baru mendarat presisi
+                if (block.flash > 0.01) {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${block.flash * 0.72})`;
+                    ctx.beginPath();
+                    ctx.roundRect(left, top, bw, bh, radius);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+
+            // Memulai loop animasi 60fps+
+            startLoop() {
+                const tick = (now) => {
+                    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
+                    this.lastTime = now;
+
+                    this.update(dt);
+                    this.render();
+                    requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            }
+        }
+
+        // Inisialisasi game setelah seluruh halaman siap
+        window.addEventListener('load', () => {
+            const game = new MenaraTumpukGame();
+            game.startLoop();
+        });
+    </script>
+</body>
+</html>

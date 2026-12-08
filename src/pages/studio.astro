@@ -72,11 +72,14 @@ const moods = MOOD_META.map((m) => m.label);
       </div>
     </div>
 
-    <main class="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-6 sm:px-6 lg:grid-cols-12">
+    <main class="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-6 sm:px-6 lg:grid-cols-12 lg:items-start">
       <!-- Kolom Kiri: Form Tambah / Edit Karya -->
       <section class="lg:col-span-7">
-        <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs sm:p-6">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
+        <div
+          id="form-panel"
+          class="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6.25rem)] lg:overflow-hidden"
+        >
+          <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
             <div>
               <h2 id="form-heading" class="text-base font-bold">Tambah Karya Baru</h2>
               <p id="form-subheading" class="text-xs text-[var(--text-secondary)]">
@@ -92,38 +95,45 @@ const moods = MOOD_META.map((m) => m.label);
             </button>
           </div>
 
-          <!-- Impor Cepat Bookmarklet -->
-          <div class="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p class="text-xs font-bold text-amber-800 dark:text-amber-300">Impor 1-Klik dari Gemini Canvas</p>
-                <p class="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                  Seret tombol ke bilah bookmark browser, lalu klik saat membuka halaman share Gemini Canvas.
-                </p>
-              </div>
-              <div class="flex items-center gap-2">
-                <a
-                  id="arca-bookmarklet-link"
-                  href="#bookmarklet"
-                  draggable="true"
-                  title="Seret tombol ini ke Bookmarks Bar browser"
-                  class="inline-flex cursor-grab items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-zinc-950 shadow-xs transition hover:bg-amber-400 active:cursor-grabbing"
-                >
-                  <span>+ Kirim ke Arca</span>
-                </a>
-                <button
-                  type="button"
-                  id="copy-bookmarklet-btn"
-                  class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
-                >
-                  Salin Kode
-                </button>
-              </div>
-            </div>
-          </div>
+          <!-- Feedback Alert (selalu terlihat di atas form) -->
+          <div id="form-feedback" class="mx-5 mt-3 hidden shrink-0 rounded-xl border px-3.5 py-2.5 text-xs sm:mx-6"></div>
 
-          <form id="studio-form" class="mt-5 space-y-5">
-            <input type="hidden" id="edit-target-id" value="" />
+          <form id="studio-form" class="flex min-h-0 flex-1 flex-col">
+            <div
+              id="form-scroll-area"
+              class="space-y-5 px-5 py-4 sm:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain"
+            >
+              <input type="hidden" id="edit-target-id" value="" />
+
+              <!-- Impor Cepat Bookmarklet -->
+              <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-bold text-amber-800 dark:text-amber-300">Impor 1-Klik dari Gemini Canvas</p>
+                    <p class="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                      Seret tombol ke bilah bookmark browser, lalu klik saat membuka halaman share Gemini Canvas.
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <a
+                      id="arca-bookmarklet-link"
+                      href="#bookmarklet"
+                      draggable="true"
+                      title="Seret tombol ini ke Bookmarks Bar browser"
+                      class="inline-flex cursor-grab items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-zinc-950 shadow-xs transition hover:bg-amber-400 active:cursor-grabbing"
+                    >
+                      <span>+ Kirim ke Arca</span>
+                    </a>
+                    <button
+                      type="button"
+                      id="copy-bookmarklet-btn"
+                      class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+                    >
+                      Salin Kode
+                    </button>
+                  </div>
+                </div>
+              </div>
 
             <!-- Pilihan Mode -->
             <div>
@@ -478,11 +488,10 @@ const moods = MOOD_META.map((m) => m.label);
               </div>
             </label>
 
-            <!-- Feedback Alert -->
-            <div id="form-feedback" class="hidden rounded-xl border px-3.5 py-2.5 text-xs"></div>
+            </div>
 
-            <!-- Submit Actions -->
-            <div class="flex flex-wrap items-center gap-3 pt-1">
+            <!-- Submit Actions (tetap terlihat di bawah form) -->
+            <div class="flex shrink-0 flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3.5 sm:px-6">
               <button
                 id="submit-btn"
                 type="submit"
@@ -504,8 +513,11 @@ const moods = MOOD_META.map((m) => m.label);
 
       <!-- Kolom Kanan: Daftar Karya di Koleksi -->
       <aside class="lg:col-span-5">
-        <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs sm:p-6">
-          <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+        <div
+          id="collection-panel"
+          class="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-xs sm:p-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6.25rem)] lg:overflow-hidden"
+        >
+          <div class="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] pb-4">
             <div>
               <h2 class="text-base font-bold">Koleksi Terkurasi</h2>
               <p class="text-xs text-[var(--text-secondary)]">
@@ -520,7 +532,10 @@ const moods = MOOD_META.map((m) => m.label);
             </a>
           </div>
 
-          <div id="projects-list" class="mt-4 space-y-3">
+          <div
+            id="projects-list"
+            class="mt-4 max-h-[65dvh] space-y-3 overflow-y-auto overscroll-contain pr-1 lg:max-h-none lg:min-h-0 lg:flex-1"
+          >
             {initialProjects.map((item) => (
               <article
                 data-project-id={item.id}
@@ -626,6 +641,7 @@ const moods = MOOD_META.map((m) => m.label);
       const statusBadge = document.getElementById('studio-status-badge');
       const staticBanner = document.getElementById('static-mode-banner');
       const form = document.getElementById('studio-form');
+      const formScrollArea = document.getElementById('form-scroll-area');
       const formHeading = document.getElementById('form-heading');
       const formSubheading = document.getElementById('form-subheading');
       const cancelEditBtn = document.getElementById('cancel-edit-btn');
@@ -828,6 +844,13 @@ const moods = MOOD_META.map((m) => m.label);
           .join('');
       }
 
+      function scrollFormToTop() {
+        if (formScrollArea) {
+          formScrollArea.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
       function resetFormToCreate() {
         editTargetInput.value = '';
         slugManuallyEdited = false;
@@ -845,6 +868,7 @@ const moods = MOOD_META.map((m) => m.label);
         submitBtn.textContent = 'Simpan & Publikasikan';
         cancelEditBtn.classList.add('hidden');
         clearFeedback();
+        scrollFormToTop();
       }
 
       function startEditing(project) {
@@ -870,7 +894,7 @@ const moods = MOOD_META.map((m) => m.label);
         submitBtn.textContent = 'Simpan Perubahan';
         cancelEditBtn.classList.remove('hidden');
         clearFeedback();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        scrollFormToTop();
       }
 
       function buildBookmarkletCode() {
@@ -1440,12 +1464,14 @@ const moods = MOOD_META.map((m) => m.label);
           projects = data.projects || projects;
           renderProjectsList();
           const savedSlug = data.project?.id || payload.id;
+          resetFormToCreate();
           if (editingId) {
-            resetFormToCreate();
             showFeedback('success', `Perubahan pada "${payload.title}" berhasil disimpan.`);
           } else {
-            resetFormToCreate();
             showFeedback('success', `Karya berhasil diterbitkan! Buka di /play/${savedSlug}`);
+            if (projectsListEl) {
+              projectsListEl.scrollTo({ top: 0, behavior: 'smooth' });
+            }
           }
         } catch (err) {
           showFeedback('error', err.message || 'Terjadi kesalahan saat menyimpan.');

@@ -1,0 +1,2721 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tepuk Nyamuk - Arcade Refleks</title>
+    <!-- Google Fonts untuk nuansa komik arcade yang ekspresif dan bersih -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================
+           RESET & VARIABEL TEMA
+           ========================================= */
+        :root {
+            --bg-dark: #0b0d17;
+            --panel-bg: rgba(18, 22, 38, 0.88);
+            --panel-border: rgba(255, 255, 255, 0.14);
+            --accent-gold: #ffd166;
+            --accent-red: #ff4d6d;
+            --accent-cyan: #00e5ff;
+            --accent-green: #7ae582;
+            --text-main: #f8f9fa;
+            --text-muted: #adb5bd;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            font-family: 'Nunito', sans-serif;
+            color: var(--text-main);
+            touch-action: none; /* Mencegah scroll/zoom saat tap cepat di mobile */
+        }
+
+        /* =========================================
+           CANVAS & OVERLAY EFEK
+           ========================================= */
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Kilatan tepi merah saat kena gigit atau salah tepuk kunang-kunang */
+        #hurt-flash {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            box-shadow: inset 0 0 90px 30px rgba(255, 42, 75, 0.85);
+            opacity: 0;
+            transition: opacity 0.12s ease-out;
+            z-index: 15;
+        }
+
+        #hurt-flash.active {
+            opacity: 1;
+        }
+
+        /* Kilatan tepi listrik biru saat Fever Mode aktif */
+        #fever-border {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            box-shadow: inset 0 0 55px 12px rgba(0, 229, 255, 0.55);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 14;
+            animation: feverPulse 0.6s infinite alternate ease-in-out;
+        }
+
+        #fever-border.active {
+            opacity: 1;
+        }
+
+        @keyframes feverPulse {
+            from { box-shadow: inset 0 0 40px 8px rgba(0, 229, 255, 0.45); }
+            to { box-shadow: inset 0 0 75px 18px rgba(0, 229, 255, 0.8); }
+        }
+
+        /* =========================================
+           HUD (HEADS-UP DISPLAY)
+           ========================================= */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 20;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        #hud.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .hud-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hud-pill {
+            background: rgba(15, 19, 34, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            border-radius: 16px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        .score-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .score-value {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--accent-gold);
+            line-height: 1.05;
+        }
+
+        .clock-value {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.1rem;
+            color: #c7d2fe;
+            font-weight: 600;
+        }
+
+        /* Nyawa (Ikon Hati) */
+        .hearts-container {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 1.25rem;
+        }
+
+        .heart {
+            display: inline-block;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+            filter: drop-shadow(0 2px 4px rgba(255, 77, 109, 0.5));
+        }
+
+        .heart.lost {
+            opacity: 0.2;
+            transform: scale(0.75);
+            filter: grayscale(1);
+        }
+
+        /* Combo & Fever Bar */
+        .hud-bottom-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .fever-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(15, 19, 34, 0.75);
+            border: 1.5px solid rgba(255, 255, 255, 0.12);
+            border-radius: 999px;
+            padding: 4px 10px;
+            width: min(230px, 55vw);
+        }
+
+        .fever-icon {
+            font-size: 1rem;
+        }
+
+        .fever-track {
+            flex: 1;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .fever-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #00e5ff, #fde047);
+            border-radius: 999px;
+            transition: width 0.15s ease-out;
+        }
+
+        .combo-badge {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #ff7b00, #ff4d6d);
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(255, 77, 109, 0.45);
+            transform: scale(0);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .combo-badge.active {
+            transform: scale(1);
+        }
+
+        /* Bar Misi Malam Dinamis */
+        .mission-row {
+            display: flex;
+            justify-content: flex-start;
+        }
+
+        .mission-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(15, 19, 34, 0.76);
+            border: 1.5px solid rgba(255, 209, 102, 0.28);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #f1f5f9;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .mission-pill.done {
+            background: rgba(16, 185, 129, 0.28);
+            border-color: #34d399;
+            transform: scale(1.06);
+        }
+
+        .mission-progress {
+            font-family: 'Fredoka', sans-serif;
+            color: var(--accent-gold);
+            font-weight: 700;
+        }
+
+        /* Tombol Kontrol HUD (Suara & Jeda) */
+        .hud-btn {
+            pointer-events: auto;
+            background: rgba(15, 19, 34, 0.8);
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            color: #fff;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            cursor: pointer;
+            transition: transform 0.12s ease, background 0.2s ease;
+        }
+
+        .hud-btn:hover {
+            background: rgba(35, 43, 72, 0.9);
+        }
+
+        .hud-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* Banner Peringatan Event (Swarm / Fever / Slow-Mo) */
+        #event-banner {
+            position: absolute;
+            top: 95px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.8);
+            background: linear-gradient(135deg, rgba(255, 77, 109, 0.95), rgba(217, 4, 41, 0.95));
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(0.95rem, 3vw, 1.25rem);
+            font-weight: 700;
+            padding: 8px 20px;
+            border-radius: 999px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 25;
+            white-space: nowrap;
+            transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        #event-banner.show {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        #event-banner.fever {
+            background: linear-gradient(135deg, #00b4d8, #0077b6);
+        }
+
+        #event-banner.slowmo {
+            background: linear-gradient(135deg, #2ec4b6, #0f766e);
+        }
+
+        #event-banner.boss {
+            background: linear-gradient(135deg, #9333ea, #e11d48);
+        }
+
+        #event-banner.mission {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        /* =========================================
+           LAYAR MODAL (START, PAUSE, GAME OVER)
+           ========================================= */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: radial-gradient(circle at center, rgba(16, 20, 38, 0.72), rgba(7, 9, 18, 0.92));
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 30;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 440px;
+            max-height: 92dvh;
+            overflow-y: auto;
+            background: var(--panel-bg);
+            border: 2px solid var(--panel-border);
+            border-radius: 26px;
+            padding: 24px 22px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+            animation: cardPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes cardPop {
+            from { transform: scale(0.9) translateY(15px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .game-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(2rem, 7vw, 2.7rem);
+            font-weight: 700;
+            line-height: 1.05;
+            background: linear-gradient(180deg, #fff5c0 0%, #ffd166 55%, #f77f00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 10px rgba(247, 127, 0, 0.35));
+            margin-bottom: 6px;
+        }
+
+        .game-subtitle {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+        }
+
+        /* Daftar Panduan Target di Start Screen */
+        .legend-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .legend-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .legend-text strong {
+            display: block;
+            font-size: 0.84rem;
+            color: #fff;
+            line-height: 1.2;
+        }
+
+        .legend-text span {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            line-height: 1.2;
+            display: block;
+        }
+
+        .highscore-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 209, 102, 0.14);
+            border: 1px solid rgba(255, 209, 102, 0.35);
+            color: var(--accent-gold);
+            font-weight: 800;
+            font-size: 0.88rem;
+            padding: 6px 14px;
+            border-radius: 999px;
+            margin-bottom: 18px;
+        }
+
+        /* Tombol Arcade Utama */
+        .btn-arcade {
+            width: 100%;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            color: #1a1004;
+            background: linear-gradient(180deg, #ffe082 0%, #ffb703 55%, #fb8500 100%);
+            border: none;
+            border-radius: 18px;
+            padding: 14px 24px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #b85600, 0 12px 24px rgba(251, 133, 0, 0.38);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+        }
+
+        .btn-arcade:hover {
+            filter: brightness(1.06);
+        }
+
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #b85600, 0 4px 10px rgba(251, 133, 0, 0.35);
+        }
+
+        .btn-secondary {
+            width: 100%;
+            margin-top: 10px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #e2e8f0;
+            background: rgba(255, 255, 255, 0.09);
+            border: 1.5px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 11px 18px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        /* Statistik Game Over */
+        .rank-badge {
+            display: inline-block;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            padding: 5px 16px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #7c3aed, #ec4899);
+            color: #fff;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 14px rgba(236, 72, 153, 0.4);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 14px 0 16px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 14px;
+            padding: 10px 8px;
+        }
+
+        .stat-box .label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 800;
+        }
+
+        .stat-box .val {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.4rem;
+            color: #fff;
+            margin-top: 2px;
+        }
+
+        .extra-stats {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .extra-chip {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+
+        .extra-chip b {
+            color: var(--accent-gold);
+        }
+
+        .tease-msg {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            margin-bottom: 16px;
+            min-height: 20px;
+        }
+
+        .tip-footer {
+            margin-top: 14px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        /* Responsif untuk layar HP kecil */
+        @media (max-width: 480px) {
+            #hud { padding: 10px 10px; }
+            .hud-pill { padding: 5px 10px; border-radius: 13px; }
+            .score-value { font-size: 1.25rem; }
+            .modal-card { padding: 20px 16px; }
+            .legend-grid { gap: 8px; }
+            .legend-item { padding: 8px; gap: 8px; }
+        }
+    </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- Canvas Utama Permainan -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Efek Visual Tepi Layar -->
+        <div id="hurt-flash"></div>
+        <div id="fever-border"></div>
+
+        <!-- Banner Event Dinamis -->
+        <div id="event-banner">⚡ MODE RAKET LISTRIK! ⚡</div>
+
+        <!-- HUD Permainan -->
+        <div id="hud">
+            <div class="hud-top-row">
+                <div class="hud-group">
+                    <div class="hud-pill">
+                        <div>
+                            <div class="score-label">Skor</div>
+                            <div class="score-value" id="hud-score">0</div>
+                        </div>
+                    </div>
+                    <div class="hud-pill">
+                        <span>🌙</span>
+                        <div class="clock-value" id="hud-clock">22:00</div>
+                    </div>
+                </div>
+
+                <div class="hud-group">
+                    <div class="hud-pill">
+                        <div class="hearts-container" id="hud-hearts">
+                            <span class="heart">❤️</span>
+                            <span class="heart">❤️</span>
+                            <span class="heart">❤️</span>
+                        </div>
+                    </div>
+                    <button class="hud-btn" id="btn-mute" title="Suara" aria-label="Toggle Suara">🔊</button>
+                    <button class="hud-btn" id="btn-pause" title="Jeda" aria-label="Jeda Game">⏸️</button>
+                </div>
+            </div>
+
+            <div class="hud-bottom-row">
+                <div class="fever-wrap" title="Isi penuh untuk Raket Listrik!">
+                    <span class="fever-icon">⚡</span>
+                    <div class="fever-track">
+                        <div class="fever-fill" id="fever-fill"></div>
+                    </div>
+                </div>
+                <div class="combo-badge" id="hud-combo">COMBO x2</div>
+            </div>
+
+            <div class="mission-row">
+                <div class="mission-pill" id="hud-mission">
+                    <span>🎯</span>
+                    <span id="mission-text">Misi: Tepuk 5 Nyamuk</span>
+                    <span class="mission-progress" id="mission-progress">0/5</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- LAYAR START -->
+        <div class="modal-overlay" id="start-modal">
+            <div class="modal-card">
+                <div style="font-size: 2.8rem; margin-bottom: 4px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.4));">🦟💥</div>
+                <h1 class="game-title">TEPUK NYAMUK</h1>
+                <p class="game-subtitle">Jaga kamarmu tetap aman sebelum kamu digigit!</p>
+
+                <div class="highscore-chip">
+                    🏆 Rekor Terbaik: <span id="start-highscore">0</span>
+                </div>
+
+                <div class="legend-grid">
+                    <div class="legend-item">
+                        <div class="legend-icon" style="background: rgba(255, 77, 109, 0.2);">🦟</div>
+                        <div class="legend-text">
+                            <strong>Nyamuk (+1)</strong>
+                            <span>Tepuk sebelum memerah & menggigit!</span>
+                        </div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon" style="background: rgba(255, 209, 102, 0.22);">✨</div>
+                        <div class="legend-text">
+                            <strong>Nyamuk Emas (+3)</strong>
+                            <span>Gesit! Isi bar Raket Listrik lebih cepat.</span>
+                        </div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon" style="background: rgba(122, 229, 130, 0.2);">🪲</div>
+                        <div class="legend-text">
+                            <strong>Kunang-Kunang</strong>
+                            <span>Jangan ditepuk! Kurangi nyawa & combo.</span>
+                        </div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon" style="background: rgba(0, 229, 255, 0.2);">🌀</div>
+                        <div class="legend-text">
+                            <strong>Obat Nyamuk</strong>
+                            <span>Tepuk untuk efek Slow-Mo 5 detik!</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-arcade" id="btn-start">MULAI TEPUK!</button>
+                <p class="tip-footer">💡 Tip: Tepuk 2+ nyamuk sekaligus untuk <b>Multi-Plak</b> & isi bar ⚡ <b>Raket Listrik</b>!</p>
+            </div>
+        </div>
+
+        <!-- LAYAR JEDA (PAUSE) -->
+        <div class="modal-overlay hidden" id="pause-modal">
+            <div class="modal-card" style="max-width: 340px;">
+                <h2 class="game-title" style="font-size: 2rem;">DIJEDA</h2>
+                <p class="game-subtitle">Nyamuknya ikut berhenti sebentar...</p>
+                <button class="btn-arcade" id="btn-resume">LANJUTKAN</button>
+                <button class="btn-secondary" id="btn-restart-pause">ULANG DARI AWAL</button>
+            </div>
+        </div>
+
+        <!-- LAYAR GAME OVER -->
+        <div class="modal-overlay hidden" id="gameover-modal">
+            <div class="modal-card">
+                <div style="font-size: 2.3rem; margin-bottom: 4px;">😵‍💫🦟</div>
+                <h2 class="game-title" style="font-size: 2.2rem;">KAMU DIGIGIT!</h2>
+                <div class="rank-badge" id="go-rank">Penjaga Kelambu</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="label">Skor Akhir</div>
+                        <div class="val" id="go-score" style="color: var(--accent-gold);">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">High Score</div>
+                        <div class="val" id="go-highscore" style="color: var(--accent-green);">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">Akurasi Tepukan</div>
+                        <div class="val" id="go-accuracy">0%</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">Combo Terbaik</div>
+                        <div class="val" id="go-maxcombo">0x</div>
+                    </div>
+                </div>
+
+                <div class="extra-stats">
+                    <span class="extra-chip">💥 Multi-Plak: <b id="go-multikill">0</b></span>
+                    <span class="extra-chip">👑 Raja KO: <b id="go-bosses">0</b></span>
+                    <span class="extra-chip">🎯 Misi: <b id="go-missions">0</b></span>
+                </div>
+
+                <div class="tease-msg" id="go-tease"></div>
+
+                <button class="btn-arcade" id="btn-retry">MAIN LAGI!</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        /* =========================================================
+           1. REFERENSI DOM & DETEKSI PERANGKAT
+           ========================================================= */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const hudEl = document.getElementById('hud');
+        const scoreEl = document.getElementById('hud-score');
+        const clockEl = document.getElementById('hud-clock');
+        const heartsEl = document.getElementById('hud-hearts');
+        const comboEl = document.getElementById('hud-combo');
+        const feverFillEl = document.getElementById('fever-fill');
+        const hurtFlashEl = document.getElementById('hurt-flash');
+        const feverBorderEl = document.getElementById('fever-border');
+        const eventBannerEl = document.getElementById('event-banner');
+        const missionPillEl = document.getElementById('hud-mission');
+        const missionTextEl = document.getElementById('mission-text');
+        const missionProgressEl = document.getElementById('mission-progress');
+
+        const startModal = document.getElementById('start-modal');
+        const pauseModal = document.getElementById('pause-modal');
+        const gameOverModal = document.getElementById('gameover-modal');
+
+        const startHighScoreEl = document.getElementById('start-highscore');
+        const goScoreEl = document.getElementById('go-score');
+        const goHighScoreEl = document.getElementById('go-highscore');
+        const goAccuracyEl = document.getElementById('go-accuracy');
+        const goMaxComboEl = document.getElementById('go-maxcombo');
+        const goMultiKillEl = document.getElementById('go-multikill');
+        const goBossesEl = document.getElementById('go-bosses');
+        const goMissionsEl = document.getElementById('go-missions');
+        const goRankEl = document.getElementById('go-rank');
+        const goTeaseEl = document.getElementById('go-tease');
+
+        const btnStart = document.getElementById('btn-start');
+        const btnRetry = document.getElementById('btn-retry');
+        const btnMute = document.getElementById('btn-mute');
+        const btnPause = document.getElementById('btn-pause');
+        const btnResume = document.getElementById('btn-resume');
+        const btnRestartPause = document.getElementById('btn-restart-pause');
+
+        // Deteksi layar sentuh untuk penyesuaian hitbox & perilaku sorot cahaya
+        let isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+        /* =========================================================
+           2. PENYIMPANAN HIGH SCORE (LOCALSTORAGE AMAN)
+           ========================================================= */
+        const STORAGE_KEY = 'tepuk_nyamuk_highscore_v1';
+        let highScore = 0;
+
+        function loadHighScore() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                highScore = saved ? parseInt(saved, 10) || 0 : 0;
+            } catch (e) {
+                highScore = 0;
+            }
+            startHighScoreEl.textContent = highScore;
+        }
+
+        function saveHighScore(val) {
+            highScore = val;
+            try {
+                localStorage.setItem(STORAGE_KEY, String(val));
+            } catch (e) {
+                // Abaikan jika localStorage diblokir
+            }
+        }
+
+        /* =========================================================
+           3. MESIN AUDIO PROSEDURAL (WEB AUDIO API)
+           ========================================================= */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.buzzOsc = null;
+                this.buzzGain = null;
+                this.buzzLfo = null;
+            }
+
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            this.ctx = new AudioCtx();
+                            this._setupBuzzing();
+                        }
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (e) {
+                    // Audio tidak didukung, game tetap berjalan normal
+                }
+            }
+
+            // Dengungan nyamuk halus saat ada nyamuk memerah (mau menggigit)
+            _setupBuzzing() {
+                if (!this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const lfo = this.ctx.createOscillator();
+                    const lfoGain = this.ctx.createGain();
+                    const filter = this.ctx.createBiquadFilter();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = 'sawtooth';
+                    osc.frequency.value = 430;
+
+                    lfo.type = 'sine';
+                    lfo.frequency.value = 18;
+                    lfoGain.gain.value = 28;
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(osc.frequency);
+
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 1100;
+                    filter.Q.value = 3.5;
+
+                    gain.gain.value = 0;
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start();
+                    lfo.start();
+
+                    this.buzzOsc = osc;
+                    this.buzzLfo = lfo;
+                    this.buzzGain = gain;
+                } catch (e) {}
+            }
+
+            setBuzzLevel(level) {
+                if (!this.ctx || !this.buzzGain) return;
+                const target = this.muted ? 0 : Math.min(0.055, level * 0.055);
+                this.buzzGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.08);
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.muted) this.setBuzzLevel(0);
+                return this.muted;
+            }
+
+            // Efek suara tepukan renyah ("PLAK!") atau sengatan ("ZZZT!")
+            playSlap(isHit, isFever, multiCount = 1) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+
+                    // 1. Noise burst untuk suara tepukan tangan renyah
+                    const bufferSize = Math.floor(this.ctx.sampleRate * 0.09);
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = isHit ? (isFever ? 2400 : 1550) : 700;
+                    filter.Q.value = isHit ? 1.1 : 1.8;
+
+                    const noiseGain = this.ctx.createGain();
+                    noiseGain.gain.setValueAtTime(isHit ? 0.55 : 0.22, now);
+                    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+                    noise.connect(filter);
+                    filter.connect(noiseGain);
+                    noiseGain.connect(this.ctx.destination);
+                    noise.start(now);
+
+                    // 2. Punch rendah agar tepukan terasa berisi
+                    if (isHit) {
+                        const osc = this.ctx.createOscillator();
+                        const oscGain = this.ctx.createGain();
+                        osc.type = isFever ? 'sawtooth' : 'triangle';
+                        const baseFreq = isFever ? 520 : (190 + Math.min(multiCount, 4) * 35);
+                        osc.frequency.setValueAtTime(baseFreq, now);
+                        osc.frequency.exponentialRampToValueAtTime(isFever ? 120 : 55, now + 0.11);
+
+                        oscGain.gain.setValueAtTime(isFever ? 0.22 : 0.32, now);
+                        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+                        osc.connect(oscGain);
+                        oscGain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.12);
+                    }
+
+                    // 3. Tambahan chime ceria untuk Multi-Kill
+                    if (multiCount >= 2) {
+                        this._playNote(587.33, now + 0.02, 0.12, 'triangle', 0.16);
+                        this._playNote(880.0, now + 0.07, 0.16, 'triangle', 0.18);
+                    }
+                } catch (e) {}
+            }
+
+            playGoldBonus() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                this._playNote(783.99, now, 0.09, 'sine', 0.18);
+                this._playNote(1046.5, now + 0.06, 0.12, 'sine', 0.2);
+                this._playNote(1318.5, now + 0.12, 0.2, 'triangle', 0.18);
+            }
+
+            playPowerup() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                this._playNote(440, now, 0.12, 'sine', 0.16);
+                this._playNote(554.37, now + 0.08, 0.14, 'sine', 0.16);
+                this._playNote(659.25, now + 0.16, 0.25, 'sine', 0.18);
+            }
+
+            playFeverStart() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                    this._playNote(freq, now + idx * 0.055, 0.2, 'sawtooth', 0.11);
+                });
+            }
+
+            playHurt() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.28);
+
+                    gain.gain.setValueAtTime(0.26, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.31);
+                } catch (e) {}
+            }
+
+            playSwarmWarning() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                this._playNote(330, now, 0.15, 'square', 0.08);
+                this._playNote(330, now + 0.2, 0.18, 'square', 0.08);
+            }
+
+            playHeal() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                this._playNote(523.25, now, 0.1, 'sine', 0.18);
+                this._playNote(659.25, now + 0.08, 0.12, 'sine', 0.18);
+                this._playNote(783.99, now + 0.16, 0.22, 'triangle', 0.2);
+            }
+
+            playBossSpawn() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                this._playNote(196, now, 0.18, 'sawtooth', 0.14);
+                this._playNote(185, now + 0.16, 0.18, 'sawtooth', 0.14);
+                this._playNote(146.83, now + 0.34, 0.35, 'sawtooth', 0.16);
+            }
+
+            playBossHit() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                this._playNote(260, now, 0.09, 'square', 0.14);
+                this._playNote(180, now + 0.05, 0.11, 'triangle', 0.18);
+            }
+
+            playBossDefeat() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+                    this._playNote(freq, now + i * 0.055, 0.22, 'triangle', 0.18);
+                });
+            }
+
+            playMissionComplete() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                this._playNote(659.25, now, 0.1, 'sine', 0.16);
+                this._playNote(987.77, now + 0.09, 0.22, 'sine', 0.18);
+            }
+
+            _playNote(freq, startTime, duration, type, volume) {
+                if (!this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, startTime);
+                    gain.gain.setValueAtTime(volume, startTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(startTime);
+                    osc.stop(startTime + duration + 0.02);
+                } catch (e) {}
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /* =========================================================
+           4. STATE PERMAINAN & KONFIGURASI
+           ========================================================= */
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const state = {
+            mode: 'START', // START | PLAYING | PAUSED | GAMEOVER
+            score: 0,
+            lives: 3,
+            maxLives: 3,
+            combo: 0,
+            maxCombo: 0,
+            totalSlaps: 0,
+            hitSlaps: 0,
+            mosquitoesKilled: 0,
+            multiKills: 0,
+            bossesDefeated: 0,
+            missionsCompleted: 0,
+
+            // Misi Malam Dinamis
+            mission: null,
+
+            // Sistem Waktu & Jam Malam (mulai 22:00 = 1320 menit)
+            elapsedTime: 0,
+            nightMinutes: 22 * 60,
+
+            // Sistem Fever (Raket Listrik)
+            feverCharge: 0, // 0 - 100
+            feverActive: false,
+            feverTimer: 0,
+            feverDuration: 6.5,
+
+            // Power-up Slow-Mo (Obat Nyamuk)
+            slowMoTimer: 0,
+
+            // Swarm Event (Serbuan Nyamuk)
+            swarmActive: false,
+            swarmTimer: 0,
+            nextSwarmAt: 32,
+            lampFlicker: 0,
+
+            // Efek "Juice"
+            shakeTime: 0,
+            shakeIntensity: 0,
+            hitStopTimer: 0,
+
+            // Spawn timers
+            spawnTimer: 0,
+            fireflyTimer: 5,
+            powerupTimer: 18,
+            healTimer: 26,
+            nextBossAt: 42
+        };
+
+        // Template Misi Singkat yang terus berganti agar pemain lupa waktu
+        const MISSION_TEMPLATES = [
+            { type: 'kill', label: 'Tepuk {n} Nyamuk', baseTarget: 6, step: 3, reward: 15 },
+            { type: 'combo', label: 'Capai Combo {n}x', baseTarget: 6, step: 3, reward: 18 },
+            { type: 'multi', label: 'Lakukan {n}x Multi-Plak', baseTarget: 1, step: 1, reward: 22 },
+            { type: 'gold', label: 'Tangkap {n} Nyamuk Emas', baseTarget: 2, step: 1, reward: 20 }
+        ];
+
+        function assignNextMission() {
+            const tier = Math.floor(state.missionsCompleted / MISSION_TEMPLATES.length);
+            const idx = state.missionsCompleted % MISSION_TEMPLATES.length;
+            const tpl = MISSION_TEMPLATES[idx];
+            const target = tpl.baseTarget + tier * tpl.step;
+
+            state.mission = {
+                type: tpl.type,
+                label: tpl.label.replace('{n}', target),
+                target,
+                progress: 0,
+                reward: tpl.reward + tier * 5
+            };
+            updateHUD();
+        }
+
+        function advanceMission(type, amount = 1, isAbsolute = false) {
+            if (!state.mission || state.mission.type !== type) return;
+            state.mission.progress = isAbsolute
+                ? Math.max(state.mission.progress, amount)
+                : state.mission.progress + amount;
+
+            if (state.mission.progress >= state.mission.target) {
+                const reward = state.mission.reward;
+                state.score += reward;
+                state.missionsCompleted++;
+                sound.playMissionComplete();
+                spawnPopup(width / 2, Math.max(125, height * 0.24), `MISI SELESAI! +${reward} 🎯`, '#34d399', 1.25);
+                triggerBanner(`🎯 MISI SELESAI! BONUS +${reward} POIN`, 'mission');
+
+                missionPillEl.classList.add('done');
+                setTimeout(() => {
+                    missionPillEl.classList.remove('done');
+                    if (state.mode === 'PLAYING') assignNextMission();
+                }, 480);
+            }
+            updateHUD();
+        }
+
+        // Posisi sorot cahaya (mengikuti kursor di desktop, halus/melompat di mobile)
+        const spotlight = {
+            x: width / 2,
+            y: height / 2,
+            targetX: width / 2,
+            targetY: height / 2,
+            radius: 175,
+            autoAngle: 0,
+            lastTouchTime: 0
+        };
+
+        // Koleksi entitas aktif
+        let bugs = [];
+        let particles = [];
+        let popups = [];
+        let slapMarks = [];
+
+        /* =========================================================
+           5. FUNGSI UTILITAS & RESIZE RESPONSIF
+           ========================================================= */
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // Sesuaikan radius sorot cahaya terhadap ukuran layar
+            const minDim = Math.min(width, height);
+            spotlight.radius = Math.max(135, Math.min(230, minDim * (isTouchDevice ? 0.36 : 0.28)));
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function rand(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        function clamp(v, min, max) {
+            return Math.max(min, Math.min(max, v));
+        }
+
+        function dist(x1, y1, x2, y2) {
+            return Math.hypot(x2 - x1, y2 - y1);
+        }
+
+        function triggerBanner(text, styleClass = '') {
+            eventBannerEl.textContent = text;
+            eventBannerEl.className = '';
+            if (styleClass) eventBannerEl.classList.add(styleClass);
+            // Paksa reflow agar animasi selalu muncul
+            void eventBannerEl.offsetWidth;
+            eventBannerEl.classList.add('show');
+
+            clearTimeout(triggerBanner._timeout);
+            triggerBanner._timeout = setTimeout(() => {
+                eventBannerEl.classList.remove('show');
+            }, 2400);
+        }
+
+        function triggerHurtFlash() {
+            hurtFlashEl.classList.add('active');
+            clearTimeout(triggerHurtFlash._timeout);
+            triggerHurtFlash._timeout = setTimeout(() => {
+                hurtFlashEl.classList.remove('active');
+            }, 220);
+        }
+
+        function addScreenShake(intensity, duration) {
+            state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
+            state.shakeTime = Math.max(state.shakeTime, duration);
+        }
+
+        /* =========================================================
+           6. LOGIKA ENTITAS (NYAMUK, EMAS, KUNANG-KUNANG, OBAT NYAMUK)
+           ========================================================= */
+        function getDifficulty() {
+            // Skala progresi halus berdasarkan skor & waktu bertahan
+            const scoreFactor = state.score / 55;
+            const timeFactor = state.elapsedTime / 45;
+            return 1 + Math.min(2.4, scoreFactor * 0.65 + timeFactor * 0.45);
+        }
+
+        function spawnBug(type) {
+            const margin = 35;
+            const side = Math.floor(Math.random() * 4);
+            let x, y;
+            if (side === 0) { x = rand(margin, width - margin); y = -margin; }
+            else if (side === 1) { x = width + margin; y = rand(margin, height - margin); }
+            else if (side === 2) { x = rand(margin, width - margin); y = height + margin; }
+            else { x = -margin; y = rand(margin, height - margin); }
+
+            const diff = getDifficulty();
+            const isMobileScale = Math.min(width, height) < 500 ? 0.9 : 1;
+
+            const bug = {
+                id: Math.random().toString(36).slice(2),
+                type, // 'normal' | 'gold' | 'firefly' | 'coil'
+                x, y,
+                vx: 0, vy: 0,
+                targetX: rand(width * 0.15, width * 0.85),
+                targetY: rand(height * 0.18, height * 0.82),
+                retargetTimer: rand(0.4, 1.3),
+                age: 0,
+                wingPhase: rand(0, Math.PI * 2),
+                jitterPhase: rand(0, Math.PI * 2),
+                radius: 22 * isMobileScale,
+                speed: 110,
+                biteWarningAt: 5.5,
+                biteDuration: 2.3,
+                isDangerous: false,
+                dangerProgress: 0,
+                fleeing: false,
+                maxLife: 99
+            };
+
+            if (type === 'normal') {
+                bug.speed = (98 + rand(-15, 22)) * (0.85 + diff * 0.32);
+                bug.radius = (isTouchDevice ? 26 : 22) * isMobileScale;
+                bug.biteWarningAt = Math.max(2.9, rand(4.5, 6.2) - (diff - 1) * 0.65);
+                bug.biteDuration = Math.max(1.5, 2.3 - (diff - 1) * 0.25);
+            } else if (type === 'gold') {
+                bug.speed = (175 + rand(-10, 30)) * (0.9 + diff * 0.28);
+                bug.radius = (isTouchDevice ? 24 : 20) * isMobileScale;
+                bug.maxLife = 5.8; // Kabur kalau tidak segera ditangkap
+                bug.biteWarningAt = 99;
+            } else if (type === 'firefly') {
+                bug.speed = rand(48, 72);
+                bug.radius = 20 * isMobileScale;
+                bug.maxLife = rand(7.5, 10.5);
+                bug.biteWarningAt = 99;
+            } else if (type === 'coil') {
+                bug.speed = 55;
+                bug.radius = 25 * isMobileScale;
+                bug.maxLife = 9.0;
+                bug.biteWarningAt = 99;
+                // Melintas dari kiri ke kanan atau sebaliknya
+                bug.x = Math.random() < 0.5 ? -30 : width + 30;
+                bug.y = rand(height * 0.22, height * 0.78);
+                bug.targetX = bug.x < 0 ? width + 60 : -60;
+                bug.targetY = bug.y + rand(-80, 80);
+            } else if (type === 'heal') {
+                bug.speed = 58;
+                bug.radius = 24 * isMobileScale;
+                bug.maxLife = 8.5;
+                bug.biteWarningAt = 99;
+                bug.x = Math.random() < 0.5 ? -30 : width + 30;
+                bug.y = rand(height * 0.24, height * 0.74);
+                bug.targetX = bug.x < 0 ? width + 60 : -60;
+                bug.targetY = bug.y + rand(-70, 70);
+            } else if (type === 'boss') {
+                bug.speed = (108 + diff * 18);
+                bug.radius = (isTouchDevice ? 38 : 34) * isMobileScale;
+                bug.hp = 3;
+                bug.maxHp = 3;
+                bug.hitFlash = 0;
+                bug.biteWarningAt = 7.5;
+                bug.biteDuration = 3.2;
+                bug.maxLife = 99;
+            }
+
+            bugs.push(bug);
+        }
+
+        function spawnParticles(x, y, color, count = 12, speedMult = 1) {
+            for (let i = 0; i < count; i++) {
+                const angle = rand(0, Math.PI * 2);
+                const spd = rand(50, 210) * speedMult;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    size: rand(2.5, 6),
+                    color,
+                    life: rand(0.28, 0.55),
+                    maxLife: 0.55
+                });
+            }
+        }
+
+        function spawnPopup(x, y, text, color = '#ffd166', scale = 1) {
+            popups.push({
+                x: clamp(x, 60, width - 60),
+                y: clamp(y, 80, height - 50),
+                text,
+                color,
+                scale,
+                life: 0.85,
+                maxLife: 0.85,
+                vy: -55
+            });
+        }
+
+        function spawnSlapMark(x, y, radius, isFever, isHit) {
+            slapMarks.push({
+                x, y,
+                radius,
+                isFever,
+                isHit,
+                angle: rand(-0.45, 0.45),
+                life: 0.34,
+                maxLife: 0.34
+            });
+        }
+
+        /* =========================================================
+           7. MEKANIK INTERAKSI TEPUKAN (DESKTOP & MOBILE)
+           ========================================================= */
+        function getComboMultiplier() {
+            if (state.combo >= 20) return 4;
+            if (state.combo >= 11) return 3;
+            if (state.combo >= 5) return 2;
+            return 1;
+        }
+
+        function handleSlap(clientX, clientY) {
+            if (state.mode !== 'PLAYING') return;
+            sound.init();
+
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            // Pindahkan sorot cahaya langsung ke titik tepukan
+            spotlight.targetX = x;
+            spotlight.targetY = y;
+            if (isTouchDevice) {
+                spotlight.x = x;
+                spotlight.y = y;
+                spotlight.lastTouchTime = performance.now();
+            }
+
+            state.totalSlaps++;
+
+            // Radius tepukan (lebih lebar di mobile & saat Fever Mode)
+            let slapRadius = isTouchDevice ? 54 : 44;
+            if (state.feverActive) slapRadius *= 1.38;
+
+            const hitMosquitoes = [];
+            let hitFirefly = null;
+            let hitCoil = null;
+            let hitHeal = null;
+            let hitBoss = null;
+
+            for (let i = bugs.length - 1; i >= 0; i--) {
+                const b = bugs[i];
+                const d = dist(x, y, b.x, b.y);
+                const hitThreshold = slapRadius + b.radius * (b.type === 'firefly' ? 0.55 : 0.92);
+
+                if (d <= hitThreshold) {
+                    if (b.type === 'normal' || b.type === 'gold') {
+                        hitMosquitoes.push(b);
+                    } else if (b.type === 'boss') {
+                        hitBoss = b;
+                    } else if (b.type === 'coil') {
+                        hitCoil = b;
+                    } else if (b.type === 'heal') {
+                        hitHeal = b;
+                    } else if (b.type === 'firefly') {
+                        hitFirefly = b;
+                    }
+                }
+            }
+
+            // Prioritas 0: Kena Power-up Lotion / Hati (+1 Nyawa)
+            if (hitHeal) {
+                bugs = bugs.filter(b => b !== hitHeal);
+                state.hitSlaps++;
+                if (state.lives < state.maxLives) {
+                    state.lives++;
+                    spawnPopup(hitHeal.x, hitHeal.y - 12, '+1 NYAWA! ❤️', '#fb7185', 1.25);
+                } else {
+                    state.score += 10;
+                    spawnPopup(hitHeal.x, hitHeal.y - 12, 'BONUS SEHAT +10!', '#fb7185', 1.15);
+                }
+                sound.playHeal();
+                spawnParticles(hitHeal.x, hitHeal.y, '#fb7185', 18, 1.0);
+                updateHUD();
+            }
+
+            // Prioritas 1: Kena Power-up Obat Nyamuk
+            if (hitCoil) {
+                bugs = bugs.filter(b => b !== hitCoil);
+                state.slowMoTimer = 5.5;
+                state.hitSlaps++;
+                sound.playPowerup();
+                spawnParticles(hitCoil.x, hitCoil.y, '#2ec4b6', 18, 1.1);
+                spawnPopup(hitCoil.x, hitCoil.y - 10, 'ASAP SLOW-MO! 🌀', '#5eead4', 1.15);
+                triggerBanner('🌀 OBAT NYAMUK AKTIF — SLOW-MO!', 'slowmo');
+            }
+
+            // Prioritas 1.5: Kena Mini-Boss Raja Nyamuk
+            if (hitBoss) {
+                state.hitSlaps++;
+                hitBoss.hp -= state.feverActive ? 2 : 1;
+                hitBoss.hitFlash = 0.22;
+                state.combo++;
+                if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+                advanceMission('combo', state.combo, true);
+
+                spawnSlapMark(x, y, slapRadius * 1.1, state.feverActive, true);
+                addScreenShake(8, 0.16);
+
+                if (hitBoss.hp <= 0) {
+                    bugs = bugs.filter(b => b !== hitBoss);
+                    state.bossesDefeated++;
+                    state.mosquitoesKilled++;
+                    const bossPts = 25 * (state.feverActive ? 2 : 1);
+                    state.score += bossPts;
+                    if (!state.feverActive) state.feverCharge = Math.min(100, state.feverCharge + 35);
+
+                    state.hitStopTimer = 0.07;
+                    addScreenShake(12, 0.3);
+                    sound.playBossDefeat();
+                    spawnParticles(hitBoss.x, hitBoss.y, '#ffd166', 28, 1.45);
+                    spawnParticles(hitBoss.x, hitBoss.y, '#c084fc', 18, 1.2);
+                    spawnPopup(hitBoss.x, hitBoss.y - 14, `RAJA KO! +${bossPts} 👑`, '#ffd166', 1.45);
+                    advanceMission('kill', 1);
+
+                    if (!state.feverActive && state.feverCharge >= 100) activateFever();
+                } else {
+                    // Raja Nyamuk melesat menghindar & reset sebagian waktu gigit
+                    hitBoss.age = Math.max(0, hitBoss.age - 1.8);
+                    hitBoss.isDangerous = false;
+                    hitBoss.dangerProgress = 0;
+                    hitBoss.targetX = clamp(hitBoss.x + rand(-220, 220), 60, width - 60);
+                    hitBoss.targetY = clamp(hitBoss.y + rand(-180, 180), 110, height - 70);
+                    hitBoss.retargetTimer = 0.45;
+                    sound.playBossHit();
+                    spawnParticles(hitBoss.x, hitBoss.y, '#e879f9', 14, 1.1);
+                    spawnPopup(hitBoss.x, hitBoss.y - 18, `PLAK! HP ${hitBoss.hp}/${hitBoss.maxHp}`, '#f0abfc', 1.15);
+                }
+
+                if (hitMosquitoes.length === 0) {
+                    updateHUD();
+                    return;
+                }
+            }
+
+            // Prioritas 2: Kena Nyamuk (bisa Multi-Kill!)
+            if (hitMosquitoes.length > 0) {
+                if (!hitBoss) state.hitSlaps++;
+                const multiCount = hitMosquitoes.length;
+                let totalPoints = 0;
+                let hasGold = false;
+
+                hitMosquitoes.forEach(m => {
+                    bugs = bugs.filter(b => b !== m);
+                    state.mosquitoesKilled++;
+                    state.combo++;
+                    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+                    const base = m.type === 'gold' ? 3 : 1;
+                    if (m.type === 'gold') {
+                        hasGold = true;
+                        advanceMission('gold', 1);
+                    }
+                    advanceMission('kill', 1);
+
+                    const feverMult = state.feverActive ? 2 : 1;
+                    const comboMult = getComboMultiplier();
+                    totalPoints += base * comboMult * feverMult;
+
+                    // Isi bar Fever jika belum aktif
+                    if (!state.feverActive) {
+                        state.feverCharge = Math.min(100, state.feverCharge + (m.type === 'gold' ? 20 : 9));
+                    }
+
+                    // Partikel ekspresif
+                    const pColor = state.feverActive ? '#00e5ff' : (m.type === 'gold' ? '#ffd166' : '#ff4d6d');
+                    spawnParticles(m.x, m.y, pColor, m.type === 'gold' ? 18 : 12, m.type === 'gold' ? 1.25 : 1);
+                });
+
+                advanceMission('combo', state.combo, true);
+
+                // Bonus Multi-Kill
+                if (multiCount >= 2) {
+                    state.multiKills++;
+                    advanceMission('multi', 1);
+                    const bonus = multiCount * 3 * (state.feverActive ? 2 : 1);
+                    totalPoints += bonus;
+                    state.hitStopTimer = 0.045; // Jeda mikro bikin mantap!
+                    addScreenShake(7 + multiCount * 2, 0.18);
+                } else {
+                    addScreenShake(3.5, 0.09);
+                }
+
+                state.score += totalPoints;
+
+                // Teks komik ekspresif
+                let comicText = state.feverActive ? 'ZZZT!' : 'PLAK!';
+                let textColor = state.feverActive ? '#00e5ff' : '#fff';
+                let textScale = 1.05;
+
+                if (multiCount === 2) {
+                    comicText = `DOUBLE PLAK! +${totalPoints}`;
+                    textColor = '#ffd166';
+                    textScale = 1.3;
+                } else if (multiCount >= 3) {
+                    comicText = `MEGA PLAK x${multiCount}! +${totalPoints}`;
+                    textColor = '#ff7b00';
+                    textScale = 1.45;
+                } else if (hasGold) {
+                    comicText = `EMAS! +${totalPoints}`;
+                    textColor = '#ffd166';
+                    textScale = 1.25;
+                } else {
+                    comicText = `${comicText} +${totalPoints}`;
+                }
+
+                spawnPopup(x, y - 12, comicText, textColor, textScale);
+                spawnSlapMark(x, y, slapRadius, state.feverActive, true);
+                sound.playSlap(true, state.feverActive, multiCount);
+                if (hasGold) sound.playGoldBonus();
+
+                // Cek aktivasi Fever Mode
+                if (!state.feverActive && state.feverCharge >= 100) {
+                    activateFever();
+                }
+
+                updateHUD();
+                return;
+            }
+
+            // Prioritas 3: Tidak sengaja menepuk Kunang-kunang (jika tidak mengenai nyamuk)
+            if (hitFirefly && !hitCoil && !hitHeal) {
+                bugs = bugs.filter(b => b !== hitFirefly);
+                spawnParticles(hitFirefly.x, hitFirefly.y, '#a3e635', 16, 1.0);
+                spawnPopup(hitFirefly.x, hitFirefly.y - 12, 'JANGAN KUNANG-KUNANG! 💔', '#a3e635', 1.15);
+                spawnSlapMark(x, y, slapRadius * 0.85, false, false);
+                damagePlayer('Kunang-kunang ditepuk');
+                return;
+            }
+
+            // Meleset (tidak kena apa-apa)
+            if (!hitCoil && !hitHeal) {
+                state.combo = 0;
+                spawnSlapMark(x, y, slapRadius * 0.8, state.feverActive, false);
+                spawnParticles(x, y, 'rgba(255,255,255,0.45)', 5, 0.55);
+                sound.playSlap(false, state.feverActive, 0);
+                updateHUD();
+            }
+        }
+
+        function activateFever() {
+            state.feverActive = true;
+            state.feverTimer = state.feverDuration;
+            state.feverCharge = 100;
+            feverBorderEl.classList.add('active');
+            sound.playFeverStart();
+            addScreenShake(8, 0.25);
+            triggerBanner('⚡ MODE RAKET LISTRIK — SKOR 2X! ⚡', 'fever');
+        }
+
+        function damagePlayer() {
+            state.lives = Math.max(0, state.lives - 1);
+            state.combo = 0;
+            triggerHurtFlash();
+            addScreenShake(11, 0.28);
+            sound.playHurt();
+            updateHUD();
+
+            if (state.lives <= 0) {
+                endGame();
+            }
+        }
+
+        // Event Pointer (menangani mouse & sentuhan dengan respons instan)
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch') isTouchDevice = true;
+            if (e.button !== 0 && e.pointerType === 'mouse') return; // Hanya klik kiri di desktop
+            handleSlap(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'mouse') {
+                const rect = canvas.getBoundingClientRect();
+                spotlight.targetX = e.clientX - rect.left;
+                spotlight.targetY = e.clientY - rect.top;
+            }
+        });
+
+        /* =========================================================
+           8. UPDATE LOOP UTAMA
+           ========================================================= */
+        function update(dt) {
+            if (state.mode !== 'PLAYING') {
+                sound.setBuzzLevel(0);
+                return;
+            }
+
+            // Efek Hit-Stop singkat saat Multi-Kill
+            if (state.hitStopTimer > 0) {
+                state.hitStopTimer -= dt;
+                return;
+            }
+
+            state.elapsedTime += dt;
+
+            // Update Jam Malam (1 detik nyata = ~2.5 menit di game)
+            state.nightMinutes = (22 * 60 + state.elapsedTime * 2.5) % (24 * 60);
+
+            // Update Screen Shake
+            if (state.shakeTime > 0) {
+                state.shakeTime = Math.max(0, state.shakeTime - dt);
+                if (state.shakeTime === 0) state.shakeIntensity = 0;
+            }
+
+            // Update Fever Mode
+            if (state.feverActive) {
+                state.feverTimer -= dt;
+                state.feverCharge = Math.max(0, (state.feverTimer / state.feverDuration) * 100);
+                if (state.feverTimer <= 0) {
+                    state.feverActive = false;
+                    state.feverCharge = 0;
+                    feverBorderEl.classList.remove('active');
+                }
+            }
+
+            // Update Slow-Mo
+            if (state.slowMoTimer > 0) {
+                state.slowMoTimer = Math.max(0, state.slowMoTimer - dt);
+            }
+
+            // Update Swarm Event (Serbuan Nyamuk berkala)
+            if (!state.swarmActive && state.elapsedTime >= state.nextSwarmAt) {
+                state.swarmActive = true;
+                state.swarmTimer = 8.0;
+                state.lampFlicker = 1.2;
+                sound.playSwarmWarning();
+                triggerBanner('🚨 SERBUAN NYAMUK! BERTAHANLAH! 🚨');
+            } else if (state.swarmActive) {
+                state.swarmTimer -= dt;
+                if (state.swarmTimer <= 0) {
+                    state.swarmActive = false;
+                    state.nextSwarmAt = state.elapsedTime + rand(34, 46);
+                    state.score += 20;
+                    spawnPopup(width / 2, height * 0.35, 'SELAMAT DARI SERBUAN! +20', '#7ae582', 1.25);
+                    sound.playGoldBonus();
+                }
+            }
+
+            if (state.lampFlicker > 0) {
+                state.lampFlicker = Math.max(0, state.lampFlicker - dt);
+            }
+
+            // Update posisi sorot cahaya
+            if (isTouchDevice && performance.now() - spotlight.lastTouchTime > 1600) {
+                // Di mobile, jika belum tap >1.6 detik, cahaya menyapu lembut ruangan
+                spotlight.autoAngle += dt * 0.85;
+                spotlight.targetX = width * 0.5 + Math.cos(spotlight.autoAngle) * width * 0.28;
+                spotlight.targetY = height * 0.5 + Math.sin(spotlight.autoAngle * 1.3) * height * 0.24;
+            }
+            const lerpSpeed = isTouchDevice ? 7 : 18;
+            spotlight.x += (spotlight.targetX - spotlight.x) * Math.min(1, dt * lerpSpeed);
+            spotlight.y += (spotlight.targetY - spotlight.y) * Math.min(1, dt * lerpSpeed);
+
+            // Spawn Nyamuk berdasarkan progresi & Swarm
+            const diff = getDifficulty();
+            const normalCount = bugs.filter(b => b.type === 'normal' || b.type === 'gold').length;
+            const maxBugs = state.swarmActive ? Math.min(13, Math.floor(6 + diff * 2.4)) : Math.min(9, Math.floor(3 + diff * 1.9));
+            const spawnInterval = state.swarmActive
+                ? Math.max(0.32, 0.72 / diff)
+                : Math.max(0.48, 1.48 / diff);
+
+            state.spawnTimer -= dt;
+            if (state.spawnTimer <= 0 && normalCount < maxBugs) {
+                const goldChance = Math.min(0.24, 0.1 + (diff - 1) * 0.06);
+                spawnBug(Math.random() < goldChance ? 'gold' : 'normal');
+                state.spawnTimer = spawnInterval * rand(0.75, 1.25);
+            }
+
+            // Spawn Kunang-kunang sesekali
+            state.fireflyTimer -= dt;
+            if (state.fireflyTimer <= 0) {
+                if (bugs.filter(b => b.type === 'firefly').length < 2) {
+                    spawnBug('firefly');
+                }
+                state.fireflyTimer = rand(6.5, 12.5);
+            }
+
+            // Spawn Power-up Obat Nyamuk Bakar
+            state.powerupTimer -= dt;
+            if (state.powerupTimer <= 0) {
+                if (bugs.filter(b => b.type === 'coil').length === 0 && state.slowMoTimer <= 0) {
+                    spawnBug('coil');
+                }
+                state.powerupTimer = rand(22, 32);
+            }
+
+            // Spawn Power-up Extra Life (Lotion/Hati) jika nyawa berkurang
+            state.healTimer -= dt;
+            if (state.healTimer <= 0) {
+                if (state.lives < state.maxLives && bugs.filter(b => b.type === 'heal').length === 0) {
+                    spawnBug('heal');
+                    state.healTimer = rand(24, 34);
+                } else {
+                    state.healTimer = 8;
+                }
+            }
+
+            // Spawn Mini-Boss Raja Nyamuk secara berkala
+            if (state.elapsedTime >= state.nextBossAt && bugs.filter(b => b.type === 'boss').length === 0) {
+                spawnBug('boss');
+                state.nextBossAt = state.elapsedTime + rand(48, 60);
+                sound.playBossSpawn();
+                addScreenShake(7, 0.25);
+                triggerBanner('👑 RAJA NYAMUK DATANG! TEPUK 3X! 👑', 'boss');
+            }
+
+            // Update semua serangga & hitung tingkat bahaya untuk audio dengungan
+            const timeScale = state.slowMoTimer > 0 ? 0.42 : 1.0;
+            let maxDanger = 0;
+
+            for (let i = bugs.length - 1; i >= 0; i--) {
+                const b = bugs[i];
+                const effDt = (b.type === 'coil' || b.type === 'heal' || b.type === 'firefly') ? dt : dt * timeScale;
+                b.age += effDt;
+                b.wingPhase += dt * (b.type === 'gold' ? 58 : (b.type === 'boss' ? 34 : 42));
+                b.jitterPhase += dt * 9;
+                if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
+
+                // Logika keluar layar jika masa hidup habis (emas, kunang-kunang, obat nyamuk, heal)
+                if (b.age >= b.maxLife && !b.fleeing) {
+                    b.fleeing = true;
+                    b.targetX = b.x < width / 2 ? -80 : width + 80;
+                    b.targetY = rand(0, height);
+                }
+
+                // Pergerakan gelisah
+                if (b.type === 'coil' || b.type === 'heal') {
+                    const dx = b.targetX - b.x;
+                    const dy = b.targetY - b.y;
+                    const d = Math.hypot(dx, dy) || 1;
+                    b.x += (dx / d) * b.speed * dt;
+                    b.y += (dy / d) * b.speed * dt + Math.sin(b.age * 3) * 18 * dt;
+                } else {
+                    b.retargetTimer -= effDt;
+                    const dToTarget = dist(b.x, b.y, b.targetX, b.targetY);
+                    if (!b.fleeing && (b.retargetTimer <= 0 || dToTarget < 28)) {
+                        const padX = Math.max(40, width * 0.1);
+                        const padY = Math.max(95, height * 0.15);
+                        b.targetX = rand(padX, width - padX);
+                        b.targetY = rand(padY, height - 60);
+                        b.retargetTimer = b.type === 'gold' ? rand(0.35, 0.75) : rand(0.55, 1.35);
+                    }
+
+                    const dx = b.targetX - b.x;
+                    const dy = b.targetY - b.y;
+                    const d = Math.hypot(dx, dy) || 1;
+                    const moveSpeed = b.fleeing ? b.speed * 1.4 : (b.isDangerous ? b.speed * 0.72 : b.speed);
+
+                    const jitterAmp = b.type === 'firefly' ? 14 : (b.type === 'gold' ? 55 : 38);
+                    const jx = Math.cos(b.jitterPhase * 1.7) * jitterAmp;
+                    const jy = Math.sin(b.jitterPhase * 2.1) * jitterAmp;
+
+                    b.vx = (dx / d) * moveSpeed + jx;
+                    b.vy = (dy / d) * moveSpeed + jy;
+                    b.x += b.vx * effDt;
+                    b.y += b.vy * effDt;
+                }
+
+                // Cek indikator mau menggigit untuk nyamuk biasa & Raja Nyamuk
+                if ((b.type === 'normal' || b.type === 'boss') && !b.fleeing) {
+                    if (b.age >= b.biteWarningAt) {
+                        b.isDangerous = true;
+                        b.dangerProgress = clamp((b.age - b.biteWarningAt) / b.biteDuration, 0, 1);
+                        maxDanger = Math.max(maxDanger, 0.35 + b.dangerProgress * 0.65);
+
+                        if (b.dangerProgress >= 1) {
+                            // Nyamuk berhasil menggigit!
+                            spawnPopup(b.x, b.y - 12, b.type === 'boss' ? 'GIGITAN RAJA! 🩸' : 'NYUT! DIGIGIT! 🩸', '#ff4d6d', 1.2);
+                            spawnParticles(b.x, b.y, '#ff4d6d', 16, 0.95);
+                            if (b.type === 'boss') {
+                                // Raja Nyamuk mundur sejenak lalu menyerang lagi
+                                b.age = 0;
+                                b.isDangerous = false;
+                                b.dangerProgress = 0;
+                            } else {
+                                bugs.splice(i, 1);
+                            }
+                            damagePlayer();
+                            continue;
+                        }
+                    }
+                }
+
+                // Hapus jika sudah kabur jauh keluar layar
+                if (b.fleeing && (b.x < -70 || b.x > width + 70 || b.y < -70 || b.y > height + 70)) {
+                    bugs.splice(i, 1);
+                }
+            }
+
+            sound.setBuzzLevel(maxDanger);
+
+            // Update partikel
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vx *= 0.94;
+                p.vy *= 0.94;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Update popups teks komik
+            for (let i = popups.length - 1; i >= 0; i--) {
+                const pop = popups[i];
+                pop.life -= dt;
+                pop.y += pop.vy * dt;
+                pop.vy *= 0.92;
+                if (pop.life <= 0) popups.splice(i, 1);
+            }
+
+            // Update jejak tepukan
+            for (let i = slapMarks.length - 1; i >= 0; i--) {
+                slapMarks[i].life -= dt;
+                if (slapMarks[i].life <= 0) slapMarks.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+
+        /* =========================================================
+           9. RENDERING VISUAL (RUANGAN REMANG, KARAKTER, SOROT CAHAYA)
+           ========================================================= */
+        function drawRoomBackground() {
+            // Gradien dinding kamar malam
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            bgGrad.addColorStop(0, '#161b33');
+            bgGrad.addColorStop(0.65, '#1e2442');
+            bgGrad.addColorStop(1, '#121528');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Pola garis wallpaper vertikal tipis
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+            ctx.lineWidth = 2;
+            const step = 48;
+            ctx.beginPath();
+            for (let x = 0; x < width; x += step) {
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+            }
+            ctx.stroke();
+
+            // Siluet jendela rembulan di pojok kanan atas
+            const winW = Math.min(160, width * 0.28);
+            const winH = Math.min(200, height * 0.28);
+            const winX = width - winW - Math.min(48, width * 0.06);
+            const winY = Math.max(84, height * 0.12);
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(120, 155, 255, 0.08)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(winX, winY, winW, winH, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            // Bingkai palang jendela
+            ctx.beginPath();
+            ctx.moveTo(winX + winW / 2, winY);
+            ctx.lineTo(winX + winW / 2, winY + winH);
+            ctx.moveTo(winX, winY + winH / 2);
+            ctx.lineTo(winX + winW, winY + winH / 2);
+            ctx.stroke();
+
+            // Bulan sabit lembut
+            ctx.fillStyle = 'rgba(255, 241, 180, 0.22)';
+            ctx.beginPath();
+            ctx.arc(winX + winW * 0.72, winY + winH * 0.28, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Efek kabut hijau lembut saat Slow-Mo Obat Nyamuk aktif
+            if (state.slowMoTimer > 0) {
+                ctx.fillStyle = 'rgba(46, 196, 182, 0.11)';
+                ctx.fillRect(0, 0, width, height);
+            }
+        }
+
+        function drawMosquito(b) {
+            ctx.save();
+            ctx.translate(b.x, b.y);
+
+            // Arah hadap mengikuti kecepatan horizontal
+            const facing = b.vx < -5 ? -1 : 1;
+            ctx.scale(facing, 1);
+
+            const isGold = b.type === 'gold';
+            const pulse = b.isDangerous ? 1 + Math.sin(b.age * 24) * 0.12 : 1;
+            ctx.scale(pulse, pulse);
+
+            // Lingkaran bahaya jika mau menggigit
+            if (b.isDangerous) {
+                ctx.save();
+                ctx.scale(facing, 1); // Balikkan agar arc selalu searah jarum jam
+                ctx.beginPath();
+                ctx.arc(0, 0, b.radius + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * b.dangerProgress);
+                ctx.strokeStyle = '#ff4d6d';
+                ctx.lineWidth = 3.5;
+                ctx.stroke();
+
+                // Tanda seru bahaya di atas kepala
+                ctx.fillStyle = '#ff4d6d';
+                ctx.font = '700 16px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('!', 0, -b.radius - 10);
+                ctx.restore();
+            }
+
+            // Aura berkilau untuk nyamuk emas
+            if (isGold) {
+                const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, b.radius * 1.45);
+                glow.addColorStop(0, 'rgba(255, 215, 64, 0.45)');
+                glow.addColorStop(1, 'rgba(255, 215, 64, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(0, 0, b.radius * 1.45, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Kaki tipis menjuntai
+            ctx.strokeStyle = isGold ? '#b45309' : (b.isDangerous ? '#ff8fa3' : '#94a3b8');
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-4, 5); ctx.lineTo(-10, 14); ctx.lineTo(-15, 13);
+            ctx.moveTo(0, 6); ctx.lineTo(-2, 15); ctx.lineTo(-7, 17);
+            ctx.moveTo(4, 5); ctx.lineTo(8, 13); ctx.lineTo(4, 16);
+            ctx.stroke();
+
+            // Sayap mengepak cepat
+            const wingFlap = Math.sin(b.wingPhase) * 0.55;
+            ctx.save();
+            ctx.translate(-2, -4);
+            ctx.rotate(-0.45 + wingFlap);
+            ctx.fillStyle = isGold ? 'rgba(255, 248, 196, 0.78)' : 'rgba(226, 232, 240, 0.65)';
+            ctx.beginPath();
+            ctx.ellipse(-6, -9, 13, 5.5, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(1, -5);
+            ctx.rotate(-0.2 - wingFlap * 0.8);
+            ctx.fillStyle = isGold ? 'rgba(255, 248, 196, 0.55)' : 'rgba(226, 232, 240, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(-3, -8, 11, 4.5, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Badan belakang (abdomen belang)
+            const bodyColor = isGold ? '#f59e0b' : (b.isDangerous ? '#ef233c' : '#334155');
+            const stripeColor = isGold ? '#fef08a' : (b.isDangerous ? '#ff8fa3' : '#64748b');
+
+            ctx.fillStyle = bodyColor;
+            ctx.beginPath();
+            ctx.ellipse(-9, 3, 11, 5.5, 0.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Garis belang
+            ctx.strokeStyle = stripeColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-12, -1); ctx.lineTo(-10, 7);
+            ctx.moveTo(-7, 0); ctx.lineTo(-5, 7);
+            ctx.stroke();
+
+            // Kepala
+            ctx.fillStyle = isGold ? '#fbbf24' : (b.isDangerous ? '#d90429' : '#475569');
+            ctx.beginPath();
+            ctx.arc(5, -1, 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Belalai / jarum tajam
+            ctx.strokeStyle = isGold ? '#fef08a' : '#e2e8f0';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(11, 0);
+            ctx.lineTo(22, 4);
+            ctx.stroke();
+
+            // Mata kartun ekspresif
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(7, -3, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = b.isDangerous ? '#d90429' : '#0f172a';
+            ctx.beginPath();
+            ctx.arc(8.2, -3, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Alis marah saat mau menggigit
+            if (b.isDangerous) {
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(4, -7.5);
+                ctx.lineTo(10, -5.5);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawFirefly(b) {
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            const pulse = 0.75 + Math.sin(b.age * 6) * 0.25;
+
+            // Cahaya kunang-kunang hangat (selalu menonjol di gelap)
+            const glow = ctx.createRadialGradient(0, 2, 2, 0, 2, 34 * pulse);
+            glow.addColorStop(0, 'rgba(190, 242, 100, 0.85)');
+            glow.addColorStop(0.45, 'rgba(132, 204, 22, 0.35)');
+            glow.addColorStop(1, 'rgba(132, 204, 22, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 2, 34 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sayap mungil
+            const flap = Math.sin(b.wingPhase * 0.5) * 0.35;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.save();
+            ctx.rotate(-0.4 + flap);
+            ctx.beginPath();
+            ctx.ellipse(-6, -7, 8, 4, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.rotate(0.4 - flap);
+            ctx.beginPath();
+            ctx.ellipse(6, -7, 8, 4, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Badan bercahaya
+            ctx.fillStyle = '#d9f99d';
+            ctx.beginPath();
+            ctx.arc(0, 3, 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kepala ramah
+            ctx.fillStyle = '#3f6212';
+            ctx.beginPath();
+            ctx.arc(0, -5, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Mata imut
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(-2, -6, 1.5, 0, Math.PI * 2);
+            ctx.arc(2, -6, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawCoilPowerup(b) {
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.age * 1.4);
+
+            // Aura hijau-biru menenangkan
+            const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+            glow.addColorStop(0, 'rgba(46, 196, 182, 0.55)');
+            glow.addColorStop(1, 'rgba(46, 196, 182, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, 34, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Spiral Obat Nyamuk Bakar
+            ctx.strokeStyle = '#2ec4b6';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            for (let t = 0; t < Math.PI * 4.2; t += 0.25) {
+                const r = 2.5 + t * 1.45;
+                const px = Math.cos(t) * r;
+                const py = Math.sin(t) * r;
+                if (t === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+
+            // Ujung bara menyala oranye
+            const endT = Math.PI * 4.2;
+            const endR = 2.5 + endT * 1.45;
+            ctx.fillStyle = '#ff6b35';
+            ctx.beginPath();
+            ctx.arc(Math.cos(endT) * endR, Math.sin(endT) * endR, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawHealPowerup(b) {
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            const bob = Math.sin(b.age * 5) * 4;
+            ctx.translate(0, bob);
+
+            // Aura merah muda hangat
+            const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+            glow.addColorStop(0, 'rgba(251, 113, 133, 0.6)');
+            glow.addColorStop(1, 'rgba(251, 113, 133, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, 34, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Lingkaran kapsul hati
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.9)';
+            ctx.strokeStyle = '#ffe4e6';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 17, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = '700 18px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('❤️', 0, 1);
+
+            ctx.restore();
+        }
+
+        function drawBossMosquito(b) {
+            ctx.save();
+            ctx.translate(b.x, b.y);
+
+            const facing = b.vx < -5 ? -1 : 1;
+            const pulse = b.isDangerous ? 1 + Math.sin(b.age * 24) * 0.1 : 1;
+
+            // Aura ungu megah
+            const glow = ctx.createRadialGradient(0, 0, 6, 0, 0, b.radius * 1.55);
+            glow.addColorStop(0, 'rgba(192, 132, 252, 0.5)');
+            glow.addColorStop(1, 'rgba(192, 132, 252, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, b.radius * 1.55, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Lingkaran bahaya jika mau menggigit
+            if (b.isDangerous) {
+                ctx.beginPath();
+                ctx.arc(0, 0, b.radius + 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * b.dangerProgress);
+                ctx.strokeStyle = '#ff4d6d';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            }
+
+            // Badan Raja Nyamuk (1.5x lebih besar)
+            ctx.save();
+            ctx.scale(facing * 1.48 * pulse, 1.48 * pulse);
+
+            // Sayap lebar
+            const wingFlap = Math.sin(b.wingPhase) * 0.55;
+            ctx.save();
+            ctx.translate(-2, -4);
+            ctx.rotate(-0.45 + wingFlap);
+            ctx.fillStyle = 'rgba(233, 213, 255, 0.72)';
+            ctx.beginPath();
+            ctx.ellipse(-6, -10, 14, 6, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Abdomen ungu-hitam (atau kilatan putih saat baru ditepuk)
+            ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : (b.isDangerous ? '#e11d48' : '#581c87');
+            ctx.beginPath();
+            ctx.ellipse(-9, 3, 12, 6.2, 0.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Garis belang emas
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-13, -1); ctx.lineTo(-10, 8);
+            ctx.moveTo(-7, 0); ctx.lineTo(-5, 8);
+            ctx.stroke();
+
+            // Kepala
+            ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : '#7e22ce';
+            ctx.beginPath();
+            ctx.arc(5, -1, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Mahkota Emas mungil di atas kepala
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath();
+            ctx.moveTo(0, -8);
+            ctx.lineTo(2, -15);
+            ctx.lineTo(5, -11);
+            ctx.lineTo(8, -15);
+            ctx.lineTo(10, -8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Belalai tajam
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(11, 0);
+            ctx.lineTo(24, 4);
+            ctx.stroke();
+
+            // Mata menyala
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(7.5, -3, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#be123c';
+            ctx.beginPath();
+            ctx.arc(8.6, -3, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+
+            // Bar HP kecil di atas Raja Nyamuk
+            const barW = 44;
+            const barH = 6;
+            const barY = -b.radius - 16;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.beginPath();
+            ctx.roundRect(-barW / 2, barY, barW, barH, 3);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath();
+            ctx.roundRect(-barW / 2 + 1, barY + 1, (barW - 2) * (b.hp / b.maxHp), barH - 2, 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Indikator arah merah di tepi sorot cahaya jika ada nyamuk berbahaya di area gelap
+        function drawDangerIndicators() {
+            const spotR = state.feverActive ? spotlight.radius * 1.6 : spotlight.radius;
+            bugs.forEach(b => {
+                if (!b.isDangerous) return;
+                const d = dist(spotlight.x, spotlight.y, b.x, b.y);
+                if (d > spotR * 0.78) {
+                    const ang = Math.atan2(b.y - spotlight.y, b.x - spotlight.x);
+                    const indR = Math.min(d - 24, spotR * 0.72);
+                    const ix = spotlight.x + Math.cos(ang) * indR;
+                    const iy = spotlight.y + Math.sin(ang) * indR;
+
+                    ctx.save();
+                    ctx.translate(ix, iy);
+                    ctx.rotate(ang);
+                    const pulse = 0.65 + Math.sin(state.elapsedTime * 18) * 0.35;
+                    ctx.globalAlpha = pulse;
+                    ctx.fillStyle = '#ff4d6d';
+                    ctx.beginPath();
+                    ctx.moveTo(10, 0);
+                    ctx.lineTo(-6, -6);
+                    ctx.lineTo(-3, 0);
+                    ctx.lineTo(-6, 6);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+            });
+        }
+
+        function drawLightingOverlay() {
+            // Efek ruangan remang dengan sorot cahaya lembut di sekitar kursor/area tap
+            const baseDarkness = state.feverActive ? 0.14 : (isTouchDevice ? 0.58 : 0.72);
+            const flickerBoost = state.lampFlicker > 0 ? (Math.sin(state.elapsedTime * 45) > 0 ? 0.22 : -0.1) : 0;
+            const darkness = clamp(baseDarkness + flickerBoost, 0.1, 0.86);
+
+            const spotR = state.feverActive ? spotlight.radius * 1.7 : spotlight.radius;
+            const grad = ctx.createRadialGradient(
+                spotlight.x, spotlight.y, spotR * 0.18,
+                spotlight.x, spotlight.y, spotR
+            );
+
+            if (state.feverActive) {
+                grad.addColorStop(0, 'rgba(0, 229, 255, 0.08)');
+                grad.addColorStop(0.6, `rgba(8, 12, 26, ${darkness * 0.4})`);
+                grad.addColorStop(1, `rgba(6, 9, 20, ${darkness})`);
+            } else {
+                grad.addColorStop(0, 'rgba(255, 240, 200, 0.06)');
+                grad.addColorStop(0.55, `rgba(8, 10, 22, ${darkness * 0.45})`);
+                grad.addColorStop(1, `rgba(6, 8, 18, ${darkness})`);
+            }
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Cincin bidik halus di sekitar sorot cahaya (khusus desktop)
+            if (!isTouchDevice && state.mode === 'PLAYING') {
+                ctx.save();
+                ctx.strokeStyle = state.feverActive ? 'rgba(0, 229, 255, 0.45)' : 'rgba(255, 235, 180, 0.22)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(spotlight.x, spotlight.y, state.feverActive ? 54 : 38, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawSlapMarks() {
+            slapMarks.forEach(s => {
+                const alpha = s.life / s.maxLife;
+                ctx.save();
+                ctx.translate(s.x, s.y);
+                ctx.rotate(s.angle);
+                ctx.globalAlpha = alpha;
+
+                // Gelombang kejut melingkar
+                const expand = 1 + (1 - alpha) * 0.45;
+                ctx.strokeStyle = s.isFever ? '#00e5ff' : (s.isHit ? '#ffd166' : 'rgba(255,255,255,0.45)');
+                ctx.lineWidth = s.isHit ? 3.5 : 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, s.radius * 0.72 * expand, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Pola jaring raket listrik saat Fever Mode
+                if (s.isFever) {
+                    ctx.strokeStyle = 'rgba(0, 229, 255, 0.65)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    for (let k = -24; k <= 24; k += 12) {
+                        ctx.moveTo(k, -24); ctx.lineTo(k, 24);
+                        ctx.moveTo(-24, k); ctx.lineTo(24, k);
+                    }
+                    ctx.stroke();
+                } else if (s.isHit) {
+                    // Garis efek komik bintang/ledakan
+                    ctx.strokeStyle = '#fff5c0';
+                    ctx.lineWidth = 2.5;
+                    for (let a = 0; a < 8; a++) {
+                        const ang = (a / 8) * Math.PI * 2;
+                        ctx.beginPath();
+                        ctx.moveTo(Math.cos(ang) * 14, Math.sin(ang) * 14);
+                        ctx.lineTo(Math.cos(ang) * 32, Math.sin(ang) * 32);
+                        ctx.stroke();
+                    }
+                }
+                ctx.restore();
+            });
+        }
+
+        function render() {
+            ctx.save();
+
+            // Terapkan getaran layar (Screen Shake)
+            if (state.shakeTime > 0 && state.shakeIntensity > 0) {
+                const sx = rand(-state.shakeIntensity, state.shakeIntensity);
+                const sy = rand(-state.shakeIntensity, state.shakeIntensity);
+                ctx.translate(sx, sy);
+            }
+
+            // 1. Latar ruangan malam
+            drawRoomBackground();
+
+            // 2. Gambar nyamuk biasa & emas di bawah lapisan gelap ruangan
+            bugs.forEach(b => {
+                if (b.type === 'normal' || b.type === 'gold') drawMosquito(b);
+            });
+
+            // 3. Lapisan ruangan remang & sorot cahaya lembut
+            drawLightingOverlay();
+
+            // 4. Gambar elemen yang bercahaya sendiri (kunang-kunang, obat nyamuk, heal, boss, nyamuk bahaya) di atas gelap
+            bugs.forEach(b => {
+                if (b.type === 'firefly') drawFirefly(b);
+                else if (b.type === 'coil') drawCoilPowerup(b);
+                else if (b.type === 'heal') drawHealPowerup(b);
+                else if (b.type === 'boss') drawBossMosquito(b);
+                else if (b.isDangerous) {
+                    // Highlight tipis agar nyamuk yang mau menggigit tetap terlihat di tepi gelap
+                    ctx.save();
+                    ctx.globalAlpha = 0.75;
+                    drawMosquito(b);
+                    ctx.restore();
+                }
+            });
+
+            // 4.5 Panah peringatan arah nyamuk berbahaya di luar sorot cahaya
+            drawDangerIndicators();
+
+            // 5. Jejak tepukan & partikel
+            drawSlapMarks();
+
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 6. Teks komik ("PLAK!", "DOUBLE PLAK!", dll.)
+            popups.forEach(pop => {
+                const progress = 1 - pop.life / pop.maxLife;
+                const alpha = progress > 0.7 ? (1 - progress) / 0.3 : 1;
+                const bounceScale = pop.scale * (progress < 0.15 ? 0.7 + (progress / 0.15) * 0.4 : 1.0);
+
+                ctx.save();
+                ctx.translate(pop.x, pop.y);
+                ctx.scale(bounceScale, bounceScale);
+                ctx.globalAlpha = clamp(alpha, 0, 1);
+
+                ctx.font = '700 22px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = 'rgba(11, 13, 23, 0.92)';
+                ctx.strokeText(pop.text, 0, 0);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, 0, 0);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        /* =========================================================
+           10. MANAJEMEN HUD, START, PAUSE, & GAME OVER
+           ========================================================= */
+        function formatClock(totalMinutes) {
+            const hrs = Math.floor(totalMinutes / 60) % 24;
+            const mins = Math.floor(totalMinutes % 60);
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+        }
+
+        function updateHUD() {
+            scoreEl.textContent = state.score;
+            clockEl.textContent = formatClock(state.nightMinutes);
+
+            // Render hati nyawa
+            const heartNodes = heartsEl.children;
+            for (let i = 0; i < heartNodes.length; i++) {
+                if (i < state.lives) heartNodes[i].classList.remove('lost');
+                else heartNodes[i].classList.add('lost');
+            }
+
+            // Render bar Fever
+            feverFillEl.style.width = `${clamp(state.feverCharge, 0, 100)}%`;
+
+            // Render badge Combo
+            const mult = getComboMultiplier();
+            if (state.combo >= 3) {
+                comboEl.textContent = `COMBO ${state.combo} (x${mult})`;
+                comboEl.classList.add('active');
+            } else {
+                comboEl.classList.remove('active');
+            }
+
+            // Render Misi Malam Dinamis
+            if (state.mission) {
+                missionTextEl.textContent = state.mission.label;
+                missionProgressEl.textContent = `${Math.min(state.mission.progress, state.mission.target)}/${state.mission.target}`;
+            }
+        }
+
+        function getPlayerRank(score, accuracy) {
+            if (score >= 220) return '⚡ Dewa Raket Listrik';
+            if (score >= 140) return '🎯 Sniper Kamar Malam';
+            if (score >= 80) return '💥 Tepukan Maut';
+            if (score >= 35) return '🛡️ Penjaga Kelambu';
+            if (accuracy >= 75 && score >= 15) return '👀 Mata Elang Pemula';
+            return '🩸 Korban Gigitan';
+        }
+
+        function startGame() {
+            sound.init();
+
+            state.mode = 'PLAYING';
+            state.score = 0;
+            state.lives = state.maxLives;
+            state.combo = 0;
+            state.maxCombo = 0;
+            state.totalSlaps = 0;
+            state.hitSlaps = 0;
+            state.mosquitoesKilled = 0;
+            state.multiKills = 0;
+            state.bossesDefeated = 0;
+            state.missionsCompleted = 0;
+            state.elapsedTime = 0;
+            state.nightMinutes = 22 * 60;
+
+            state.feverCharge = 0;
+            state.feverActive = false;
+            state.feverTimer = 0;
+            state.slowMoTimer = 0;
+            state.swarmActive = false;
+            state.nextSwarmAt = 32;
+            state.lampFlicker = 0;
+            state.shakeTime = 0;
+            state.hitStopTimer = 0;
+
+            state.spawnTimer = 0.4;
+            state.fireflyTimer = 6;
+            state.powerupTimer = 18;
+            state.healTimer = 24;
+            state.nextBossAt = 42;
+
+            bugs = [];
+            particles = [];
+            popups = [];
+            slapMarks = [];
+
+            feverBorderEl.classList.remove('active');
+            hurtFlashEl.classList.remove('active');
+            startModal.classList.add('hidden');
+            pauseModal.classList.add('hidden');
+            gameOverModal.classList.add('hidden');
+            hudEl.classList.add('visible');
+
+            assignNextMission();
+
+            // Munculkan 2 nyamuk awal agar langsung seru
+            spawnBug('normal');
+            spawnBug('normal');
+            updateHUD();
+        }
+
+        function endGame() {
+            state.mode = 'GAMEOVER';
+            sound.setBuzzLevel(0);
+            feverBorderEl.classList.remove('active');
+
+            const accuracy = state.totalSlaps > 0
+                ? Math.round((state.hitSlaps / state.totalSlaps) * 100)
+                : 0;
+
+            const prevBest = highScore;
+            let isNewRecord = false;
+            if (state.score > highScore) {
+                saveHighScore(state.score);
+                isNewRecord = true;
+            }
+
+            goScoreEl.textContent = state.score;
+            goHighScoreEl.textContent = highScore;
+            goAccuracyEl.textContent = `${accuracy}%`;
+            goMaxComboEl.textContent = `${state.maxCombo}x`;
+            goMultiKillEl.textContent = state.multiKills;
+            goBossesEl.textContent = state.bossesDefeated;
+            goMissionsEl.textContent = state.missionsCompleted;
+            goRankEl.textContent = getPlayerRank(state.score, accuracy);
+
+            if (isNewRecord && state.score > 0) {
+                goTeaseEl.textContent = '🎉 REKOR BARU! Kamu makin jago menepuk!';
+            } else if (prevBest > state.score && prevBest - state.score <= 25) {
+                goTeaseEl.textContent = `🔥 Tipis banget! Kurang ${prevBest - state.score} poin lagi untuk rekor baru!`;
+            } else {
+                goTeaseEl.textContent = `🦟 Total ${state.mosquitoesKilled} nyamuk berhasil dilumpuhkan malam ini.`;
+            }
+
+            hudEl.classList.remove('visible');
+            gameOverModal.classList.remove('hidden');
+        }
+
+        // Kontrol Tombol UI
+        btnStart.addEventListener('click', startGame);
+        btnRetry.addEventListener('click', startGame);
+
+        btnMute.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.init();
+            const muted = sound.toggleMute();
+            btnMute.textContent = muted ? '🔇' : '🔊';
+        });
+
+        btnPause.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.mode === 'PLAYING') {
+                state.mode = 'PAUSED';
+                sound.setBuzzLevel(0);
+                pauseModal.classList.remove('hidden');
+            }
+        });
+
+        btnResume.addEventListener('click', () => {
+            if (state.mode === 'PAUSED') {
+                state.mode = 'PLAYING';
+                pauseModal.classList.add('hidden');
+                lastTime = performance.now();
+            }
+        });
+
+        btnRestartPause.addEventListener('click', startGame);
+
+        // Jeda otomatis jika tab browser ditinggalkan
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && state.mode === 'PLAYING') {
+                state.mode = 'PAUSED';
+                sound.setBuzzLevel(0);
+                pauseModal.classList.remove('hidden');
+            }
+        });
+
+        /* =========================================================
+           11. ANIMATION LOOP (REQUESTANIMATIONFRAME)
+           ========================================================= */
+        let lastTime = 0;
+
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            update(dt);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Inisialisasi saat halaman siap
+        window.onload = function () {
+            loadHighScore();
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,2739 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pesawat Kertas — Notebook Endless Flyer</title>
+  <!-- Google Fonts untuk nuansa tulisan tangan buku tulis -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================================
+       RESET & BASE LAYOUT (RESPONSIF DESKTOP & MOBILE)
+       ========================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #f4efe6;
+      font-family: 'Patrick Hand', 'Comic Sans MS', 'Segoe UI', cursive, sans-serif;
+      color: #1e293b;
+      touch-action: none; /* Mencegah scroll/zoom tak sengaja di mobile */
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #fdfbf7;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* =========================================================
+       HUD (SKOR, JARAK, REKOR, TOMBOL AUDIO)
+       ========================================================= */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .ink-badge {
+      background: rgba(253, 251, 247, 0.88);
+      border: 2px solid #1e293b;
+      border-radius: 12px 15px 11px 14px;
+      padding: 6px 14px;
+      box-shadow: 3px 3px 0px rgba(30, 41, 59, 0.16);
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      transition: transform 0.15s ease;
+    }
+
+    .ink-badge.blue {
+      border-color: #1d4ed8;
+      color: #1d4ed8;
+    }
+
+    .ink-badge.red {
+      border-color: #dc2626;
+      color: #dc2626;
+    }
+
+    .hud-label {
+      font-size: 0.9rem;
+      opacity: 0.8;
+      letter-spacing: 0.4px;
+    }
+
+    .hud-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    #combo-badge {
+      opacity: 0;
+      transform: scale(0.85);
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #combo-badge.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    #biome-pill {
+      font-size: 0.95rem;
+      padding: 5px 12px;
+      color: #475569;
+      border-style: dashed;
+    }
+
+    /* Tombol suara yang bisa diklik */
+    #btn-audio {
+      pointer-events: auto;
+      background: rgba(253, 251, 247, 0.92);
+      border: 2px solid #1e293b;
+      border-radius: 12px;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 3px 3px 0px rgba(30, 41, 59, 0.18);
+      color: #1e293b;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    #btn-audio:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px rgba(30, 41, 59, 0.22);
+    }
+
+    #btn-audio:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px rgba(30, 41, 59, 0.2);
+    }
+
+    /* =========================================================
+       OVERLAYS (START SCREEN & GAME OVER CARD)
+       ========================================================= */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Start Screen Minimalis */
+    #start-screen {
+      background: rgba(253, 251, 247, 0.35);
+      pointer-events: none; /* Klik langsung tembus ke canvas untuk start instan */
+    }
+
+    .start-card {
+      background: rgba(253, 251, 247, 0.94);
+      border: 2.5px solid #1d4ed8;
+      border-radius: 18px 22px 16px 20px;
+      padding: 26px 34px;
+      text-align: center;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 6px 6px 0px rgba(29, 78, 216, 0.16);
+      position: relative;
+      transform: rotate(-0.8deg);
+    }
+
+    /* Efek selotip di atas kartu */
+    .tape {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%) rotate(1.5deg);
+      width: 96px;
+      height: 24px;
+      background: rgba(254, 240, 138, 0.72);
+      border: 1px dashed rgba(180, 140, 20, 0.35);
+      border-radius: 3px;
+    }
+
+    .game-title {
+      font-size: clamp(2.2rem, 6vw, 3.1rem);
+      color: #1d4ed8;
+      line-height: 1.05;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .game-subtitle {
+      font-size: 1.15rem;
+      color: #334155;
+      margin-bottom: 18px;
+    }
+
+    .control-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #eff6ff;
+      border: 1.8px dashed #1d4ed8;
+      color: #1d4ed8;
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 1.08rem;
+      margin-bottom: 14px;
+    }
+
+    .pulse-prompt {
+      font-size: 1.25rem;
+      color: #dc2626;
+      font-weight: 700;
+      animation: pulseText 1.4s ease-in-out infinite;
+    }
+
+    .best-preview {
+      margin-top: 10px;
+      font-size: 1rem;
+      color: #64748b;
+    }
+
+    @keyframes pulseText {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.7; }
+    }
+
+    /* Game Over Card */
+    #gameover-screen {
+      background: rgba(30, 41, 59, 0.25);
+      backdrop-filter: blur(2px);
+    }
+
+    .gameover-card {
+      background: #fdfbf7;
+      border: 2.5px solid #1e293b;
+      border-radius: 18px 20px 16px 22px;
+      padding: 26px 28px;
+      width: 100%;
+      max-width: 390px;
+      text-align: center;
+      box-shadow: 7px 7px 0px rgba(30, 41, 59, 0.22);
+      position: relative;
+      transform: rotate(0.6deg);
+    }
+
+    .stamp-gameover {
+      display: inline-block;
+      color: #dc2626;
+      border: 3px solid #dc2626;
+      border-radius: 10px;
+      padding: 2px 14px;
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transform: rotate(-3deg);
+      margin-bottom: 16px;
+    }
+
+    .new-record-tag {
+      display: inline-block;
+      background: #fef08a;
+      color: #b91c1c;
+      border: 1.5px solid #dc2626;
+      border-radius: 999px;
+      padding: 2px 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .new-record-tag.hidden {
+      display: none;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1.8px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .stat-box.highlight {
+      background: #eff6ff;
+      border-color: #1d4ed8;
+    }
+
+    .stat-title {
+      font-size: 0.9rem;
+      color: #64748b;
+    }
+
+    .stat-num {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.15;
+    }
+
+    .stat-box.highlight .stat-num {
+      color: #1d4ed8;
+    }
+
+    /* Tombol Main Lagi Instan */
+    .btn-sketch {
+      width: 100%;
+      padding: 13px 20px;
+      font-family: inherit;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fdfbf7;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border: 2.5px solid #1e293b;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 4px 4px 0px #1e293b;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-sketch:hover {
+      transform: translate(-1px, -2px);
+      box-shadow: 5px 6px 0px #1e293b;
+    }
+
+    .btn-sketch:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px #1e293b;
+    }
+
+    .restart-tip {
+      margin-top: 10px;
+      font-size: 0.95rem;
+      color: #64748b;
+    }
+
+    /* =========================================================
+       PEMILIH SKIN PESAWAT KERTAS (FASE 3)
+       ========================================================= */
+    .skin-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1.5px dashed rgba(100, 116, 139, 0.35);
+      pointer-events: auto;
+    }
+
+    .skin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+      color: #475569;
+    }
+
+    .clip-wallet {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #eff6ff;
+      border: 1.5px solid #1d4ed8;
+      color: #1d4ed8;
+      border-radius: 999px;
+      padding: 1px 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .skin-grid {
+      display: flex;
+      gap: 7px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .skin-btn {
+      font-family: inherit;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 5px 8px;
+      min-width: 62px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+
+    .skin-btn:hover {
+      transform: translateY(-2px);
+      border-color: #64748b;
+    }
+
+    .skin-btn.selected {
+      border-color: #1d4ed8;
+      background: #eff6ff;
+      box-shadow: 2px 2px 0px rgba(29, 78, 216, 0.25);
+    }
+
+    .skin-btn.locked {
+      background: #f8fafc;
+      opacity: 0.82;
+    }
+
+    .skin-btn.locked.can-buy {
+      border-color: #d97706;
+      background: #fffbeb;
+      opacity: 1;
+    }
+
+    .skin-swatch {
+      width: 24px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1.8px solid #1e293b;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .skin-name {
+      font-size: 0.78rem;
+      line-height: 1.05;
+      color: #1e293b;
+      font-weight: 700;
+    }
+
+    .skin-cost {
+      font-size: 0.72rem;
+      color: #d97706;
+      font-weight: 700;
+    }
+
+    .skin-btn.selected .skin-cost {
+      color: #1d4ed8;
+    }
+
+    /* Penyesuaian layar kecil (Mobile) */
+    @media (max-width: 600px) {
+      #hud {
+        padding: 10px 12px;
+      }
+      .ink-badge {
+        padding: 4px 10px;
+      }
+      .hud-value {
+        font-size: 1.25rem;
+      }
+      .hud-label {
+        font-size: 0.8rem;
+      }
+      #biome-pill {
+        display: none;
+      }
+      .start-card {
+        padding: 20px 22px;
+      }
+      .skin-btn {
+        min-width: 56px;
+        padding: 4px 6px;
+      }
+    }
+  </style>
+  <style id="arca-iframe-reset">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Kanvas Utama Permainan -->
+    <canvas id="gameCanvas" aria-label="Game Pesawat Kertas"></canvas>
+
+    <!-- HUD Atas -->
+    <header id="hud">
+      <div class="hud-group">
+        <div class="ink-badge blue" title="Skor saat ini">
+          <span class="hud-label">SKOR</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="ink-badge" title="Jarak tempuh">
+          <span class="hud-label">JARAK</span>
+          <span class="hud-value" id="hud-dist">0m</span>
+        </div>
+        <div class="ink-badge" title="Total klip kertas terkumpul">
+          <span class="hud-label">KLIP</span>
+          <span class="hud-value" id="hud-clips">0</span>
+        </div>
+        <div class="ink-badge red" id="combo-badge" title="Bonus Mepet">
+          <span class="hud-label">MEPET</span>
+          <span class="hud-value" id="hud-combo">x2</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="ink-badge" id="biome-pill">Buku Bergaris</div>
+        <button id="btn-audio" type="button" aria-label="Matikan atau nyalakan suara" title="Suara On/Off">
+          <!-- Ikon speaker SVG -->
+          <svg id="icon-sound-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" style="display:none" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Layar Start Minimalis -->
+    <section id="start-screen" class="overlay">
+      <div class="start-card">
+        <div class="tape"></div>
+        <h1 class="game-title">Pesawat Kertas</h1>
+        <p class="game-subtitle">Hindari lampu &amp; tumpukan buku, manfaatkan angin kipas, dan kumpulkan klip kertas!</p>
+        <div class="control-hint">
+          <span>Tahan <strong>Spasi / Klik / Sentuh</strong> = Menanjak &nbsp;|&nbsp; Lepas = Meluncur</span>
+        </div>
+        <div class="pulse-prompt">Ketuk Layar atau Tekan Spasi untuk Terbang!</div>
+        <div class="best-preview" id="start-best-info">Rekor Tertinggi: 0 skor • 0m</div>
+
+        <!-- Pemilih Skin Pesawat -->
+        <div class="skin-section">
+          <div class="skin-header">
+            <span>Pilih Pesawat:</span>
+            <span class="clip-wallet">📎 <span class="wallet-count">0</span></span>
+          </div>
+          <div class="skin-grid" id="start-skins"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Layar Game Over -->
+    <section id="gameover-screen" class="overlay hidden">
+      <div class="gameover-card">
+        <div class="tape"></div>
+        <div class="stamp-gameover">TERTABRAK!</div>
+        <div>
+          <span id="new-record-tag" class="new-record-tag hidden">★ REKOR BARU! ★</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box highlight">
+            <div class="stat-title">Skor Akhir</div>
+            <div class="stat-num" id="go-score">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-title">Jarak Tempuh</div>
+            <div class="stat-num" id="go-dist">0m</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-title">Skor Tertinggi</div>
+            <div class="stat-num" id="go-best-score">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-title">Jarak Terjauh</div>
+            <div class="stat-num" id="go-best-dist">0m</div>
+          </div>
+        </div>
+
+        <button id="btn-restart" class="btn-sketch" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          <span>Main Lagi</span>
+        </button>
+        <div class="restart-tip">Atau tekan <strong>Spasi</strong> untuk langsung terbang</div>
+
+        <!-- Pemilih Skin Pesawat di Layar Game Over -->
+        <div class="skin-section">
+          <div class="skin-header">
+            <span>Ganti / Buka Pesawat:</span>
+            <span class="clip-wallet">📎 <span class="wallet-count">0</span></span>
+          </div>
+          <div class="skin-grid" id="go-skins"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * =====================================================================
+     * PESAWAT KERTAS — HTML5 Canvas Endless Flyer
+     * Gaya visual coretan buku tulis + Web Audio API + Fisika halus
+     * =====================================================================
+     */
+    (function () {
+      'use strict';
+
+      // -------------------------------------------------------------------
+      // 1. KONSTANTA WARNA TINTA & PENYIMPANAN LOCALSTORAGE
+      // -------------------------------------------------------------------
+      const INK = {
+        paper: '#fdfbf7',
+        lineBlue: 'rgba(59, 130, 246, 0.22)',
+        gridBlue: 'rgba(59, 130, 246, 0.18)',
+        marginRed: 'rgba(220, 38, 38, 0.34)',
+        blue: '#1d4ed8',
+        blueSoft: 'rgba(29, 78, 216, 0.28)',
+        black: '#1e293b',
+        blackSoft: 'rgba(30, 41, 59, 0.25)',
+        red: '#dc2626',
+        redSoft: 'rgba(220, 38, 38, 0.22)',
+        gold: '#d97706',
+        highlightYellow: 'rgba(253, 224, 71, 0.42)',
+        windBlue: 'rgba(56, 189, 248, 0.45)'
+      };
+
+      const STORAGE_KEYS = {
+        highScore: 'pesawatKertas_highScore_v1',
+        bestDist: 'pesawatKertas_bestDist_v1',
+        muted: 'pesawatKertas_muted_v1',
+        totalClips: 'pesawatKertas_totalClips_v1',
+        unlockedSkins: 'pesawatKertas_unlockedSkins_v1',
+        selectedSkin: 'pesawatKertas_selectedSkin_v1'
+      };
+
+      // Daftar Skin Pesawat Kertas yang bisa dibuka dengan akumulasi klip kertas
+      const SKINS = [
+        {
+          id: 'classic',
+          name: 'Polos',
+          cost: 0,
+          bodyFill: '#ffffff',
+          foldFill: '#dbeafe',
+          stroke: '#1d4ed8',
+          trail: '#1d4ed8',
+          accent: '#dc2626',
+          pattern: 'none'
+        },
+        {
+          id: 'exam100',
+          name: 'Nilai 100',
+          cost: 15,
+          bodyFill: '#fffdf5',
+          foldFill: '#fee2e2',
+          stroke: '#dc2626',
+          trail: '#dc2626',
+          accent: '#1d4ed8',
+          pattern: 'exam'
+        },
+        {
+          id: 'origamiBlue',
+          name: 'Origami',
+          cost: 35,
+          bodyFill: '#bae6fd',
+          foldFill: '#7dd3fc',
+          stroke: '#0369a1',
+          trail: '#0284c7',
+          accent: '#1e293b',
+          pattern: 'fold'
+        },
+        {
+          id: 'newspaper',
+          name: 'Koran',
+          cost: 60,
+          bodyFill: '#f1ede4',
+          foldFill: '#d6d1c4',
+          stroke: '#1e293b',
+          trail: '#334155',
+          accent: '#dc2626',
+          pattern: 'news'
+        },
+        {
+          id: 'golden',
+          name: 'Emas',
+          cost: 100,
+          bodyFill: '#fef08a',
+          foldFill: '#fde047',
+          stroke: '#b45309',
+          trail: '#d97706',
+          accent: '#dc2626',
+          pattern: 'gold'
+        }
+      ];
+
+      const BIOME_ORDER = ['ruled', 'grid', 'exam'];
+      const BIOME_LABELS = {
+        ruled: 'Buku Bergaris',
+        grid: 'Buku Matematika',
+        exam: 'Kertas Ujian'
+      };
+
+      // -------------------------------------------------------------------
+      // 2. REFERENSI DOM & CANVAS
+      // -------------------------------------------------------------------
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudScore = document.getElementById('hud-score');
+      const hudDist = document.getElementById('hud-dist');
+      const hudClips = document.getElementById('hud-clips');
+      const comboBadge = document.getElementById('combo-badge');
+      const hudCombo = document.getElementById('hud-combo');
+      const biomePill = document.getElementById('biome-pill');
+
+      const startScreen = document.getElementById('start-screen');
+      const startBestInfo = document.getElementById('start-best-info');
+      const startSkinsEl = document.getElementById('start-skins');
+      const goSkinsEl = document.getElementById('go-skins');
+      const walletCounts = document.querySelectorAll('.wallet-count');
+
+      const gameoverScreen = document.getElementById('gameover-screen');
+      const newRecordTag = document.getElementById('new-record-tag');
+      const goScore = document.getElementById('go-score');
+      const goDist = document.getElementById('go-dist');
+      const goBestScore = document.getElementById('go-best-score');
+      const goBestDist = document.getElementById('go-best-dist');
+      const btnRestart = document.getElementById('btn-restart');
+
+      const btnAudio = document.getElementById('btn-audio');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+
+      // -------------------------------------------------------------------
+      // 3. SISTEM AUDIO WEB AUDIO API (TANPA FILE EKSTERNAL)
+      // -------------------------------------------------------------------
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.collectStreak = 0;
+          this.lastCollectTime = 0;
+          this.lastWhooshTime = 0;
+          // Tangga nada pentatonis lembut untuk koleksi beruntun
+          this.pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+          this.loadMuteState();
+        }
+
+        loadMuteState() {
+          try {
+            this.muted = localStorage.getItem(STORAGE_KEYS.muted) === 'true';
+          } catch (e) {
+            this.muted = false;
+          }
+          this.updateIcon();
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          try {
+            localStorage.setItem(STORAGE_KEYS.muted, String(this.muted));
+          } catch (e) { /* abaikan jika storage dibatasi */ }
+          this.updateIcon();
+          if (!this.muted) {
+            this.init();
+            this.playSoftTick();
+          }
+        }
+
+        updateIcon() {
+          iconSoundOn.style.display = this.muted ? 'none' : 'block';
+          iconSoundOff.style.display = this.muted ? 'block' : 'none';
+        }
+
+        init() {
+          if (this.muted) return;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                this.ctx = new AudioCtx();
+              }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (err) {
+            // Audio tidak didukung browser
+          }
+        }
+
+        playSoftTick() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } catch (e) {}
+        }
+
+        // Suara lembut saat mengambil bintang / klip kertas
+        playCollect() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            if (now - this.lastCollectTime < 2.2) {
+              this.collectStreak = Math.min(this.collectStreak + 1, this.pentatonic.length - 1);
+            } else {
+              this.collectStreak = 0;
+            }
+            this.lastCollectTime = now;
+
+            const freq = this.pentatonic[this.collectStreak];
+            const osc = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.03, now + 0.14);
+
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(freq * 2, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+            osc.connect(gain);
+            osc2.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(now);
+            osc2.start(now);
+            osc.stop(now + 0.25);
+            osc2.stop(now + 0.25);
+          } catch (e) {}
+        }
+
+        // Suara keren saat berhasil "Mepet!" rintangan
+        playNearMiss(combo) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const baseFreq = 420 + Math.min(combo, 6) * 55;
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.12);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.08, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.19);
+          } catch (e) {}
+        }
+
+        // Suara meriah halus saat melewati garis Rekor Sebelumnya
+        playRecordBroken() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, i) => {
+              const now = this.ctx.currentTime + i * 0.075;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(0.09, now + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.27);
+            });
+          } catch (e) {}
+        }
+
+        // Suara kertas remuk lembut saat menabrak
+        playCrash() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+
+            // 1. Noise kertas remuk (bandpass filtered)
+            const bufferSize = Math.floor(this.ctx.sampleRate * 0.22);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+            }
+
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1100, now);
+            filter.frequency.exponentialRampToValueAtTime(320, now + 0.2);
+            filter.Q.value = 1.2;
+
+            const noiseGain = this.ctx.createGain();
+            noiseGain.gain.setValueAtTime(0.22, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+            noise.connect(filter);
+            filter.connect(noiseGain);
+            noiseGain.connect(this.ctx.destination);
+            noise.start(now);
+
+            // 2. Thud lembut
+            const osc = this.ctx.createOscillator();
+            const oscGain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.exponentialRampToValueAtTime(52, now + 0.16);
+            oscGain.gain.setValueAtTime(0.14, now);
+            oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+            osc.connect(oscGain);
+            oscGain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.19);
+          } catch (e) {}
+        }
+
+        // Suara gesekan lembut saat berganti halaman buku (page flip)
+        playPageFlip() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const bufferSize = Math.floor(this.ctx.sampleRate * 0.24);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              const env = Math.sin((i / bufferSize) * Math.PI);
+              data[i] = (Math.random() * 2 - 1) * env;
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1600, now);
+            filter.frequency.exponentialRampToValueAtTime(2800, now + 0.22);
+            filter.Q.value = 1.6;
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start(now);
+          } catch (e) {}
+        }
+
+        // Suara hembusan angin halus saat masuk zona kipas
+        playWindWhoosh() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            if (now - this.lastWhooshTime < 0.7) return;
+            this.lastWhooshTime = now;
+
+            const bufferSize = Math.floor(this.ctx.sampleRate * 0.28);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              const env = Math.sin((i / bufferSize) * Math.PI);
+              data[i] = (Math.random() * 2 - 1) * env;
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(650, now);
+            filter.frequency.exponentialRampToValueAtTime(1250, now + 0.14);
+            filter.frequency.exponentialRampToValueAtTime(480, now + 0.28);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.07, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start(now);
+          } catch (e) {}
+        }
+
+        // Suara ceria saat membuka skin pesawat baru
+        playUnlock() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const notes = [587.33, 739.99, 880.0, 1174.66];
+            notes.forEach((freq, i) => {
+              const now = this.ctx.currentTime + i * 0.065;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(0.1, now + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.23);
+            });
+          } catch (e) {}
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // -------------------------------------------------------------------
+      // 4. STATE PERMAINAN & KONFIGURASI RESPONSIF
+      // -------------------------------------------------------------------
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      const STATE = {
+        START: 'start',
+        PLAYING: 'playing',
+        GAMEOVER: 'gameover'
+      };
+
+      const game = {
+        state: STATE.START,
+        isHolding: false,
+        time: 0,
+        boilTick: 0, // Untuk efek garis tinta tangan sedikit bergetar
+        scrollX: 0,
+        speed: 250,
+        baseSpeed: 250,
+        maxSpeed: 540,
+        distance: 0, // Dalam meter
+        bonusScore: 0,
+        score: 0,
+        highScore: 0,
+        bestDist: 0,
+        prevBestDist: 0,
+        recordPassed: false,
+        combo: 0,
+        comboTimer: 0,
+        shakeTime: 0,
+        shakeMagnitude: 0,
+        gameOverCooldown: 0,
+        spawnTimer: 0,
+        lastSafeY: 0.5,
+        inFanZone: false,
+        biome: 'ruled', // 'ruled' -> 'grid' -> 'exam' tiap 300m
+        prevBiome: 'ruled',
+        pageFlipProgress: 0,
+        totalClips: 0,
+        unlockedSkins: ['classic'],
+        selectedSkinId: 'classic'
+      };
+
+      function getActiveSkin() {
+        return SKINS.find((s) => s.id === game.selectedSkinId) || SKINS[0];
+      }
+
+      // Objek Pesawat Kertas
+      const plane = {
+        x: 160,
+        y: 300,
+        vy: 0,
+        angle: 0,
+        radius: 14, // Hitbox sedikit lebih pemaaf dari ukuran visual agar terasa adil
+        trail: []
+      };
+
+      // Daftar entitas dinamis
+      let obstacles = [];
+      let collectibles = [];
+      let particles = [];
+      let floatingTexts = [];
+      let bgDoodles = [];
+
+      // -------------------------------------------------------------------
+      // 5. PERSISTENSI LOCALSTORAGE
+      // -------------------------------------------------------------------
+      function loadRecords() {
+        try {
+          game.highScore = parseInt(localStorage.getItem(STORAGE_KEYS.highScore), 10) || 0;
+          game.bestDist = parseInt(localStorage.getItem(STORAGE_KEYS.bestDist), 10) || 0;
+          game.totalClips = parseInt(localStorage.getItem(STORAGE_KEYS.totalClips), 10) || 0;
+
+          const savedUnlocked = JSON.parse(localStorage.getItem(STORAGE_KEYS.unlockedSkins) || '["classic"]');
+          game.unlockedSkins = Array.isArray(savedUnlocked) && savedUnlocked.length ? savedUnlocked : ['classic'];
+          if (!game.unlockedSkins.includes('classic')) game.unlockedSkins.unshift('classic');
+
+          const savedSelected = localStorage.getItem(STORAGE_KEYS.selectedSkin) || 'classic';
+          game.selectedSkinId = game.unlockedSkins.includes(savedSelected) ? savedSelected : 'classic';
+        } catch (e) {
+          game.highScore = 0;
+          game.bestDist = 0;
+          game.totalClips = 0;
+          game.unlockedSkins = ['classic'];
+          game.selectedSkinId = 'classic';
+        }
+        startBestInfo.textContent = `Rekor Tertinggi: ${game.highScore} skor • ${game.bestDist}m`;
+        hudClips.textContent = game.totalClips;
+        renderSkinSelectors();
+      }
+
+      function saveRecords() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.highScore, String(game.highScore));
+          localStorage.setItem(STORAGE_KEYS.bestDist, String(game.bestDist));
+          localStorage.setItem(STORAGE_KEYS.totalClips, String(game.totalClips));
+          localStorage.setItem(STORAGE_KEYS.unlockedSkins, JSON.stringify(game.unlockedSkins));
+          localStorage.setItem(STORAGE_KEYS.selectedSkin, game.selectedSkinId);
+        } catch (e) {}
+      }
+
+      // Render tombol pilihan skin di layar Start & Game Over
+      function renderSkinSelectors() {
+        walletCounts.forEach((el) => {
+          el.textContent = game.totalClips;
+        });
+
+        [startSkinsEl, goSkinsEl].forEach((container) => {
+          if (!container) return;
+          container.innerHTML = '';
+          SKINS.forEach((skin) => {
+            const isUnlocked = game.unlockedSkins.includes(skin.id);
+            const isSelected = game.selectedSkinId === skin.id;
+            const canBuy = !isUnlocked && game.totalClips >= skin.cost;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'skin-btn';
+            if (isSelected) btn.classList.add('selected');
+            if (!isUnlocked) btn.classList.add('locked');
+            if (canBuy) btn.classList.add('can-buy');
+
+            btn.innerHTML = `
+              <span class="skin-swatch" style="background: linear-gradient(135deg, ${skin.bodyFill} 55%, ${skin.foldFill} 55%); border-color: ${skin.stroke};"></span>
+              <span class="skin-name">${skin.name}</span>
+              <span class="skin-cost">${isSelected ? 'Dipakai' : (isUnlocked ? 'Pilih' : `📎 ${skin.cost}`)}</span>
+            `;
+
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              sound.init();
+              if (isUnlocked) {
+                game.selectedSkinId = skin.id;
+                sound.playSoftTick();
+                saveRecords();
+                renderSkinSelectors();
+              } else if (game.totalClips >= skin.cost) {
+                game.totalClips -= skin.cost;
+                game.unlockedSkins.push(skin.id);
+                game.selectedSkinId = skin.id;
+                sound.playUnlock();
+                hudClips.textContent = game.totalClips;
+                saveRecords();
+                renderSkinSelectors();
+              } else {
+                // Goyangkan ringan jika klip belum cukup
+                btn.style.transform = 'translateX(-3px)';
+                setTimeout(() => { btn.style.transform = 'translateX(3px)'; }, 70);
+                setTimeout(() => { btn.style.transform = ''; }, 140);
+              }
+            });
+
+            container.appendChild(btn);
+          });
+        });
+      }
+
+      // -------------------------------------------------------------------
+      // 6. RESIZE CANVAS RESPONSIF (DESKTOP & MOBILE)
+      // -------------------------------------------------------------------
+      function resizeCanvas() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        // Posisi X pesawat responsif (sedikit lebih ke kiri di layar sempit)
+        plane.x = Math.max(76, Math.min(W * 0.23, 240));
+        if (game.state === STATE.START) {
+          plane.y = H * 0.48;
+        } else {
+          plane.y = Math.max(24, Math.min(H - 24, plane.y));
+        }
+
+        // Skala kecepatan dasar menyesuaikan lebar layar agar tetap nyaman di mobile
+        game.baseSpeed = Math.max(230, Math.min(300, W * 0.34));
+        game.maxSpeed = game.baseSpeed * 2.05;
+      }
+
+      // -------------------------------------------------------------------
+      // 7. GENERATOR CORETAN LATAR (DOODLE HALUS DI KERTAS)
+      // -------------------------------------------------------------------
+      function initBgDoodles() {
+        bgDoodles = [];
+        const types = ['cloud', 'star', 'math', 'swirl'];
+        for (let i = 0; i < 8; i++) {
+          bgDoodles.push({
+            x: Math.random() * W,
+            y: 60 + Math.random() * (H - 120),
+            type: types[i % types.length],
+            scale: 0.7 + Math.random() * 0.5,
+            speedRatio: 0.16 + Math.random() * 0.1
+          });
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 8. RESET & MULAI PERMAINAN
+      // -------------------------------------------------------------------
+      function startGame() {
+        sound.init();
+        game.state = STATE.PLAYING;
+        game.scrollX = 0;
+        game.distance = 0;
+        game.bonusScore = 0;
+        game.score = 0;
+        game.speed = game.baseSpeed;
+        game.prevBestDist = game.bestDist;
+        game.recordPassed = false;
+        game.combo = 0;
+        game.comboTimer = 0;
+        game.shakeTime = 0;
+        game.spawnTimer = 0.75; // Beri jeda sejenak di awal agar pemain siap
+        game.lastSafeY = 0.5;
+        game.inFanZone = false;
+        game.biome = 'ruled';
+        game.prevBiome = 'ruled';
+        game.pageFlipProgress = 0;
+        biomePill.textContent = BIOME_LABELS.ruled;
+
+        plane.y = H * 0.46;
+        plane.vy = -120; // Dorongan awal lembut
+        plane.angle = -0.15;
+        plane.trail = [];
+
+        obstacles = [];
+        collectibles = [];
+        particles = [];
+        floatingTexts = [];
+
+        startScreen.classList.add('hidden');
+        gameoverScreen.classList.add('hidden');
+        updateHUD();
+      }
+
+      function triggerGameOver() {
+        if (game.state === STATE.GAMEOVER) return;
+        game.state = STATE.GAMEOVER;
+        game.isHolding = false;
+        game.gameOverCooldown = 0.38; // Mencegah ketukan tak sengaja langsung restart
+        game.shakeTime = 0.28;
+        game.shakeMagnitude = 8;
+
+        sound.playCrash();
+        spawnCrashParticles(plane.x, plane.y);
+
+        const finalScore = Math.floor(game.score);
+        const finalDist = Math.floor(game.distance);
+        let isNewRecord = false;
+
+        if (finalScore > game.highScore) {
+          game.highScore = finalScore;
+          isNewRecord = true;
+        }
+        if (finalDist > game.bestDist) {
+          game.bestDist = finalDist;
+          isNewRecord = true;
+        }
+        saveRecords();
+
+        // Update UI Game Over
+        goScore.textContent = finalScore;
+        goDist.textContent = `${finalDist}m`;
+        goBestScore.textContent = game.highScore;
+        goBestDist.textContent = `${game.bestDist}m`;
+        startBestInfo.textContent = `Rekor Tertinggi: ${game.highScore} skor • ${game.bestDist}m`;
+        renderSkinSelectors();
+
+        if (isNewRecord && finalScore > 0) {
+          newRecordTag.classList.remove('hidden');
+        } else {
+          newRecordTag.classList.add('hidden');
+        }
+
+        // Tampilkan kartu Game Over sedikit setelah efek tabrakan terlihat
+        setTimeout(() => {
+          if (game.state === STATE.GAMEOVER) {
+            gameoverScreen.classList.remove('hidden');
+          }
+        }, 260);
+      }
+
+      // -------------------------------------------------------------------
+      // 9. SPAWNER RINTANGAN & KOLEKSI (PROGRESI ADIL)
+      // -------------------------------------------------------------------
+      function spawnPattern() {
+        // Tingkat kesulitan naik bertahap 0.0 -> 1.0 sepanjang ~900m
+        const diff = Math.min(1, game.distance / 900);
+        const spawnX = W + 90;
+
+        // Di Buku Matematika / Kertas Ujian, peluang Penggaris Segitiga lebih besar
+        const rulerChance = game.biome === 'grid' ? 0.28 : (game.biome === 'exam' ? 0.22 : (game.distance > 180 ? 0.12 : 0));
+        const roll = Math.random();
+        let obs = null;
+
+        if (roll < rulerChance) {
+          // 0. PENGGARIS SEGITIGA (Set Square — muncul dari atas atau bawah)
+          const fromTop = Math.random() < 0.5;
+          const triH = H * (0.28 + Math.random() * (0.16 + diff * 0.08));
+          const triW = Math.max(92, Math.min(148, triH * 0.82));
+
+          obs = {
+            type: 'ruler',
+            fromTop: fromTop,
+            x: spawnX,
+            y: fromTop ? 0 : H - triH,
+            w: triW,
+            h: triH,
+            nearMissed: false
+          };
+          obstacles.push(obs);
+
+          const safeCenterY = fromTop
+            ? triH + (H - triH) * (0.34 + Math.random() * 0.32)
+            : (H - triH) * (0.34 + Math.random() * 0.34);
+          spawnCollectibleArc(spawnX + triW * 0.4, safeCenterY, Math.random() < 0.6 ? 3 : 1);
+          game.lastSafeY = safeCenterY / H;
+
+        } else if (roll < rulerChance + (1 - rulerChance) * 0.35) {
+          // 1. LAMPU GANTUNG (dari atas)
+          const minH = H * 0.22;
+          const maxH = H * (0.44 + diff * 0.12);
+          const lampH = minH + Math.random() * (maxH - minH);
+          const shadeW = Math.max(54, Math.min(78, W * 0.08));
+          const shadeH = 34;
+
+          obs = {
+            type: 'lamp',
+            x: spawnX,
+            y: 0,
+            w: shadeW,
+            h: lampH,
+            shadeH: shadeH,
+            swayPhase: Math.random() * Math.PI * 2,
+            swayAmp: 0.03 + diff * 0.03,
+            nearMissed: false
+          };
+          obstacles.push(obs);
+
+          // Tempatkan koleksi di jalur aman bawah atau posisi menantang dekat lampu
+          const safeCenterY = lampH + (H - lampH) * (0.32 + Math.random() * 0.35);
+          spawnCollectibleArc(spawnX, safeCenterY, Math.random() < 0.55 ? 3 : 1);
+          game.lastSafeY = safeCenterY / H;
+
+        } else if (roll < rulerChance + (1 - rulerChance) * 0.70) {
+          // 2. TUMPUKAN BUKU (dari bawah)
+          const minH = H * 0.22;
+          const maxH = H * (0.44 + diff * 0.13);
+          const stackH = minH + Math.random() * (maxH - minH);
+          const bookW = Math.max(66, Math.min(96, W * 0.1));
+          const bookCount = Math.max(3, Math.floor(stackH / 34));
+          const books = [];
+          const colors = [INK.blue, INK.black, INK.red];
+
+          for (let i = 0; i < bookCount; i++) {
+            books.push({
+              wRatio: 0.84 + Math.random() * 0.2,
+              offsetX: (Math.random() - 0.5) * 10,
+              color: colors[i % colors.length],
+              stripe: Math.random() < 0.6
+            });
+          }
+
+          obs = {
+            type: 'books',
+            x: spawnX,
+            y: H - stackH,
+            w: bookW,
+            h: stackH,
+            books: books,
+            nearMissed: false
+          };
+          obstacles.push(obs);
+
+          const safeCenterY = (H - stackH) * (0.35 + Math.random() * 0.38);
+          spawnCollectibleArc(spawnX, safeCenterY, Math.random() < 0.55 ? 3 : 1);
+          game.lastSafeY = safeCenterY / H;
+
+        } else if (roll < rulerChance + (1 - rulerChance) * 0.87) {
+          // 3. ZONA KIPAS ANGIN (dorongan vertikal + turbulensi halus)
+          // Di Kertas Ujian / jarak > 450m, sesekali muncul kipas langit-langit (dorong ke bawah)
+          const isCeilingFan = (game.biome === 'exam' || game.distance > 450) && Math.random() < 0.42;
+          const zoneW = Math.max(105, Math.min(155, W * 0.15));
+          const fanBaseH = 44;
+          const windHeight = H * (0.72 + Math.random() * 0.14);
+
+          obs = {
+            type: 'fan',
+            dir: isCeilingFan ? -1 : 1, // 1 = tiup ke atas (dari bawah), -1 = tiup ke bawah (dari atas)
+            x: spawnX,
+            y: isCeilingFan ? 0 : H - windHeight,
+            w: zoneW,
+            h: windHeight,
+            baseH: fanBaseH,
+            bladeAngle: 0,
+            liftForce: (isCeilingFan ? 880 : 980) + diff * 260,
+            nearMissed: true
+          };
+          obstacles.push(obs);
+
+          // Bintang/klip melayang di jalur yang memancing pemain memanfaatkan angin kipas
+          spawnCollectibleArc(spawnX + zoneW * 0.5, isCeilingFan ? H * 0.64 : H * 0.34, 2);
+
+        } else {
+          // 4. GERBANG GANDA (Lampu atas + Buku bawah dengan celah yang pasti adil)
+          const gapRatio = Math.max(0.31, 0.43 - diff * 0.1);
+          const gapH = H * gapRatio;
+          const marginTop = H * 0.14;
+          const marginBot = H * 0.14;
+          const gapTop = marginTop + Math.random() * (H - marginTop - marginBot - gapH);
+
+          const shadeW = Math.max(52, Math.min(72, W * 0.075));
+          obstacles.push({
+            type: 'lamp',
+            x: spawnX,
+            y: 0,
+            w: shadeW,
+            h: gapTop,
+            shadeH: 32,
+            swayPhase: Math.random() * Math.PI * 2,
+            swayAmp: 0.02,
+            nearMissed: false
+          });
+
+          const stackH = H - (gapTop + gapH);
+          const bookW = Math.max(66, Math.min(90, W * 0.095));
+          const bookCount = Math.max(2, Math.floor(stackH / 34));
+          const books = [];
+          const colors = [INK.blue, INK.black, INK.red];
+          for (let i = 0; i < bookCount; i++) {
+            books.push({
+              wRatio: 0.85 + Math.random() * 0.18,
+              offsetX: (Math.random() - 0.5) * 8,
+              color: colors[i % colors.length],
+              stripe: true
+            });
+          }
+          obstacles.push({
+            type: 'books',
+            x: spawnX,
+            y: H - stackH,
+            w: bookW,
+            h: stackH,
+            books: books,
+            nearMissed: false
+          });
+
+          // Bonus tepat di tengah celah
+          spawnCollectibleArc(spawnX + bookW * 0.5, gapTop + gapH * 0.5, 1);
+        }
+
+        // Hitung jeda waktu spawn berikutnya secara adil sesuai kecepatan
+        const baseInterval = 1.62 - diff * 0.52;
+        game.spawnTimer = baseInterval * (0.88 + Math.random() * 0.24);
+      }
+
+      function spawnCollectibleArc(centerX, centerY, count) {
+        const clampedY = Math.max(64, Math.min(H - 64, centerY));
+        for (let i = 0; i < count; i++) {
+          const offsetIndex = i - (count - 1) / 2;
+          const cx = centerX + offsetIndex * 42;
+          const cy = Math.max(56, Math.min(H - 56, clampedY - Math.abs(offsetIndex) * 16));
+          collectibles.push({
+            x: cx,
+            y: cy,
+            baseY: cy,
+            type: Math.random() < 0.5 ? 'star' : 'paperclip',
+            radius: 15,
+            phase: Math.random() * Math.PI * 2,
+            collected: false
+          });
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 10. PARTIKEL & TEKS MENGAMBANG
+      // -------------------------------------------------------------------
+      function spawnInkBurst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 140;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            size: 2.5 + Math.random() * 3.5,
+            color,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7,
+            shape: 'dot'
+          });
+        }
+      }
+
+      function spawnCrashParticles(x, y) {
+        const colors = [INK.blue, INK.red, INK.black, '#e2e8f0'];
+        for (let i = 0; i < 20; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 70 + Math.random() * 210;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 40,
+            size: 4 + Math.random() * 6,
+            rot: Math.random() * Math.PI,
+            vRot: (Math.random() - 0.5) * 10,
+            color: colors[i % colors.length],
+            life: 0.75 + Math.random() * 0.4,
+            maxLife: 1.15,
+            shape: i % 2 === 0 ? 'scrap' : 'dot'
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color) {
+        floatingTexts.push({
+          x, y,
+          text,
+          color,
+          vy: -55,
+          life: 0.95,
+          maxLife: 0.95
+        });
+      }
+
+      // -------------------------------------------------------------------
+      // 11. UPDATE LOGIKA PERMAINAN (FRAME-INDEPENDENT DELTA TIME)
+      // -------------------------------------------------------------------
+      function update(dt) {
+        game.time += dt;
+        // Efek "boiling line" tiap ~130ms agar goresan pulpen terasa hidup
+        game.boilTick = Math.floor(game.time * 7.5);
+
+        if (game.shakeTime > 0) {
+          game.shakeTime = Math.max(0, game.shakeTime - dt);
+        }
+
+        if (game.state === STATE.START) {
+          // Animasi idle pesawat kertas melayang lembut
+          game.scrollX += game.baseSpeed * 0.45 * dt;
+          plane.y = H * 0.47 + Math.sin(game.time * 2.8) * 14;
+          plane.angle = Math.cos(game.time * 2.8) * 0.08;
+          updateTrail(dt, game.baseSpeed * 0.45);
+          updateBgDoodles(dt, game.baseSpeed * 0.45);
+          return;
+        }
+
+        if (game.state === STATE.GAMEOVER) {
+          if (game.gameOverCooldown > 0) {
+            game.gameOverCooldown = Math.max(0, game.gameOverCooldown - dt);
+          }
+          updateParticles(dt);
+          updateFloatingTexts(dt);
+          return;
+        }
+
+        // 1. Progresi kecepatan & jarak (1 meter ≈ 36px)
+        const diff = Math.min(1, game.distance / 1000);
+        game.speed = game.baseSpeed + (game.maxSpeed - game.baseSpeed) * diff;
+        const dx = game.speed * dt;
+        game.scrollX += dx;
+        game.distance += dx / 36;
+
+        // 2. Transisi Halaman Buku tiap 300m (Bergaris -> Matematika -> Kertas Ujian)
+        const biomeIndex = Math.floor(game.distance / 300) % BIOME_ORDER.length;
+        const nextBiome = BIOME_ORDER[biomeIndex];
+        if (nextBiome !== game.biome) {
+          game.prevBiome = game.biome;
+          game.biome = nextBiome;
+          game.pageFlipProgress = 0.001;
+          sound.playPageFlip();
+          biomePill.textContent = BIOME_LABELS[game.biome];
+          addFloatingText(
+            W * 0.5,
+            H * 0.22,
+            `— ${BIOME_LABELS[game.biome]} —`,
+            game.biome === 'exam' ? INK.red : INK.blue
+          );
+        }
+
+        if (game.pageFlipProgress > 0) {
+          game.pageFlipProgress += dt * 1.65;
+          if (game.pageFlipProgress >= 1) {
+            game.pageFlipProgress = 0;
+          }
+        }
+
+        // 3. Cek melewati garis Rekor Sebelumnya
+        if (game.prevBestDist >= 15 && !game.recordPassed && game.distance >= game.prevBestDist) {
+          game.recordPassed = true;
+          sound.playRecordBroken();
+          addFloatingText(plane.x + 20, plane.y - 36, '★ REKOR BARU! ★', INK.red);
+          spawnInkBurst(plane.x, plane.y, INK.red, 14);
+        }
+
+        // 4. Fisika Pesawat Kertas (skala terhadap tinggi layar agar konsisten)
+        const hScale = Math.max(0.75, Math.min(1.25, H / 680));
+        const gravity = 980 * hScale;
+        const liftAccel = -2050 * hScale;
+        const maxUpVel = -410 * hScale;
+        const maxDownVel = 460 * hScale;
+
+        let ay = gravity;
+        if (game.isHolding) {
+          ay += liftAccel;
+        }
+
+        // Cek apakah pesawat berada di dalam zona embusan kipas angin
+        const wasInFan = game.inFanZone;
+        game.inFanZone = false;
+        for (let i = 0; i < obstacles.length; i++) {
+          const o = obstacles[i];
+          if (o.type === 'fan') {
+            o.bladeAngle += dt * 18;
+            const inVerticalRange = o.dir === 1
+              ? (plane.y > o.y && plane.y < H - o.baseH)
+              : (plane.y > o.baseH && plane.y < o.h);
+
+            if (
+              plane.x + plane.radius > o.x &&
+              plane.x - plane.radius < o.x + o.w &&
+              inVerticalRange
+            ) {
+              game.inFanZone = true;
+              if (!wasInFan) sound.playWindWhoosh();
+              // Embusan sesuai arah kipas + turbulensi gelombang kecil
+              const turbulence = Math.sin(game.time * 24) * 260 * hScale;
+              ay -= o.dir * o.liftForce * hScale;
+              ay += turbulence;
+            }
+          }
+        }
+
+        plane.vy += ay * dt;
+        plane.vy = Math.max(maxUpVel, Math.min(maxDownVel, plane.vy));
+        plane.y += plane.vy * dt;
+
+        // Sudut kemiringan hidung pesawat mengikuti kecepatan vertikal
+        const targetAngle = Math.max(-0.48, Math.min(0.55, plane.vy / (540 * hScale)));
+        plane.angle += (targetAngle - plane.angle) * Math.min(1, dt * 12);
+
+        // Batas atas & bawah kertas (tabrak tepi halaman)
+        if (plane.y - plane.radius < 8 || plane.y + plane.radius > H - 8) {
+          plane.y = Math.max(8 + plane.radius, Math.min(H - 8 - plane.radius, plane.y));
+          triggerGameOver();
+          return;
+        }
+
+        // 5. Update jejak garis putus-putus & coretan latar
+        updateTrail(dt, game.speed);
+        updateBgDoodles(dt, game.speed);
+
+        // 6. Combo timer
+        if (game.comboTimer > 0) {
+          game.comboTimer -= dt;
+          if (game.comboTimer <= 0) {
+            game.combo = 0;
+          }
+        }
+
+        // 7. Spawning rintangan
+        game.spawnTimer -= dt;
+        if (game.spawnTimer <= 0) {
+          spawnPattern();
+        }
+
+        // 8. Update & Deteksi Tabrakan Rintangan + Sistem "Mepet!"
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const o = obstacles[i];
+          o.x -= dx;
+
+          if (o.x + o.w < -120) {
+            obstacles.splice(i, 1);
+            continue;
+          }
+
+          if (o.type === 'lamp') {
+            // Hitbox kap lampu (sedikit pemaaf di sudut)
+            const swayOffset = Math.sin(game.time * 2.2 + o.swayPhase) * (o.h * o.swayAmp);
+            const lampCenterX = o.x + o.w * 0.5 + swayOffset;
+            const cordHit = circleRectCollision(plane.x, plane.y, plane.radius * 0.85, lampCenterX - 3, 0, 6, o.h - o.shadeH);
+            const shadeHit = circleRectCollision(
+              plane.x, plane.y, plane.radius * 0.9,
+              lampCenterX - o.w * 0.44, o.h - o.shadeH,
+              o.w * 0.88, o.shadeH * 0.92
+            );
+
+            if (cordHit || shadeHit) {
+              triggerGameOver();
+              return;
+            }
+
+            // Cek Near-Miss ("Mepet!") tepat setelah melewati pusat lampu
+            if (!o.nearMissed && plane.x > lampCenterX + o.w * 0.35) {
+              o.nearMissed = true;
+              const distBelowShade = plane.y - o.h;
+              if (distBelowShade > 0 && distBelowShade < 54) {
+                triggerNearMiss(plane.x, plane.y - 22);
+              }
+            }
+          } else if (o.type === 'books') {
+            const bookHit = circleRectCollision(
+              plane.x, plane.y, plane.radius * 0.88,
+              o.x + 5, o.y + 4,
+              o.w - 10, o.h
+            );
+            if (bookHit) {
+              triggerGameOver();
+              return;
+            }
+
+            // Cek Near-Miss ("Mepet!") di atas tumpukan buku
+            if (!o.nearMissed && plane.x > o.x + o.w * 0.65) {
+              o.nearMissed = true;
+              const distAboveBooks = o.y - plane.y;
+              if (distAboveBooks > 0 && distAboveBooks < 54) {
+                triggerNearMiss(plane.x, plane.y + 24);
+              }
+            }
+          } else if (o.type === 'ruler') {
+            // Hitbox segitiga akurat untuk Penggaris Segitiga
+            const verts = getRulerVertices(o);
+            if (circleTriangleCollision(plane.x, plane.y, plane.radius * 0.85, verts[0], verts[1], verts[2])) {
+              triggerGameOver();
+              return;
+            }
+
+            if (!o.nearMissed && plane.x > o.x + o.w * 0.5) {
+              o.nearMissed = true;
+              const edgeDist = o.fromTop ? (plane.y - o.h) : (o.y - plane.y);
+              if (edgeDist > -12 && edgeDist < 58) {
+                triggerNearMiss(plane.x, o.fromTop ? plane.y - 22 : plane.y + 22);
+              }
+            }
+          } else if (o.type === 'fan') {
+            // Bagian bodi kipas di lantai atau langit-langit tidak boleh ditabrak
+            const fanBoxY = o.dir === 1 ? (H - o.baseH + 4) : 0;
+            const fanBaseHit = circleRectCollision(
+              plane.x, plane.y, plane.radius * 0.85,
+              o.x + o.w * 0.18, fanBoxY,
+              o.w * 0.64, o.baseH - 4
+            );
+            if (fanBaseHit) {
+              triggerGameOver();
+              return;
+            }
+          }
+        }
+
+        // 9. Update & Ambil Koleksi (Bintang & Klip Kertas)
+        for (let i = collectibles.length - 1; i >= 0; i--) {
+          const c = collectibles[i];
+          c.x -= dx;
+          c.y = c.baseY + Math.sin(game.time * 4 + c.phase) * 7;
+
+          if (c.x < -50 || c.collected) {
+            collectibles.splice(i, 1);
+            continue;
+          }
+
+          const distSq = (plane.x - c.x) ** 2 + (plane.y - c.y) ** 2;
+          const pickRad = plane.radius + c.radius + 6; // Sedikit magnet agar enak diambil
+          if (distSq <= pickRad * pickRad) {
+            c.collected = true;
+            const mult = Math.max(1, game.combo);
+            const pts = 10 * mult;
+            game.bonusScore += pts;
+            game.totalClips += 1;
+            sound.playCollect();
+            spawnInkBurst(c.x, c.y, c.type === 'star' ? INK.gold : INK.blue, 9);
+            addFloatingText(c.x, c.y - 12, `+${pts}`, c.type === 'star' ? INK.gold : INK.blue);
+          }
+        }
+
+        // 10. Hitung skor total & update partikel/HUD
+        game.score = game.distance + game.bonusScore;
+        updateParticles(dt);
+        updateFloatingTexts(dt);
+        updateHUD();
+      }
+
+      function triggerNearMiss(x, y) {
+        game.combo = Math.min(game.combo + 1, 8);
+        game.comboTimer = 4.2;
+        const bonus = 15 * game.combo;
+        game.bonusScore += bonus;
+        sound.playNearMiss(game.combo);
+        spawnInkBurst(x, y, INK.red, 8);
+        addFloatingText(x, y, `MEPET! +${bonus}`, INK.red);
+      }
+
+      function updateTrail(dt, scrollSpd) {
+        // Geser semua titik jejak ke kiri
+        for (let i = plane.trail.length - 1; i >= 0; i--) {
+          plane.trail[i].x -= scrollSpd * dt;
+          if (plane.trail[i].x < -40) {
+            plane.trail.splice(i, 1);
+          }
+        }
+        // Tambahkan titik baru di ekor pesawat
+        const tailX = plane.x - Math.cos(plane.angle) * 20;
+        const tailY = plane.y - Math.sin(plane.angle) * 20;
+        const last = plane.trail[plane.trail.length - 1];
+        if (!last || Math.hypot(tailX - last.x, tailY - last.y) > 9) {
+          plane.trail.push({ x: tailX, y: tailY });
+          if (plane.trail.length > 42) {
+            plane.trail.shift();
+          }
+        }
+      }
+
+      function updateBgDoodles(dt, scrollSpd) {
+        for (let i = 0; i < bgDoodles.length; i++) {
+          const d = bgDoodles[i];
+          d.x -= scrollSpd * d.speedRatio * dt;
+          if (d.x < -80) {
+            d.x = W + 60 + Math.random() * 120;
+            d.y = 60 + Math.random() * (H - 120);
+          }
+        }
+      }
+
+      function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.shape === 'scrap') {
+            p.vy += 320 * dt;
+            p.rot += p.vRot * dt;
+          }
+          p.life -= dt;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+          }
+        }
+      }
+
+      function updateFloatingTexts(dt) {
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) {
+            floatingTexts.splice(i, 1);
+          }
+        }
+      }
+
+      function updateHUD() {
+        hudScore.textContent = Math.floor(game.score);
+        hudDist.textContent = `${Math.floor(game.distance)}m`;
+        hudClips.textContent = game.totalClips;
+        if (game.combo > 1) {
+          comboBadge.classList.add('active');
+          hudCombo.textContent = `x${game.combo}`;
+        } else {
+          comboBadge.classList.remove('active');
+        }
+      }
+
+      function circleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
+        const closestX = Math.max(rx, Math.min(cx, rx + rw));
+        const closestY = Math.max(ry, Math.min(cy, ry + rh));
+        const dx = cx - closestX;
+        const dy = cy - closestY;
+        return dx * dx + dy * dy < cr * cr;
+      }
+
+      // Helper geometri segitiga untuk Penggaris Segitiga
+      function getRulerVertices(o) {
+        if (o.fromTop) {
+          return [
+            { x: o.x, y: 0 },
+            { x: o.x + o.w, y: 0 },
+            { x: o.x + o.w * 0.16, y: o.h }
+          ];
+        }
+        return [
+          { x: o.x, y: H },
+          { x: o.x + o.w, y: H },
+          { x: o.x + o.w * 0.16, y: o.y }
+        ];
+      }
+
+      function distToSegmentSq(px, py, ax, ay, bx, by) {
+        const l2 = (bx - ax) ** 2 + (by - ay) ** 2;
+        if (l2 === 0) return (px - ax) ** 2 + (py - ay) ** 2;
+        let t = ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / l2;
+        t = Math.max(0, Math.min(1, t));
+        return (px - (ax + t * (bx - ax))) ** 2 + (py - (ay + t * (by - ay))) ** 2;
+      }
+
+      function pointInTriangle(px, py, a, b, c) {
+        const s1 = (b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x);
+        const s2 = (c.x - b.x) * (py - b.y) - (c.y - b.y) * (px - b.x);
+        const s3 = (a.x - c.x) * (py - c.y) - (a.y - c.y) * (px - c.x);
+        const hasNeg = (s1 < 0) || (s2 < 0) || (s3 < 0);
+        const hasPos = (s1 > 0) || (s2 > 0) || (s3 > 0);
+        return !(hasNeg && hasPos);
+      }
+
+      function circleTriangleCollision(cx, cy, cr, a, b, c) {
+        if (pointInTriangle(cx, cy, a, b, c)) return true;
+        const rSq = cr * cr;
+        return (
+          distToSegmentSq(cx, cy, a.x, a.y, b.x, b.y) < rSq ||
+          distToSegmentSq(cx, cy, b.x, b.y, c.x, c.y) < rSq ||
+          distToSegmentSq(cx, cy, c.x, c.y, a.x, a.y) < rSq
+        );
+      }
+
+      // -------------------------------------------------------------------
+      // 12. RENDER VISUAL GAYA CORETAN BUKU TULIS
+      // -------------------------------------------------------------------
+      // Helper kecil untuk efek getaran garis tangan yang konsisten
+      function jitter(seed, amp = 0.9) {
+        return Math.sin(game.boilTick * 12.9898 + seed * 78.233) * amp;
+      }
+
+      function renderPaperSheet(biomeType) {
+        ctx.fillStyle = biomeType === 'exam' ? '#fcf8ef' : INK.paper;
+        ctx.fillRect(0, 0, W, H);
+
+        const lineSpacing = 32;
+
+        if (biomeType === 'ruled' || biomeType === 'grid') {
+          // Garis horizontal kertas buku tulis
+          ctx.strokeStyle = biomeType === 'ruled' ? INK.lineBlue : INK.gridBlue;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let y = lineSpacing; y < H; y += lineSpacing) {
+            ctx.moveTo(0, y);
+            ctx.lineTo(W, y);
+          }
+          ctx.stroke();
+
+          // Garis vertikal untuk Buku Matematika (kotak-kotak)
+          if (biomeType === 'grid') {
+            const offsetX = -(game.scrollX % lineSpacing);
+            ctx.beginPath();
+            for (let x = offsetX; x < W; x += lineSpacing) {
+              ctx.moveTo(x, 0);
+              ctx.lineTo(x, H);
+            }
+            ctx.stroke();
+          }
+        } else {
+          // Kertas Ujian: garis kop ganda di atas & aksen tipis
+          ctx.strokeStyle = 'rgba(220, 38, 38, 0.25)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(0, 62);
+          ctx.lineTo(W, 62);
+          ctx.moveTo(0, 67);
+          ctx.lineTo(W, 67);
+          ctx.stroke();
+        }
+
+        // Garis margin merah vertikal di sisi kiri kertas
+        const marginX = Math.max(36, Math.min(68, W * 0.06));
+        ctx.strokeStyle = INK.marginRed;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(marginX, 0);
+        ctx.lineTo(marginX, H);
+        ctx.stroke();
+
+        // Lubang binder kecil di tepi kiri
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+        const holeGap = Math.max(120, H / 4);
+        for (let y = holeGap * 0.6; y < H; y += holeGap) {
+          ctx.beginPath();
+          ctx.arc(marginX * 0.45, y, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Coretan samar di latar belakang
+        ctx.save();
+        ctx.strokeStyle = biomeType === 'exam' ? 'rgba(220, 38, 38, 0.16)' : 'rgba(100, 116, 139, 0.16)';
+        ctx.fillStyle = biomeType === 'exam' ? 'rgba(220, 38, 38, 0.17)' : 'rgba(100, 116, 139, 0.18)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < bgDoodles.length; i++) {
+          const d = bgDoodles[i];
+          ctx.save();
+          ctx.translate(d.x, d.y);
+          ctx.scale(d.scale, d.scale);
+          if (biomeType === 'exam') {
+            ctx.font = 'bold 24px "Patrick Hand", cursive';
+            const marks = ['A+', '100!', '✓', '98'];
+            ctx.fillText(marks[i % marks.length], -16, 6);
+            if (i % 2 === 0) {
+              ctx.beginPath();
+              ctx.ellipse(2, -1, 24, 16, -0.15, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          } else if (d.type === 'cloud') {
+            ctx.beginPath();
+            ctx.arc(-14, 4, 12, Math.PI * 0.5, Math.PI * 1.5);
+            ctx.arc(0, -4, 15, Math.PI, Math.PI * 2);
+            ctx.arc(16, 4, 11, Math.PI * 1.5, Math.PI * 0.5);
+            ctx.closePath();
+            ctx.stroke();
+          } else if (d.type === 'star') {
+            drawStarPath(ctx, 0, 0, 5, 11, 5);
+            ctx.stroke();
+          } else if (d.type === 'math') {
+            ctx.font = '20px "Patrick Hand", cursive';
+            ctx.fillText(biomeType === 'grid' ? 'a²+b²=c²' : 'E=mc²', -24, 6);
+          } else {
+            ctx.beginPath();
+            for (let a = 0; a < Math.PI * 4; a += 0.35) {
+              const r = a * 1.5;
+              const px = Math.cos(a) * r;
+              const py = Math.sin(a) * r;
+              if (a === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawPaperBackground() {
+        if (game.pageFlipProgress > 0) {
+          // Efek sapuan ganti halaman buku dari kanan ke kiri
+          const ease = 1 - Math.pow(1 - game.pageFlipProgress, 3);
+          const splitX = W * (1 - ease);
+
+          // Halaman lama di sisi kiri
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, splitX, H);
+          ctx.clip();
+          renderPaperSheet(game.prevBiome);
+          ctx.restore();
+
+          // Halaman baru di sisi kanan
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(splitX, 0, W - splitX, H);
+          ctx.clip();
+          renderPaperSheet(game.biome);
+          ctx.restore();
+
+          // Bayangan lipatan kertas di garis pemisah
+          const shadowW = 36;
+          const grad = ctx.createLinearGradient(splitX - shadowW, 0, splitX + 12, 0);
+          grad.addColorStop(0, 'rgba(30, 41, 59, 0)');
+          grad.addColorStop(0.75, 'rgba(30, 41, 59, 0.16)');
+          grad.addColorStop(1, 'rgba(30, 41, 59, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(splitX - shadowW, 0, shadowW + 12, H);
+        } else {
+          renderPaperSheet(game.biome);
+        }
+      }
+
+      // Garis vertikal putus-putus penanda Rekor Sebelumnya di lintasan
+      function drawRecordLine() {
+        if (game.state !== STATE.PLAYING || game.prevBestDist < 15) return;
+        const distRemaining = game.prevBestDist - game.distance;
+        const lineX = plane.x + distRemaining * 36;
+        if (lineX < -80 || lineX > W + 80) return;
+
+        ctx.save();
+        ctx.strokeStyle = INK.red;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([8, 7]);
+        ctx.beginPath();
+        ctx.moveTo(lineX, 0);
+        ctx.lineTo(lineX, H);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = INK.red;
+        ctx.font = 'bold 16px "Patrick Hand", cursive';
+        ctx.textAlign = 'center';
+        ctx.fillText(`REKOR: ${game.prevBestDist}m`, lineX, 88);
+        ctx.restore();
+      }
+
+      // Jejak garis putus-putus pulpen di belakang pesawat (mengikuti warna skin)
+      function drawTrail() {
+        if (plane.trail.length < 2) return;
+        const skin = getActiveSkin();
+        ctx.save();
+        ctx.strokeStyle = game.inFanZone ? '#0284c7' : skin.trail;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([7, 8]);
+        ctx.globalAlpha = 0.68;
+
+        ctx.beginPath();
+        ctx.moveTo(plane.trail[0].x, plane.trail[0].y);
+        for (let i = 1; i < plane.trail.length; i++) {
+          ctx.lineTo(plane.trail[i].x, plane.trail[i].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Pesawat Kertas (Mengikuti skin yang dipilih)
+      function drawPaperPlane() {
+        const skin = getActiveSkin();
+        ctx.save();
+        ctx.translate(plane.x, plane.y);
+        ctx.rotate(plane.angle);
+
+        const j1 = jitter(1, 0.7);
+        const j2 = jitter(2, 0.7);
+
+        // Bayangan tipis pensil di bawah pesawat
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(22, 6);
+        ctx.lineTo(-18, -8);
+        ctx.lineTo(-12, 14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Badan pesawat (sayap atas)
+        ctx.fillStyle = skin.bodyFill;
+        ctx.strokeStyle = skin.stroke;
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(24 + j1, 0);
+        ctx.lineTo(-20 + j2, -14);
+        ctx.lineTo(-13, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Lipatan bawah
+        ctx.fillStyle = skin.foldFill;
+        ctx.beginPath();
+        ctx.moveTo(24 + j1, 0);
+        ctx.lineTo(-13, 0);
+        ctx.lineTo(-18 + j2, 13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Garis lipatan tengah
+        ctx.strokeStyle = skin.stroke;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(24 + j1, 0);
+        ctx.lineTo(-15, 5);
+        ctx.stroke();
+
+        // Detail unik sesuai pola skin
+        if (skin.pattern === 'exam') {
+          ctx.fillStyle = '#dc2626';
+          ctx.font = 'bold 9px "Patrick Hand", cursive';
+          ctx.fillText('100', -13, -3);
+        } else if (skin.pattern === 'news') {
+          ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(-12, -7);
+          ctx.lineTo(1, -4);
+          ctx.moveTo(-10, -4);
+          ctx.lineTo(-1, -2);
+          ctx.stroke();
+        } else if (skin.pattern === 'gold') {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(4, -3, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Aksen garis dorongan di ekor saat menanjak
+        if (game.isHolding && game.state === STATE.PLAYING) {
+          ctx.strokeStyle = skin.accent;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-22, -4);
+          ctx.lineTo(-30, -6);
+          ctx.moveTo(-21, 4);
+          ctx.lineTo(-29, 7);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // Menggambar semua rintangan (Lampu, Buku, Penggaris Segitiga, Kipas Angin)
+      function drawObstacles() {
+        for (let i = 0; i < obstacles.length; i++) {
+          const o = obstacles[i];
+          if (o.type === 'lamp') {
+            drawHangingLamp(o);
+          } else if (o.type === 'books') {
+            drawBookStack(o);
+          } else if (o.type === 'ruler') {
+            drawSetSquare(o);
+          } else if (o.type === 'fan') {
+            drawFanZone(o);
+          }
+        }
+      }
+
+      // Penggaris Segitiga (Set Square) bergaya sketsa buku matematika
+      function drawSetSquare(o) {
+        const [v0, v1, v2] = getRulerVertices(o);
+        ctx.save();
+
+        // Badan penggaris transparan kebiruan
+        ctx.fillStyle = 'rgba(219, 234, 254, 0.72)';
+        ctx.strokeStyle = INK.blue;
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(v0.x + jitter(21, 0.5), v0.y);
+        ctx.lineTo(v1.x + jitter(22, 0.5), v1.y);
+        ctx.lineTo(v2.x + jitter(23, 0.6), v2.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Lubang segitiga kecil di tengah penggaris
+        const cx = (v0.x + v1.x + v2.x) / 3;
+        const cy = (v0.y + v1.y + v2.y) / 3;
+        const scaleIn = 0.42;
+        ctx.fillStyle = game.biome === 'exam' ? '#fcf8ef' : INK.paper;
+        ctx.strokeStyle = INK.blue;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(cx + (v0.x - cx) * scaleIn, cy + (v0.y - cy) * scaleIn);
+        ctx.lineTo(cx + (v1.x - cx) * scaleIn, cy + (v1.y - cy) * scaleIn);
+        ctx.lineTo(cx + (v2.x - cx) * scaleIn, cy + (v2.y - cy) * scaleIn);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Garis skala sentimeter di tepi miring kiri penggaris
+        ctx.strokeStyle = INK.black;
+        ctx.lineWidth = 1.4;
+        const steps = Math.max(5, Math.floor(o.h / 20));
+        ctx.beginPath();
+        for (let s = 1; s < steps; s++) {
+          const t = s / steps;
+          const px = v0.x + (v2.x - v0.x) * t;
+          const py = v0.y + (v2.y - v0.y) * t;
+          const tickLen = s % 2 === 0 ? 11 : 6;
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + tickLen, py);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawHangingLamp(o) {
+        const swayOffset = Math.sin(game.time * 2.2 + o.swayPhase) * (o.h * o.swayAmp);
+        const cx = o.x + o.w * 0.5 + swayOffset;
+        const bottomY = o.h;
+        const shadeTopY = bottomY - o.shadeH;
+
+        ctx.save();
+
+        // Cahaya stabilo kuning lembut di bawah lampu
+        const grad = ctx.createRadialGradient(cx, bottomY + 10, 4, cx, bottomY + 26, o.w * 0.85);
+        grad.addColorStop(0, 'rgba(253, 224, 71, 0.42)');
+        grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(cx - o.w * 0.45, bottomY);
+        ctx.lineTo(cx + o.w * 0.45, bottomY);
+        ctx.lineTo(cx + o.w * 0.9, bottomY + 58);
+        ctx.lineTo(cx - o.w * 0.9, bottomY + 58);
+        ctx.closePath();
+        ctx.fill();
+
+        // Kabel gantung pulpen hitam
+        ctx.strokeStyle = INK.black;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(o.x + o.w * 0.5, 0);
+        ctx.quadraticCurveTo(o.x + o.w * 0.5, shadeTopY * 0.5, cx, shadeTopY);
+        ctx.stroke();
+
+        // Bohlam kecil di bawah kap
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = INK.gold;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, bottomY, 8, 0, Math.PI);
+        ctx.fill();
+        ctx.stroke();
+
+        // Kap lampu (sketsa trapesium + arsiran pulpen hitam)
+        ctx.fillStyle = INK.paper;
+        ctx.strokeStyle = INK.black;
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - o.w * 0.22 + jitter(3), shadeTopY);
+        ctx.lineTo(cx + o.w * 0.22 + jitter(4), shadeTopY);
+        ctx.lineTo(cx + o.w * 0.5 + jitter(5), bottomY);
+        ctx.lineTo(cx - o.w * 0.5 + jitter(6), bottomY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Arsiran diagonal gaya coretan tangan di dalam kap lampu
+        ctx.strokeStyle = INK.blackSoft;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let sx = -o.w * 0.32; sx <= o.w * 0.32; sx += 9) {
+          ctx.moveTo(cx + sx, shadeTopY + 5);
+          ctx.lineTo(cx + sx - 7, bottomY - 4);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawBookStack(o) {
+        ctx.save();
+        const count = o.books.length;
+        const singleH = o.h / count;
+
+        for (let i = 0; i < count; i++) {
+          const b = o.books[i];
+          const bw = o.w * b.wRatio;
+          const bx = o.x + (o.w - bw) * 0.5 + b.offsetX;
+          const by = o.y + i * singleH;
+
+          // Badan buku
+          ctx.fillStyle = INK.paper;
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = 2.4;
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.roundRect(bx + jitter(i + 10, 0.6), by, bw, singleH - 1.5, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Garis halaman kertas di sisi punggung buku
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(bx + 10, by + singleH * 0.38);
+          ctx.lineTo(bx + bw - 10, by + singleH * 0.38);
+          ctx.moveTo(bx + 14, by + singleH * 0.65);
+          ctx.lineTo(bx + bw - 14, by + singleH * 0.65);
+          ctx.stroke();
+
+          // Aksen garis vertikal kecil di ujung buku
+          if (b.stripe) {
+            ctx.strokeStyle = b.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bx + 8, by + 3);
+            ctx.lineTo(bx + 8, by + singleH - 4);
+            ctx.moveTo(bx + bw - 8, by + 3);
+            ctx.lineTo(bx + bw - 8, by + singleH - 4);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawFanZone(o) {
+        ctx.save();
+        const isUp = o.dir === 1;
+
+        // Kolom aliran angin vertikal (mengalir ke atas atau ke bawah sesuai arah kipas)
+        const streamCount = 4;
+        const colStep = o.w / (streamCount + 1);
+        ctx.strokeStyle = isUp ? INK.windBlue : 'rgba(239, 68, 68, 0.36)';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+
+        const startY = isUp ? (H - o.baseH - 8) : (o.baseH + 8);
+        const endY = isUp ? o.y : o.h;
+        const stepY = isUp ? -14 : 14;
+
+        for (let s = 1; s <= streamCount; s++) {
+          const sx = o.x + s * colStep;
+          const flowOffset = (game.time * 185 + s * 47) % 90;
+
+          ctx.beginPath();
+          let first = true;
+          for (let y = startY; isUp ? (y > endY) : (y < endY); y += stepY) {
+            const waveX = sx + Math.sin((y + flowOffset * o.dir) * 0.065 + s) * 7;
+            if (first) {
+              ctx.moveTo(waveX, y);
+              first = false;
+            } else {
+              ctx.lineTo(waveX, y);
+            }
+          }
+          ctx.setLineDash([14, 16]);
+          ctx.lineDashOffset = isUp ? flowOffset : -flowOffset;
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Panah kecil penanda arah dorongan angin
+        ctx.strokeStyle = isUp ? 'rgba(2, 132, 199, 0.55)' : 'rgba(220, 38, 38, 0.5)';
+        ctx.lineWidth = 2;
+        const midX = o.x + o.w * 0.5;
+        const travel = (game.time * 95) % (o.h * 0.65);
+        const arrowY = isUp ? (H - o.baseH - 45 - travel) : (o.baseH + 45 + travel);
+        ctx.beginPath();
+        ctx.moveTo(midX - 8, arrowY + (isUp ? 8 : -8));
+        ctx.lineTo(midX, arrowY);
+        ctx.lineTo(midX + 8, arrowY + (isUp ? 8 : -8));
+        ctx.stroke();
+
+        // Gambar Bodi Kipas Angin (di lantai atau di langit-langit)
+        const fanW = o.w * 0.68;
+        const fanX = o.x + (o.w - fanW) * 0.5;
+        const fanY = isUp ? (H - o.baseH) : 0;
+
+        ctx.fillStyle = INK.paper;
+        ctx.strokeStyle = INK.black;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        if (isUp) {
+          ctx.roundRect(fanX, fanY + 10, fanW, o.baseH - 10, [10, 10, 0, 0]);
+        } else {
+          ctx.roundRect(fanX, fanY, fanW, o.baseH - 10, [0, 0, 10, 10]);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        // Baling-baling berputar
+        const bladeSpan = Math.abs(Math.cos(o.bladeAngle)) * (fanW * 0.36);
+        const bladeY = isUp ? (fanY + 5) : (o.baseH - 5);
+        ctx.strokeStyle = isUp ? INK.blue : INK.red;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(midX - bladeSpan, bladeY);
+        ctx.lineTo(midX + bladeSpan, bladeY);
+        ctx.stroke();
+
+        // Garis kisi kipas
+        const grillY = isUp ? (fanY + 10) : (o.baseH - 10);
+        ctx.strokeStyle = INK.black;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(fanX + 6, grillY);
+        ctx.lineTo(fanX + fanW - 6, grillY);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Menggambar Koleksi (Bintang & Klip Kertas)
+      function drawCollectibles() {
+        for (let i = 0; i < collectibles.length; i++) {
+          const c = collectibles[i];
+          ctx.save();
+          ctx.translate(c.x, c.y);
+
+          if (c.type === 'star') {
+            ctx.rotate(Math.sin(game.time * 3 + c.phase) * 0.2);
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = INK.gold;
+            ctx.lineWidth = 2.2;
+            ctx.lineJoin = 'round';
+            drawStarPath(ctx, 0, 0, 5, 13, 6);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            // Klip kertas gaya sketsa pulpen biru
+            ctx.rotate(-0.4 + Math.sin(game.time * 2.5 + c.phase) * 0.15);
+            ctx.strokeStyle = INK.blue;
+            ctx.lineWidth = 2.4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-6, -8);
+            ctx.lineTo(-6, 7);
+            ctx.arc(0, 7, 6, Math.PI, 0, true);
+            ctx.lineTo(6, -6);
+            ctx.arc(1, -6, 5, 0, Math.PI, true);
+            ctx.lineTo(-4, 4);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawStarPath(context, cx, cy, spikes, outerR, innerR) {
+        let rot = (Math.PI / 2) * 3;
+        const step = Math.PI / spikes;
+        context.beginPath();
+        context.moveTo(cx, cy - outerR);
+        for (let i = 0; i < spikes; i++) {
+          context.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+          rot += step;
+          context.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+          rot += step;
+        }
+        context.closePath();
+      }
+
+      function drawParticles() {
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          if (p.shape === 'scrap') {
+            ctx.rotate(p.rot);
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 1.6;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+            ctx.strokeRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawFloatingTexts() {
+        ctx.save();
+        ctx.font = 'bold 20px "Patrick Hand", cursive';
+        ctx.textAlign = 'center';
+        for (let i = 0; i < floatingTexts.length; i++) {
+          const ft = floatingTexts[i];
+          const alpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+
+        // Efek screen-shake ringan saat menabrak
+        if (game.shakeTime > 0) {
+          const sx = (Math.random() - 0.5) * game.shakeMagnitude * 2;
+          const sy = (Math.random() - 0.5) * game.shakeMagnitude * 2;
+          ctx.translate(sx, sy);
+        }
+
+        drawPaperBackground();
+        drawRecordLine();
+        drawObstacles();
+        drawCollectibles();
+        drawTrail();
+        if (game.state !== STATE.GAMEOVER || game.shakeTime > 0.1) {
+          drawPaperPlane();
+        }
+        drawParticles();
+        drawFloatingTexts();
+
+        ctx.restore();
+      }
+
+      // -------------------------------------------------------------------
+      // 13. KONTROL SATU TOMBOL (SPASI, KLIK KIRI, SENTUH LAYAR)
+      // -------------------------------------------------------------------
+      function handlePressStart(e) {
+        // Jangan tangkap klik jika menekan tombol audio, restart, atau pemilih skin
+        if (
+          e && e.target &&
+          (e.target.closest('#btn-audio') ||
+           e.target.closest('#btn-restart') ||
+           e.target.closest('.skin-section'))
+        ) {
+          return;
+        }
+        sound.init();
+
+        if (game.state === STATE.START) {
+          startGame();
+          game.isHolding = true;
+        } else if (game.state === STATE.PLAYING) {
+          game.isHolding = true;
+        }
+      }
+
+      function handlePressEnd() {
+        game.isHolding = false;
+      }
+
+      // Keyboard (Spasi / Panah Atas / W)
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          e.preventDefault();
+          if (e.repeat) return;
+
+          if (game.state === STATE.GAMEOVER && game.gameOverCooldown <= 0) {
+            startGame();
+            game.isHolding = true;
+          } else {
+            handlePressStart(e);
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          handlePressEnd();
+        }
+      });
+
+      // Mouse (Desktop)
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return; // Hanya klik kiri
+        handlePressStart(e);
+      });
+      window.addEventListener('mouseup', handlePressEnd);
+
+      // Sentuh Layar (Mobile & Tablet)
+      canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        handlePressStart(e);
+      }, { passive: false });
+
+      window.addEventListener('touchend', handlePressEnd);
+      window.addEventListener('touchcancel', handlePressEnd);
+
+      // Tombol UI
+      btnRestart.addEventListener('click', () => {
+        if (game.gameOverCooldown <= 0) {
+          startGame();
+        }
+      });
+
+      btnAudio.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sound.toggleMute();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('blur', handlePressEnd);
+
+      // -------------------------------------------------------------------
+      // 14. MAIN GAME LOOP
+      // -------------------------------------------------------------------
+      let lastTimestamp = 0;
+
+      function gameLoop(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      // Inisialisasi saat halaman siap
+      window.onload = function () {
+        resizeCanvas();
+        loadRecords();
+        initBgDoodles();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
